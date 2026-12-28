@@ -4,7 +4,7 @@
 
 Juego roguelite deckbuilder para navegador. Lee `DOCUMENTO_DISENO.md` antes de cambiar reglas o contenido. Ese documento es la fuente de verdad del diseño; si una regla está marcada como provisional o no está definida, no la conviertas silenciosamente en una decisión definitiva: conserva el comportamiento existente o explica la duda.
 
-La fase actual tiene un combate jugable de prueba con un personaje, zombi y guardia. El alcance futuro y las reglas previstas están descritos en el documento de diseño.
+Las fases 1–4 están implementadas: mapa reproducible de tres pisos, combate, desgaste, eventos, inventario, reclutamiento, equipo y jefe perseguidor. La presentación de exploración en primera persona, animaciones ambientales, «Mirar atrás» y guardado local siguen pendientes. Lee `DOCUMENTO_DISENO.md` para el estado y las reglas de diseño.
 
 ## Comandos
 
@@ -20,8 +20,8 @@ Todavía no hay una suite de pruebas automatizadas. No afirmes que se ejecutaron
 - `src/game/model`: tipos y estado del dominio.
 - `src/game/content`: definiciones declarativas de cartas y enemigos.
 - `src/game/engine`: reglas del juego. Mantén esta lógica independiente de React y del DOM.
-- `src/game/generation`: generación futura del mapa y encuentros.
-- `src/game/run`: creación y avance de partidas.
+- `src/game/generation`: mapa reproducible, tipos de sala y conexiones.
+- `src/game/run`: creación y avance de partidas, entrada y resolución de salas.
 - `src/features`: flujos y pantallas del juego; `src/features/combat` contiene la pantalla actual de combate.
 - `src/components`: componentes visuales compartidos.
 - `src/state`: estado de aplicación.
@@ -30,7 +30,7 @@ Todavía no hay una suite de pruebas automatizadas. No afirmes que se ejecutaron
 
 La interfaz debe mostrar el estado y enviar acciones al motor; no dupliques reglas de daño, costes, robo, azar o efectos de estado en componentes React. Mantén las definiciones de contenido en `src/game/content` y usa identificadores estables para las cartas y enemigos.
 
-La aleatoriedad de la partida debe seguir siendo reproducible mediante la semilla de `CombatState`. No uses `Math.random()` para resolver reglas del motor.
+La generación del mapa y la aleatoriedad del combate deben seguir siendo reproducibles mediante las semillas de `DungeonMap` y `RunState`/`CombatState`. No uses `Math.random()` para resolver reglas del juego.
 
 ## Forma de trabajo
 

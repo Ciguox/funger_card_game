@@ -1,5 +1,5 @@
-import { CombatScreen } from "../features/combat/CombatScreen";
+import { ExplorationScreen } from "../features/exploration/ExplorationScreen";
 
 export function App() {
-  return <CombatScreen />;
+  return <ExplorationScreen />;
 }

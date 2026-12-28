@@ -20,12 +20,12 @@ npm.cmd run build
 - `src/game/model`: estado y tipos del dominio.
 - `src/game/content`: definiciones de cartas y enemigos.
 - `src/game/engine`: reglas de combate y aleatoriedad reproducible.
-- `src/game/generation`: generación futura del mapa y encuentros.
-- `src/game/run`: creación y avance de una partida.
+- `src/game/generation`: mapa reproducible, tipos de sala y conexiones.
+- `src/game/run`: creación y avance de una partida, entrada y resolución de salas.
 - `src/features`: pantallas y flujos de exploración, combate, party, inventario y resultado.
 - `src/components`: componentes compartidos.
 - `src/state`: estado de aplicación.
 - `src/persistence`: guardado local y migraciones futuras.
 - `src/styles` y `src/assets`: presentación y recursos visuales.
 
-La primera pantalla es una vista de inspección del combate inicial. Las acciones de combate viven en `src/game/engine/combat.ts`, separadas de React.
+La aplicación inicia una expedición reproducible de tres pisos con salas, encuentros, eventos, inventario, reclutamiento y un jefe perseguidor. El hambre y la cordura bajan cada dos salas; el progreso se conserva entre encuentros durante la sesión. Las reglas de combate viven en `src/game/engine/combat.ts` y el avance de partida en `src/game/run/run.ts`, separados de React.

@@ -1,0 +1,25 @@
+import type { ConsumableId } from "../model/types";
+
+export const CONSUMABLE_IDS: readonly ConsumableId[] = [
+  "beer",
+  "wine",
+  "whisky",
+  "potato",
+  "meat",
+  "stew",
+  "bandage",
+  "dagger",
+];
+
+export const PANTRY_CHOICES: readonly ConsumableId[] = ["potato", "meat", "stew"];
+export const PANTRY_DRINK_CHOICES: readonly ConsumableId[] = ["beer", "wine", "whisky"];
+
+export const EQUIPMENT_COPY_LIMITS: Readonly<Record<string, number>> = {
+  short_sword: 3,
+  basic_block: 3,
+  long_sword: 4,
+  shield: 4,
+};
+
+export const MAX_DECK_SIZE = 15;
+export const MAX_INVENTORY_SIZE = 99;

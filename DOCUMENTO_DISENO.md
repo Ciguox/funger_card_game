@@ -1,6 +1,7 @@
 # Documento de diseño del juego
 
-> **Estado:** borrador de diseño del MVP  
+> **Estado del diseño:** borrador de MVP  
+> **Estado del proyecto:** fases 1–3 implementadas; fase 4 pendiente  
 > **Título provisional:** por definir  
 > **Género:** roguelite deckbuilder  
 > **Plataforma:** navegador
@@ -39,7 +40,7 @@ Estos referentes sirven como inspiración; el juego tendrá reglas e identidad p
 
 - El jugador elige uno de **cuatro personajes iniciales**, cada uno con un mazo de inicio distinto. Para el primer prototipo solo se desarrollará el primer personaje.
 - La partida comienza con el personaje elegido y se pueden reclutar más hasta un máximo de **cuatro** integrantes en la party.
-- En el MVP, reclutar requiere cubrir **1 punto de hambre o 1 punto de cordura** del aliado; el consumible ofrecido se consume y el nuevo integrante se une con sus tres barras al máximo. Más adelante, la dificultad podrá escalar con la profundidad.
+- El reclutamiento consume un consumible que cubra el coste del piso. Puede proceder del inventario general o del mazo equipado de cualquier integrante. El aliado se une con sus tres barras al máximo.
 - Cada personaje tiene tres barras independientes:
   - **Vida:** al llegar a cero, el personaje muere.
   - **Hambre:** al llegar a cero, el personaje inflige la mitad de daño. Cada carta que debería consumir hambre reduce su vida máxima en su lugar, y la vida actual se ajusta al nuevo máximo.
@@ -84,7 +85,9 @@ Estos referentes sirven como inspiración; el juego tendrá reglas e identidad p
 - Al seleccionar una carta, el jugador indica quién la utiliza y elige su objetivo mediante una flecha visual. Esto permite, por ejemplo, que un personaje use comida sobre otro.
 - No hay límite de cartas jugadas por fase: se pueden jugar todas las cartas de la mano. El jugador puede terminar su fase cuando quiera; las cartas no jugadas permanecen en la mano y, si se agotan, debe pasar a la fase enemiga.
 - Al inicio de cada fase del jugador, cada enemigo elige al azar a su objetivo entre los personajes vivos y prepara su acción. Se muestra el icono de la acción, pero no el objetivo; al pasar a la fase enemiga, los enemigos actúan de izquierda a derecha.
-- Las acciones se identifican inicialmente con emojis. Al pasar el cursor sobre el icono, un tooltip explica el efecto.
+- La intención preparada de cada enemigo se identifica inicialmente con un emoji. Al pasar el cursor sobre el emoji, un tooltip explica el ataque o efecto; también se puede consultar al enfocar el icono con teclado.
+- Los enemigos se presentan en una fila, de izquierda a derecha. Dentro de cada ficha, las partes del cuerpo aparecen apiladas de arriba abajo: cabeza, torso y piernas. En pantallas estrechas, la fila puede ajustarse al ancho disponible.
+- Al arrastrar una carta de ataque sobre una parte válida, esa parte se resalta con un borde dorado. Al soltar la carta se ejecuta el ataque. Los bloqueos y consumibles se pueden soltar sobre el personaje objetivo; también se puede seleccionar una carta y elegir el objetivo con clic.
 - En el MVP, cada enemigo elige una acción por fase enemiga: cada una de sus tres acciones tiene un **33%** de probabilidad y **Pánico** tiene un **1%** (no hace nada).
 - **Ira:** si un guardia no puede robar una carta, en su siguiente fase enemiga siempre usa **Cólera**, inflige el doble de daño y su imagen toma un tinte rojo. Cólera tiene un **50%** de probabilidad de fallar. Para el MVP, se propone que su daño base sea igual al de Tajo (4), por lo que Ira causaría 8 de daño si acierta.
 - Los enemigos ilusorios no atacan. Al seleccionar una carta de ataque de un personaje sin cordura, aparece una copia ilusoria de cada enemigo real y se mezclan con ellos. La animación muestra las copias deslizándose, separándose, agrupándose en el centro y distribuyéndose de forma equidistante por el área enemiga.
@@ -104,11 +107,15 @@ Estos referentes sirven como inspiración; el juego tendrá reglas e identidad p
 - Cada personaje tiene su propio mazo, con un máximo de **15 cartas**.
 - Los mazos de cada personaje se mezclan por separado. Al inicio de cada fase del jugador, cada personaje roba hasta **tres cartas** de su propio mazo; si su mazo contiene menos de tres, roba las disponibles.
 - Las cartas robadas forman una mano común para el jugador, representada en el tercio inferior de la pantalla. Por tanto, más personajes vivos implican más cartas en la mano.
+- Las cartas de la mano tienen tamaño fijo e incluyen una zona de ilustración, que durante el prototipo puede representarse con un emoji. En las cartas de ataque, el daño aparece en la esquina superior izquierda, el coste en la esquina superior derecha y el nombre entre ambos.
+- Las cartas se muestran centradas, una junto a otra y sin barra de desplazamiento mientras quepan en el ancho disponible. Cuando la mano excede ese espacio, se solapan proporcionalmente al número de cartas y al espacio; siguen pudiéndose seleccionar y arrastrar.
+- Los botones de **Robo**, **Descarte** y, si corresponde, **Consumidas** flanquean la mano: Robo a la izquierda; Descarte y Consumidas a la derecha, apilados junto a **Terminar fase**. Las cartas se centran en el espacio restante. Cada botón abre una vista de las cartas de esa zona, con su cantidad; la vista se cierra con la X, con Esc o al pulsar fuera de ella.
 - Las cartas jugadas van al mazo de descartes. Cuando se agota el mazo de robo, se baraja el descarte para formar uno nuevo. Las cartas consumibles desaparecen al usarse.
 - Si el mazo de robo no tiene cartas suficientes para completar una mano de tres, pero quedan cartas en el descarte, se baraja el descarte y se roban las restantes. Si el mazo completo tiene menos de tres cartas, se roban las disponibles.
 - Al terminar el combate, todas las cartas no consumidas vuelven al mazo del personaje. Las cartas consumidas desaparecen.
 - Los consumibles se guardan en el inventario general y se pueden equipar para un combate. Una vez equipados, cuentan para el límite de **15 cartas** del personaje. El inventario admite hasta **99 cartas**.
-- En el menú de inventario se puede consultar el mazo de cada personaje y ver sus cartas en el orden en que se incorporaron.
+- Las cartas consumibles de recuperación no se pueden usar si el integrante elegido ya está al máximo del recurso y el efecto no elimina sangrado. Esta condición se aplica tanto en exploración como en combate.
+- En el menú de inventario se consulta el mazo de cada personaje con el mismo diseño de carta que en combate. Las copias iguales se agrupan en pilas ladeadas: la carta superior selecciona el grupo y las cartas visibles detrás se pueden apagar para excluirlas del movimiento. El grupo activo se arrastra a otra fila o se selecciona con clic y se pulsa la fila de destino. El inventario general permanece fijado arriba mientras se desplazan las filas de personajes.
 - El equipamiento define el efecto de las cartas de ataque y bloqueo y cuántas copias puede aportar al mazo. Mientras una pieza de equipo siga equipada, debe conservar al menos una copia de sus cartas; al retirar todas, se desequipa y vuelve al inventario general.
 
 ### Equipamiento inicial
@@ -155,9 +162,9 @@ Se contemplan **tres cartas de cada tipo de consumible** para el contenido inici
 - Después de cada combate o evento, el jugador puede saquear la sala o al enemigo. Las recompensas pueden incluir cartas y objetos.
 - Entre salas, el jugador puede modificar los mazos y elegir los consumibles que lleva.
 
-### Propuesta inicial para generar mapas
+### Propuesta de pisos, capas y salas
 
-Para el MVP, generar un grafo de **tres capas y entre cuatro y seis salas por capa**, sin contar la entrada ni la sala final del jefe. Esto da un total de 12 a 18 salas intermedias y permite probar elecciones de ruta sin crear todavía un laberinto libre.
+La mazmorra se compone de **tres pisos**. Cada piso tiene **cuatro a seis capas**, y cada capa contiene **una a cuatro salas**. Por tanto, una partida puede generar entre 12 y 18 capas, con entre 12 y 72 salas intermedias, además de la entrada y el jefe.
 
 **Pesos iniciales propuestos para el tipo de sala:**
 
@@ -171,14 +178,35 @@ Para el MVP, generar un grafo de **tres capas y entre cuatro y seis salas por ca
 | Celda de reclutamiento | 10% |
 | **Total** | **100%** |
 
-Los porcentajes son pesos de partida para el prototipo, no valores de balance. Para evitar partidas sin recursos ni combates, se propone garantizar al menos una sala de combate y una oportunidad de conseguir comida en el mapa; esa garantía puede alterar los porcentajes efectivos.
+Los porcentajes se aplican como pesos al generar las salas de los tres pisos; no son valores de balance definitivos. Para evitar partidas sin combates ni comida, se garantiza al menos una sala de combate y una oportunidad de conseguir comida en toda la mazmorra. Esa garantía puede alterar los porcentajes efectivos.
 
 **Reglas de conexión propuestas:**
 
-1. Crear entre cuatro y seis salas en cada una de las tres capas, para un total de 12 a 18 salas intermedias.
-2. Conectar la entrada con todas las salas de la primera capa y cada sala con una o dos salas de la capa siguiente. Garantizar que todas las salas de la siguiente capa tengan al menos una conexión entrante.
-3. Garantizar que cada sala sea alcanzable desde la entrada y que desde ella exista un camino hasta el jefe; no crear callejones sin salida ni conexiones hacia capas anteriores.
-4. Evitar salas de reclutamiento consecutivas. Guardar la semilla de generación y la secuencia de nodos visitados para reproducir el mapa y animar la ruta al terminar la partida.
+1. Generar tres pisos de cuatro a seis capas, con una a cuatro salas por capa.
+2. Conectar la entrada con todas las salas de la primera capa del primer piso. Dentro de un piso, cada sala debe conectar con una o dos salas de la capa siguiente y cada sala destino debe tener al menos una conexión entrante.
+3. Entre cada par de pisos, insertar una sala de transición llamada **Escaleras**: conectar la última capa de un piso con Escaleras y Escaleras con la primera capa del siguiente. Cada sala de la última capa del tercer piso conduce al jefe.
+4. Si una capa tiene una sola sala y la siguiente tiene más de dos, esa sala puede conectar con todas las salas destino. Esta excepción mantiene alcanzables todas las salas y conserva la regla de una o dos salidas para los demás casos.
+5. Garantizar que todas las salas sean alcanzables desde la entrada y que desde cada sala exista un camino al jefe; no crear callejones sin salida ni conexiones hacia capas anteriores.
+6. Evitar salas de reclutamiento consecutivas, también en las conexiones entre pisos. Guardar la semilla y la ruta recorrida para reproducir el mapa y mostrar el camino al terminar la partida.
+
+**Escalado por piso:** en el primer piso los combates pueden tener hasta un enemigo; en el segundo, hasta dos; y en el tercero, hasta tres. Cada piso añade un enemigo posible al máximo del piso anterior, sin exceder el límite general de tres enemigos.
+
+El coste de reclutamiento comienza en **1 punto** de hambre o cordura en el primer piso y aumenta en **1 punto por piso**: 2 en el segundo y 3 en el tercero. Se consume el objeto utilizado para cubrir el coste.
+
+**Despensas:** generan entre una y dos provisiones por número de piso (1–2 en el primero, 2–4 en el segundo y 3–6 en el tercero). Cada provisión es una comida o bebida aleatoria del catálogo; la selección usa la semilla de la partida.
+
+**Botín enemigo (regla inicial):** cada enemigo derrotado con una pool definida genera una carta aleatoria ponderada en la mano común y abre un modal inmediato. El jugador puede asignarla a un integrante vivo para añadirla a su mazo o enviarla al inventario. Si todos los mazos están llenos y el inventario también, se puede dejar la carta atrás. Los contenidos y pesos siguientes son valores provisionales para probar el flujo:
+
+| Enemigo | Carta | Peso |
+| --- | --- | ---: |
+| Zombi | Carne (cecina) | 4 |
+| Zombi | Patata | 3 |
+| Zombi | Cerveza | 2 |
+| Zombi | Vendas | 1 |
+| Guardia | Vendas | 3 |
+| Guardia | Vino | 2 |
+| Guardia | Guiso | 2 |
+| Guardia | Daga | 1 |
 
 **Eventos del MVP:** en un pasillo sin combate, el resultado es vacío en el 50% de los casos; el otro 50% se divide por igual entre estos eventos:
 
@@ -187,12 +215,22 @@ Los porcentajes son pesos de partida para el prototipo, no valores de balance. P
 
 Los pesos de sala y los eventos anteriores quedan aceptados como propuesta inicial para el MVP y se podrán ajustar según las pruebas. En un mapa de prueba se incluirá al menos una sala de cada tipo para verificar todos los casos, aunque no todas las partidas generadas tengan que incluirlos.
 
-### Presentación de exploración e inventario
+### Presentación de exploración, combate e inventario
 
-- La exploración se muestra en primera persona; las opciones de ruta se representan como puertas o pasillos.
+- El mapa de exploración presenta en horizontal las salidas disponibles y coloca la party debajo. Las tarjetas tienen ancho limitado y muestran los cuatro espacios de party; cada retrato queda a la izquierda del nombre y las barras de vida, hambre y cordura.
+- Al entrar en una sala sin combate, se abre un modal con la información de la sala. Se puede cerrar con una X, con Esc o pulsando fuera del modal; al cerrarlo, el mapa y la party permanecen visibles.
+- La presentación final de la exploración debe ser en **primera persona**: el jugador ve la sala como un espacio y elige entre puertas o pasillos visibles. El mapa de nodos actual es una herramienta provisional de navegación y no sustituye ese objetivo visual.
+- La vista de exploración muestra en una fila horizontal solo las rutas disponibles desde la sala actual y siempre presenta su categoría e icono (pasillo, celda, despensa o escaleras). Un control muestra u oculta el contenido (combate, vacío, reclutamiento, entre otros). La party aparece debajo con el mismo componente de tarjetas que en combate. Un botón **Mapa** abre la vista general: se omiten las capas aún no visibles y la capa previa al jefe se sustituye por **...**, conectada con el jefe al extremo derecho; las salas visitadas muestran su tipo y nombre y las no elegidas aparecen como **???**. Controles de testeo permiten revelar u ocultar los nombres en ambas vistas.
+- En exploración, la party aparece entre las rutas y la mano de consumibles. La mano muestra los consumibles de recuperación del inventario general antes de elegir la siguiente sala. Se usa una carta seleccionándola y pulsando una tarjeta de integrante válida, o arrastrándola hasta ese integrante. Los objetivos válidos se resaltan. La carta se consume al aplicar su efecto. Los ataques consumibles, como la Daga, no forman parte de esta mano.
 - Para el MVP, se recomienda representar el entorno con ilustraciones 2D por capas y transiciones CSS, en lugar de crear un entorno 3D completo.
 - **Mirar atrás** está disponible durante la exploración y el combate. Activa una animación de giro de cabeza y muestra un pasillo oscuro con el jefe al fondo: al principio solo se ven sus ojos, y la imagen aumenta de tamaño y nitidez conforme avanzan las rondas de combate.
-- El inventario se presenta en cinco filas: una para el inventario general y una por cada uno de los cuatro personajes. Si falta un personaje, su fila vacía se conserva como plantilla con borde discontinuo.
+- En combate, la ronda aparece a la izquierda, el piso y tipo de sala centrados y el contador de salas visitadas a la derecha en una fila compacta. Hasta tres enemigos se muestran centrados en tarjetas de ancho limitado. La party muestra cuatro espacios; los que están vacíos se indican solo con un icono. Las pantallas de exploración y combate reutilizan el mismo componente para las tarjetas de party, con retrato a la izquierda del nombre y las barras de vida, hambre y cordura. El sangrado se indica junto al nombre con un icono y tooltip. Las partes del enemigo se apilan verticalmente en el orden cabeza, torso y piernas. Al seleccionar una carta válida, el objetivo se marca con un borde dorado oscuro que se ilumina al pasar el cursor; se selecciona haciendo clic directamente en la parte o personaje. El icono emoji de la intención enemiga muestra un tooltip con la descripción de su acción al pasar el cursor. Cada acción enemiga también muestra un toast sobre su tarjeta, en orden y con una animación breve.
+- Las cartas se pueden arrastrar desde la mano hasta una parte del enemigo o un personaje válido; el objetivo que acepta la carta se resalta con borde dorado. El uso por selección y clic también está disponible.
+- Al derrotar un enemigo con una pool de botín, una carta ponderada pasa automáticamente a la mano común y se abre un modal: ?El [enemigo] derrotado ha dejado caer [carta]. ?Quién lo toma??. El jugador puede asignarla a un integrante vivo, incorporándola a su mano y mazo, o guardarla en el inventario general. Si todos los mazos están llenos y el inventario también, puede dejarla en la sala.
+- Las cartas tienen dimensiones fijas, una zona de ilustración provisional con emoji y, a partir de cinco cartas en la mano, se solapan ligeramente con un desplazamiento escalonado.
+- Desde la mano se pueden abrir vistas del mazo de robo, los descartes y los consumibles disponibles. No se muestra un panel de registro de acciones de combate.
+- Al ganar o morir en combate, se abre un modal con **Victoria** o **Has muerto** y una acción para volver a exploración.
+- El inventario se presenta en una zona general fijada arriba y hasta cuatro filas desplazables para los personajes. Si falta un personaje, su fila vacía se conserva como plantilla con borde discontinuo. Las cartas se agrupan por tipo en pilas ladeadas y se pueden mover con arrastre o con selección y clic en la fila de destino; al pasar una copia equipada al inventario, se elimina del mazo del personaje y deja de aparecer en combate.
 - Cada fila de personaje muestra su retrato en la primera columna y sus barras en la última: vida, hambre y **cordura**.
 - El menú se puede cerrar con una **X** en la esquina superior derecha o pulsando **Esc**.
 
@@ -232,6 +270,15 @@ El alcance exacto de estas funciones —por ejemplo, qué estadísticas se clasi
 
 ## 12. Alcance del MVP y decisiones pendientes
 
+### Estado de implementación
+
+- **Fase 1 — completada:** estructura React/TypeScript/Vite, modelo de partida, mazos, recursos, combate por partes, turnos y condiciones de victoria/derrota.
+- **Fase 2 — completada:** combate jugable con zombi y guardia; intenciones enemigas, ataques, Ira, Soborno, sangrado, selección de objetivos, drag and drop, tooltips y vistas de robo, descarte y consumibles usados.
+- **Fase 3 — completada:** mapa reproducible de tres pisos, cada uno con 4–6 capas de 1–4 salas; conexiones entre capas y pisos; máximo de 1/2/3 enemigos y coste de reclutamiento de 1/2/3 puntos según el piso; party persistente y desgaste de hambre y cordura cada dos salas. La exploración presenta horizontalmente el mapa y la party; las salas sin combate se muestran en un modal cerrable.
+- **Fase 4 — implementada:** despensas reproducibles con comida y bebida escaladas por piso, recompensas ponderadas por enemigo asignables a personajes durante el combate, recompensa de Daga, eventos de susurros y alijo, reclutamiento por piso usando consumibles del inventario o de cualquier integrante, inventario general, equipamiento con límites de mazo y copias, desgaste de cordura con huida, carne por muerte de inanición y jefe perseguidor. La dificultad selecciona el límite de rondas del jefe.
+- El mapa y la partida actual solo viven en memoria; no hay guardado ni reanudación. Los ataques de personajes sin cordura aún no generan ilusiones: la regla de generación no especifica probabilidad ni resolución completa.
+- La exploración usa actualmente una vista horizontal de destinos y un mapa general que oculta las capas no visibles y las salas no elegidas. Entre pisos hay salas de Escaleras. La presentación final en primera persona, las ilustraciones por capas, las transiciones y «Mirar atrás» siguen pendientes.
+
 ### Alcance confirmado para el MVP
 
 - Un personaje jugable: el primero de los cuatro personajes iniciales previstos.
@@ -241,8 +288,10 @@ El alcance exacto de estas funciones —por ejemplo, qué estadísticas se clasi
 - Una sala de cada uno de los seis tipos establecidos.
 - Todos los consumibles y piezas de equipamiento definidos en este documento, incluidas las Vendas, la Daga y la carne (cecina), que recupera 4 de hambre.
 - Las tres dificultades: fácil, medio y difícil. Para el prototipo solo cambian el límite de rondas antes de que irrumpa el jefe.
-- Un mapa generado de tres capas y de cuatro a seis salas por capa (12–18 salas intermedias), con la entrada y la sala final del jefe aparte.
+- Un mapa de tres pisos, con cuatro a seis capas por piso y una a cuatro salas por capa (12–18 capas y 12–72 salas intermedias), además de la entrada y el jefe.
+- Escalado por piso de hasta uno, dos o tres enemigos en los combates y coste de reclutamiento de uno, dos o tres puntos, respectivamente.
 - Los eventos y probabilidades propuestos en la sección 8.
+- La interfaz de combate con enemigos en fila, partes del cuerpo apiladas, tooltips de intención, cartas arrastrables, vistas de pilas y cartas de tamaño fijo con solapamiento de mano.
 - La interfaz simplificada de exploración en primera persona, inventario y «Mirar atrás», usando Tailwind CSS y animaciones CSS personalizadas.
 
 ### Valores provisionales para validar durante las pruebas
@@ -314,11 +363,11 @@ Para el prototipo se propone `localStorage` para resultados y preferencias, y `I
 
 ### Orden de implementación recomendado
 
-1. Modelo de datos y motor mínimo: personaje, cartas, robo, costes, daño por partes, turnos y condiciones de victoria/derrota.
-2. Una pelea funcional con zombi y guardia, usando una interfaz provisional.
-3. Exploración, mapa reproducible, salas y consumo de hambre/cordura entre salas.
-4. Inventario, reclutamiento, equipo, eventos y jefe perseguidor.
-5. Presentación visual, transiciones, tooltips, animaciones y accesibilidad de teclado.
-6. Guardado local de resultados y ajuste de balance; integrar servicio y cuentas solo cuando se inicie esa etapa.
+1. Modelo de datos y motor mínimo: personaje, cartas, robo, costes, daño por partes, turnos y condiciones de victoria/derrota. **Completada.**
+2. Una pelea funcional con zombi y guardia, usando una interfaz provisional. **Completada.**
+3. Exploración, mapa reproducible, salas y consumo de hambre/cordura entre salas. **Completada**, con tres pisos y modal para salas sin combate.
+4. Inventario, reclutamiento, equipo, eventos y jefe perseguidor. **Implementada.**
+5. Presentación visual, transiciones, tooltips, animaciones y accesibilidad de teclado. **Parcial; queda el acabado de exploración e inventario.**
+6. Guardado local de resultados y ajuste de balance; integrar servicio y cuentas solo cuando se inicie esa etapa. **Pendiente.**
 
 Esta separación permite que el primer hito jugable sea una partida corta completa, aunque las ilustraciones y animaciones finales todavía no estén listas.

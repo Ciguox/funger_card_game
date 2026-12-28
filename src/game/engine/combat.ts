@@ -1,7 +1,10 @@
 import { getCardDefinition } from "../content/cards";
+import { ENEMY_DEFINITIONS } from "../content/enemies";
+import { MAX_DECK_SIZE } from "../content/items";
 import type {
   ActionResult,
   BodyPartName,
+  CardDefinition,
   CardInstance,
   CharacterState,
   CombatSetupCharacter,
@@ -16,6 +19,7 @@ import type {
 import { nextRandom, rollD20, shuffleWithSeed } from "./random";
 
 const HAND_SIZE_PER_CHARACTER = 3;
+export const UNASSIGNED_LOOT_OWNER_ID = "unassigned-loot";
 
 const INTENT_INFO: Record<EnemyActionId, Omit<EnemyIntent, "action" | "targetCharacterId">> = {
   zombie_attack: { icon: "⚔️", label: "Ataque", description: "Inflige 2 de daño a un integrante." },
@@ -50,19 +54,25 @@ function makeCharacter(setup: CombatSetupCharacter): CharacterState {
   const health = setup.health ?? 10;
   const hunger = setup.hunger ?? 10;
   const sanity = setup.sanity ?? 10;
+  const maxHealth = setup.maxHealth ?? health;
+  const maxHunger = setup.maxHunger ?? hunger;
+  const maxSanity = setup.maxSanity ?? sanity;
+  const currentHealth = Math.min(health, maxHealth);
   return {
     id: setup.id,
     name: setup.name,
-    alive: health > 0,
-    health: { current: health, max: health },
-    hunger: { current: hunger, max: hunger },
-    sanity: { current: sanity, max: sanity },
+    alive: currentHealth > 0,
+    health: { current: currentHealth, max: maxHealth },
+    hunger: { current: Math.min(hunger, maxHunger), max: maxHunger },
+    sanity: { current: Math.min(sanity, maxSanity), max: maxSanity },
     deck: [...setup.deck],
     drawPile: [...setup.deck],
     discardPile: [],
     defense: [],
     bleeding: false,
     nextHandReduction: 0,
+    sanityZeroRooms: setup.sanityZeroRooms ?? 0,
+    deathCause: setup.deathCause ?? (currentHealth > 0 ? null : "combat"),
   };
 }
 
@@ -105,11 +115,12 @@ function finishCombat(state: CombatState, phase: "victory" | "defeat"): CombatSt
     defense: [],
   }));
   const enemies = state.enemies.map((enemy) => ({ ...enemy, intent: null, stolenCards: [] }));
-  return { ...state, phase, party, enemies, hand: [] };
+  return { ...state, phase, party, enemies, hand: [], pendingLoot: [] };
 }
 
 function finishIfNeeded(state: CombatState): CombatState {
   const phase = finalPhase(state.party, state.enemies);
+  if (phase === "victory" && state.pendingLoot.length > 0) return state;
   return phase === "victory" || phase === "defeat" ? finishCombat(state, phase) : state;
 }
 
@@ -151,6 +162,7 @@ export function startCombat(
   partySetup: CombatSetupCharacter[],
   enemySetup: CombatSetupEnemy[],
   initialSeed = 1,
+  bossArrived = false,
 ): CombatState {
   let state: CombatState = {
     phase: "player",
@@ -159,7 +171,11 @@ export function startCombat(
     party: partySetup.map(makeCharacter),
     enemies: enemySetup.map(makeEnemy),
     hand: [],
+    consumedCards: [],
+    pendingLoot: [],
     log: ["Comienza el combate."],
+    roundsCompleted: 0,
+    bossArrived,
   };
 
   for (const character of state.party) {
@@ -186,7 +202,8 @@ function moveCardToDiscard(state: CombatState, card: CardInstance, consumable: b
     const discardPile = consumable ? character.discardPile : [...character.discardPile, card];
     return { ...character, deck, discardPile };
   });
-  return { ...state, hand, party };
+  const consumedCards = consumable ? [...state.consumedCards, card] : state.consumedCards;
+  return { ...state, hand, party, consumedCards };
 }
 
 function changeResource(character: CharacterState, resource: ResourceKind, amount: number): CharacterState {
@@ -196,7 +213,17 @@ function changeResource(character: CharacterState, resource: ResourceKind, amoun
     ...character,
     [resource]: { ...bar, current },
     alive: resource === "health" && current === 0 ? false : character.alive,
+    deathCause: resource === "health" && current === 0 ? "combat" : character.deathCause,
   };
+}
+
+export function applyRestoreCard(character: CharacterState, definition: Extract<CardDefinition, { kind: "restore" }>): CharacterState {
+  const restored = changeResource(character, definition.resource, definition.amount);
+  return definition.removeBleed ? { ...restored, bleeding: false } : restored;
+}
+
+export function canRestoreCharacter(character: CharacterState, definition: Extract<CardDefinition, { kind: "restore" }>): boolean {
+  return character[definition.resource].current < character[definition.resource].max || Boolean(definition.removeBleed && character.bleeding);
 }
 
 function hurtCharacter(state: CombatState, characterId: string, rawDamage: number): { state: CombatState; damage: number } {
@@ -223,6 +250,7 @@ export function playCard(
   if (state.phase !== "player") return fail(state, "Solo puedes jugar cartas durante tu fase.");
   const card = state.hand.find((item) => item.instanceId === cardInstanceId);
   if (!card) return fail(state, "Esa carta no está en la mano.");
+  if (card.ownerId === UNASSIGNED_LOOT_OWNER_ID) return fail(state, "Asigna el botÃ­n a un integrante antes de usarlo.");
   const actor = state.party.find((member) => member.id === card.ownerId);
   if (!actor?.alive) return fail(state, "El dueño de esa carta no puede actuar.");
   const definition = getCardDefinition(card.definitionId);
@@ -241,9 +269,16 @@ export function playCard(
       } else {
         const maxHealth = Math.max(0, nextActor.health.max - 1);
         const currentHealth = Math.min(maxHealth, nextActor.health.current);
-        nextActor = { ...nextActor, health: { current: currentHealth, max: maxHealth }, alive: currentHealth > 0 };
+        nextActor = { ...nextActor, health: { current: currentHealth, max: maxHealth }, alive: currentHealth > 0, deathCause: currentHealth === 0 ? "starvation" : nextActor.deathCause };
       }
       nextState = { ...nextState, party: nextState.party.map((member) => member.id === actor.id ? nextActor : member) };
+      if (!nextActor.alive && nextActor.deathCause === "starvation") {
+        const survivor = nextState.party.find((member) => member.id !== actor.id && member.alive);
+        if (survivor) {
+          const meat: CardInstance = { instanceId: `meat-death-${actor.id}-${state.round}-${card.instanceId}`, definitionId: "meat", ownerId: survivor.id };
+          nextState = { ...nextState, hand: [...nextState.hand, meat], party: nextState.party.map((member) => member.id === survivor.id ? { ...member, deck: [...member.deck, meat] } : member) };
+        }
+      }
     }
 
     let hit = true;
@@ -267,7 +302,31 @@ export function playCard(
       });
     }
 
-    nextState = moveCardToDiscard({ ...nextState, seed, enemies }, card, definition.consumable);
+    const newLoot: CardInstance[] = [];
+    const pendingLoot: CombatState["pendingLoot"] = [];
+    for (const defeatedEnemy of enemies.filter((item) => item.defeated && !state.enemies.find((previous) => previous.id === item.id)?.defeated)) {
+      const pool = ENEMY_DEFINITIONS[defeatedEnemy.definitionId]?.lootPool?.filter((entry) => entry.weight > 0) ?? [];
+      const totalWeight = pool.reduce((total, entry) => total + entry.weight, 0);
+      if (totalWeight <= 0) continue;
+      const lootRoll = nextRandom(seed);
+      seed = lootRoll.seed;
+      let weightedChoice = lootRoll.value * totalWeight;
+      const selectedLoot = pool.find((entry) => {
+        weightedChoice -= entry.weight;
+        return weightedChoice < 0;
+      }) ?? pool[pool.length - 1];
+      const lootCard: CardInstance = { instanceId: `loot-${defeatedEnemy.id}-${state.round}-${seed}`, definitionId: selectedLoot.definitionId, ownerId: UNASSIGNED_LOOT_OWNER_ID };
+      newLoot.push(lootCard);
+      pendingLoot.push({ cardInstanceId: lootCard.instanceId, enemyName: defeatedEnemy.name });
+    }
+    nextState = moveCardToDiscard({
+      ...nextState,
+      seed,
+      enemies,
+      hand: [...nextState.hand, ...newLoot],
+      pendingLoot: [...nextState.pendingLoot, ...pendingLoot],
+      log: [...nextState.log, ...newLoot.map((loot) => `${getCardDefinition(loot.definitionId).name} aparece como botÃ­n sin asignar.`)],
+    }, card, definition.consumable);
     const message = hit
       ? `${actor.name} usa ${definition.name}: ${damage} de daño a ${enemy.name} (${targetPart}).`
       : `${actor.name} falla el ataque a la cabeza.`;
@@ -289,10 +348,10 @@ export function playCard(
 
   const target = state.party.find((member) => member.id === targetId && member.alive);
   if (!target) return fail(state, "Elige un integrante vivo para usar el consumible.");
+  if (!canRestoreCharacter(target, definition)) return fail(state, `${target.name} no necesita ${definition.resource === "health" ? "vida" : definition.resource === "hunger" ? "hambre" : "cordura"}.`);
   const party = state.party.map((member) => {
     if (member.id !== target.id) return member;
-    const restored = changeResource(member, definition.resource, definition.amount);
-    return definition.removeBleed ? { ...restored, bleeding: false } : restored;
+    return applyRestoreCard(member, definition);
   });
   const nextState = moveCardToDiscard({ ...state, party }, card, definition.consumable);
   const message = `${actor.name} usa ${definition.name} sobre ${target.name}.`;
@@ -301,8 +360,63 @@ export function playCard(
 
 export function endPlayerPhase(state: CombatState): ActionResult {
   if (state.phase !== "player") return fail(state, "No estás en la fase del jugador.");
+  if (state.hand.some((card) => card.ownerId === UNASSIGNED_LOOT_OWNER_ID)) return fail(state, "Asigna cada carta de botÃ­n a un integrante antes de terminar la fase.");
   const nextState = { ...state, phase: "enemy" as const, log: [...state.log, "Fase enemiga."] };
   return { state: nextState, message: "Fase enemiga.", succeeded: true };
+}
+
+export function assignLootCard(state: CombatState, cardInstanceId: string, characterId: string): ActionResult {
+  if (state.phase !== "player") return fail(state, "Solo puedes asignar botÃ­n durante tu fase.");
+  const isPendingLoot = state.pendingLoot.some((loot) => loot.cardInstanceId === cardInstanceId);
+  const card = isPendingLoot ? state.hand.find((item) => item.instanceId === cardInstanceId && item.ownerId === UNASSIGNED_LOOT_OWNER_ID) : undefined;
+  if (!card) return fail(state, "Esa carta ya no es botÃ­n pendiente.");
+  const recipientError = getLootRecipientError(state, characterId);
+  if (recipientError) return fail(state, recipientError);
+  const character = state.party.find((member) => member.id === characterId)!;
+  const ownedCard = { ...card, ownerId: character.id };
+  const nextState = finishIfNeeded({
+    ...state,
+    hand: state.hand.map((item) => item.instanceId === card.instanceId ? ownedCard : item),
+    party: state.party.map((member) => member.id === character.id ? { ...member, deck: [...member.deck, ownedCard] } : member),
+    pendingLoot: state.pendingLoot.filter((loot) => loot.cardInstanceId !== card.instanceId),
+    log: [...state.log, `${character.name} recibe ${getCardDefinition(card.definitionId).name} como botÃ­n.`],
+  });
+  return { state: nextState, message: `${character.name} recibe ${getCardDefinition(card.definitionId).name}.`, succeeded: true };
+}
+
+export function getLootRecipientError(state: CombatState, characterId: string): string | null {
+  if (state.phase !== "player") return "Solo puedes asignar botÃ­n durante tu fase.";
+  const character = state.party.find((member) => member.id === characterId && member.alive);
+  if (!character) return "Elige un integrante vivo.";
+  if (character.deck.length >= MAX_DECK_SIZE) return `${character.name} ya tiene ${MAX_DECK_SIZE} cartas en su mazo.`;
+  return null;
+}
+
+export function discardUnassignedLoot(state: CombatState, cardInstanceId: string): ActionResult {
+  if (state.phase !== "player") return fail(state, "Solo puedes decidir sobre el botÃ­n durante tu fase.");
+  const card = state.hand.find((item) => item.instanceId === cardInstanceId && item.ownerId === UNASSIGNED_LOOT_OWNER_ID);
+  if (!card) return fail(state, "Esa carta ya no es botÃ­n pendiente.");
+  const nextState = finishIfNeeded({
+    ...state,
+    hand: state.hand.filter((item) => item.instanceId !== cardInstanceId),
+    pendingLoot: state.pendingLoot.filter((loot) => loot.cardInstanceId !== cardInstanceId),
+    log: [...state.log, `El grupo deja atrÃ¡s ${getCardDefinition(card.definitionId).name}.`],
+  });
+  return { state: nextState, message: "Has dejado el botÃ­n en la sala.", succeeded: true };
+}
+
+export function storeUnassignedLoot(state: CombatState, cardInstanceId: string): { result: ActionResult; card: CardInstance | null } {
+  if (state.phase !== "player") return { result: fail(state, "Solo puedes guardar botÃ­n durante tu fase."), card: null };
+  const isPendingLoot = state.pendingLoot.some((loot) => loot.cardInstanceId === cardInstanceId);
+  const card = isPendingLoot ? state.hand.find((item) => item.instanceId === cardInstanceId && item.ownerId === UNASSIGNED_LOOT_OWNER_ID) : undefined;
+  if (!card) return { result: fail(state, "Esa carta ya no es botÃ­n pendiente."), card: null };
+  const nextState = finishIfNeeded({
+    ...state,
+    hand: state.hand.filter((item) => item.instanceId !== cardInstanceId),
+    pendingLoot: state.pendingLoot.filter((loot) => loot.cardInstanceId !== cardInstanceId),
+    log: [...state.log, `${getCardDefinition(card.definitionId).name} queda guardada en el inventario.`],
+  });
+  return { result: { state: nextState, message: "El botÃ­n pasa al inventario.", succeeded: true }, card: { ...card, ownerId: "inventory" } };
 }
 
 export function applyEnemyDamage(state: CombatState, characterId: string, rawDamage: number): ActionResult {
@@ -424,7 +538,7 @@ function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyInte
 }
 
 function beginPlayerPhase(state: CombatState): CombatState {
-  let nextState = { ...state, phase: "player" as const };
+  let nextState = { ...state, phase: "player" as const, round: state.round + 1 };
   const party = nextState.party.map((character) => {
     if (!character.alive || !character.bleeding) return character;
     const hurt = changeResource(character, "health", -1);
@@ -450,16 +564,26 @@ function beginPlayerPhase(state: CombatState): CombatState {
   return prepareEnemyIntents(nextState);
 }
 
-export function resolveEnemyPhase(state: CombatState): ActionResult {
+export interface BossPursuitSetup {
+  roundsElapsed: number;
+  roundLimit: number;
+  boss: CombatSetupEnemy;
+}
+
+export function resolveEnemyPhase(state: CombatState, pursuit?: BossPursuitSetup): ActionResult {
   if (state.phase !== "enemy") return fail(state, "No estás en la fase enemiga.");
   let nextState = state;
-  for (const enemy of state.enemies) {
+  if (pursuit && !state.bossArrived && pursuit.roundsElapsed + state.roundsCompleted + 1 >= pursuit.roundLimit) {
+    nextState = { ...nextState, enemies: [makeEnemy(pursuit.boss)], bossArrived: true, log: [...nextState.log, "El jefe perseguidor irrumpe en la sala y expulsa a los enemigos."] };
+    nextState = prepareEnemyIntents(nextState);
+  }
+  for (const enemy of [...nextState.enemies]) {
     const currentEnemy = nextState.enemies.find((item) => item.id === enemy.id);
     if (!currentEnemy || currentEnemy.defeated || !currentEnemy.intent) continue;
     nextState = applyEnemyAction(nextState, currentEnemy.id, currentEnemy.intent);
     if (nextState.phase === "defeat" || nextState.phase === "victory") break;
   }
-  if (nextState.phase === "enemy") nextState = beginPlayerPhase(nextState);
+  if (nextState.phase === "enemy") nextState = beginPlayerPhase({ ...nextState, roundsCompleted: nextState.roundsCompleted + 1 });
   return { state: nextState, message: "La fase enemiga ha terminado.", succeeded: true };
 }
 

@@ -1,7 +1,10 @@
 export type ResourceKind = "health" | "hunger" | "sanity";
 export type BodyPartName = "head" | "torso" | "legs";
 export type CombatPhase = "player" | "enemy" | "victory" | "defeat";
+export type Difficulty = "easy" | "medium" | "hard";
+export type ConsumableId = "beer" | "wine" | "whisky" | "potato" | "meat" | "stew" | "bandage" | "dagger";
 export type EnemyActionId = "zombie_attack" | "lament" | "tear" | "slash" | "smash" | "bribe" | "wrath" | "panic";
+export type RoomType = "hall_combat" | "hall_empty" | "pantry" | "cell_combat" | "cell_dagger" | "recruitment" | "stairs";
 
 export interface ResourceBar {
   current: number;
@@ -32,6 +35,8 @@ export interface CharacterState {
   defense: DefenseEffect[];
   bleeding: boolean;
   nextHandReduction: number;
+  sanityZeroRooms: number;
+  deathCause: "combat" | "starvation" | null;
 }
 
 export interface BodyPartState {
@@ -66,15 +71,79 @@ export interface CombatState {
   party: CharacterState[];
   enemies: EnemyState[];
   hand: CardInstance[];
+  consumedCards: CardInstance[];
+  pendingLoot: PendingLootChoice[];
   log: string[];
+  roundsCompleted: number;
+  bossArrived: boolean;
+}
+
+export interface PendingLootChoice {
+  cardInstanceId: string;
+  enemyName: string;
+}
+
+export interface RoomNode {
+  id: string;
+  type: RoomType;
+  floor: number;
+  layer: number;
+  position: number;
+}
+
+export interface DungeonFloor {
+  index: number;
+  layers: RoomNode[][];
+}
+
+export interface RoomConnection {
+  from: string;
+  to: string;
+}
+
+export interface DungeonMap {
+  seed: number;
+  floors: DungeonFloor[];
+  transitionRooms: RoomNode[];
+  connections: RoomConnection[];
+  entranceTargets: string[];
+  bossId: string;
+}
+
+export type PendingRoomInteraction =
+  | { roomId: string; kind: "pantry"; choices: ConsumableId[] }
+  | { roomId: string; kind: "dagger" | "recruitment" | "empty" | "stairs" }
+  | { roomId: string; kind: "whispers"; revealedRoomIds: string[] }
+  | { roomId: string; kind: "stash"; choices: [ConsumableId, ConsumableId] };
+
+export interface RunState {
+  seed: number;
+  dungeon: DungeonMap;
+  party: CharacterState[];
+  inventory: CardInstance[];
+  currentRoomId: string | null;
+  visitedRoomIds: string[];
+  completedRoomIds: string[];
+  revealedRoomIds: string[];
+  pendingRoomInteraction: PendingRoomInteraction | null;
+  roomsEntered: number;
+  bossPursuitRounds: number;
+  difficulty: Difficulty;
+  fledCount: number;
+  status: "exploring" | "combat" | "boss_combat" | "boss_reached" | "victory" | "defeat";
 }
 
 export interface CombatSetupCharacter {
   id: string;
   name: string;
   health?: number;
+  maxHealth?: number;
   hunger?: number;
+  maxHunger?: number;
   sanity?: number;
+  maxSanity?: number;
+  sanityZeroRooms?: number;
+  deathCause?: "combat" | "starvation" | null;
   deck: CardInstance[];
 }
 
@@ -83,6 +152,11 @@ export interface CombatSetupEnemy {
   definitionId: string;
   name: string;
   parts: Record<BodyPartName, number>;
+}
+
+export interface WeightedLootEntry {
+  definitionId: string;
+  weight: number;
 }
 
 export type CardDefinition =
