@@ -2,6 +2,15 @@ import type { BodyPartName, EnemyActionId, ResourceKind, RoomType } from "../gam
 
 /** Catálogo español. Las claves semánticas se mantienen estables entre idiomas. */
 export const es = {
+  title: {
+    eyebrow: "Expedición sin retorno",
+    tagline: "Desciende. Sobrevive. No mires atrás.",
+    chooseDifficulty: "Elige la dificultad",
+    difficultyDescription: "Cambia cuándo irrumpirá el jefe perseguidor.",
+    bossLimit: { easy: "99 rondas", medium: "10 rondas", hard: "6 rondas" },
+    start: "Comenzar expedición",
+    prototypeNote: "La dificultad solo modifica el límite de rondas del jefe.",
+  },
   common: {
     close: "Cerrar",
     inventory: "Inventario",

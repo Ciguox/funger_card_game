@@ -7,7 +7,7 @@ import { canRestoreCharacter } from "../../game/engine/combat";
 import { GameCardFace } from "../../components/GameCardFace";
 import { MAX_INVENTORY_SIZE } from "../../game/content/items";
 import { getRoomIcon, getRoomTypeName } from "../../game/generation/map";
-import type { CardInstance, CharacterState, RoomNode, RunState } from "../../game/model/types";
+import type { CardInstance, CharacterState, Difficulty, RoomNode, RunState } from "../../game/model/types";
 import {
   createInitialRun,
   enterRoom,
@@ -26,15 +26,18 @@ import {
   resolveRoomInteraction,
   reachBoss,
   roomNeedsCombat,
-  setRunDifficulty,
   useExplorationConsumable,
 } from "../../game/run/run";
-import type { Difficulty } from "../../game/model/types";
 import type { RoomInteractionAction } from "../../game/run/run";
 import { t } from "../../i18n";
 
-export function ExplorationScreen() {
-  const [run, setRun] = useState<RunState>(() => createInitialRun());
+interface ExplorationScreenProps {
+  initialDifficulty: Difficulty;
+  onReturnToTitle: () => void;
+}
+
+export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: ExplorationScreenProps) {
+  const [run, setRun] = useState<RunState>(() => ({ ...createInitialRun(), difficulty: initialDifficulty }));
   const [openRoomModalId, setOpenRoomModalId] = useState<string | null>(null);
   const [mapOverviewOpen, setMapOverviewOpen] = useState(false);
   const [showNextRoomContent, setShowNextRoomContent] = useState(true);
@@ -155,13 +158,6 @@ export function ExplorationScreen() {
     return Boolean(character.alive && definition?.kind === "restore" && canRestoreCharacter(character, definition));
   }
 
-  function newRun() {
-    setRun(createInitialRun((Date.now() >>> 0) || 1));
-    setOpenRoomModalId(null);
-    setMapOverviewOpen(false);
-    setInventoryOpen(false);
-  }
-
   return (
     <main className="app-shell exploration-screen">
       {!isCombatStatus && <section className="intro-panel exploration-intro">
@@ -199,7 +195,6 @@ export function ExplorationScreen() {
             <div className="panel-heading route-panel-heading">
               <div><span className="eyebrow">{t.exploration.routes}</span><h2>{currentRoom?.type === "stairs" ? t.exploration.floorTransition(activeFloorIndex + 1, activeFloorIndex + 2) : currentRoom ? t.exploration.floor(activeFloorIndex + 1) : t.exploration.entranceFloor}</h2></div>
               <div className="route-tools">
-                {!run.roomsEntered && <label className="difficulty-choice">{t.exploration.difficulty}<select value={run.difficulty} onChange={(event) => setRun((current) => setRunDifficulty(current, event.target.value as Difficulty))}><option value="easy">{t.exploration.easy}</option><option value="medium">{t.exploration.medium}</option><option value="hard">{t.exploration.hard}</option></select></label>}
                 <span className="route-hint">{currentRoom?.type === "stairs" ? t.exploration.stairsHint : currentRoom ? t.exploration.layerProgress(currentRoom.layer + 1, run.dungeon.floors[activeFloorIndex].layers.length) : t.exploration.chooseConnectedRoom}</span>
                 <button className="map-open-button" onClick={() => setShowNextRoomContent((show) => !show)}>{showNextRoomContent ? t.exploration.hideContents : t.exploration.showContents}</button>
                 <button className="map-open-button" onClick={() => setMapOverviewOpen(true)}>{t.exploration.map}</button>
@@ -252,8 +247,7 @@ export function ExplorationScreen() {
               })}
               {Array.from({ length: emptyPartySlots }, (_, index) => <EmptyPartySlot key={`empty-party-${index}`} />)}
             </div>
-            {run.status === "defeat" && <button className="restart-button new-run-button" onClick={newRun}>{t.exploration.startAnother}</button>}
-            {run.status === "victory" && <button className="restart-button new-run-button" onClick={newRun}>{t.exploration.startAnother}</button>}
+            {(run.status === "defeat" || run.status === "victory") && <button className="restart-button new-run-button" onClick={onReturnToTitle}>{t.exploration.startAnother}</button>}
           </aside>
 
           {explorationConsumables.length > 0 && <section className="panel hand-panel combat-hand exploration-consumable-hand" aria-label={t.exploration.availableConsumables}>
