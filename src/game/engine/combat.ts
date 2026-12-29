@@ -54,17 +54,17 @@ function makeCharacter(setup: CombatSetupCharacter): CharacterState {
   const health = setup.health ?? 10;
   const hunger = setup.hunger ?? 10;
   const sanity = setup.sanity ?? 10;
-  const maxHealth = setup.maxHealth ?? health;
-  const maxHunger = setup.maxHunger ?? hunger;
-  const maxSanity = setup.maxSanity ?? sanity;
-  const currentHealth = Math.min(health, maxHealth);
+  const maxHealth = Math.max(0, setup.maxHealth ?? health);
+  const maxHunger = Math.max(0, setup.maxHunger ?? hunger);
+  const maxSanity = Math.max(0, setup.maxSanity ?? sanity);
+  const currentHealth = Math.max(0, Math.min(health, maxHealth));
   return {
     id: setup.id,
     name: setup.name,
     alive: currentHealth > 0,
     health: { current: currentHealth, max: maxHealth },
-    hunger: { current: Math.min(hunger, maxHunger), max: maxHunger },
-    sanity: { current: Math.min(sanity, maxSanity), max: maxSanity },
+    hunger: { current: Math.max(0, Math.min(hunger, maxHunger)), max: maxHunger },
+    sanity: { current: Math.max(0, Math.min(sanity, maxSanity)), max: maxSanity },
     deck: [...setup.deck],
     drawPile: [...setup.deck],
     discardPile: [],

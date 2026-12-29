@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+import { playCard, startCombat } from "./combat";
+import type { CardInstance, CombatSetupCharacter, CombatSetupEnemy } from "../model/types";
+
+function makeCard(definitionId: string): CardInstance {
+  return { instanceId: `card-${definitionId}`, definitionId, ownerId: "hero" };
+}
+
+function createCombat(definitionId: string, character: Partial<CombatSetupCharacter> = {}) {
+  const card = makeCard(definitionId);
+  const hero: CombatSetupCharacter = {
+    id: "hero",
+    name: "Explorador",
+    deck: [card],
+    ...character,
+  };
+  const enemy: CombatSetupEnemy = {
+    id: "enemy",
+    definitionId: "zombie",
+    name: "Zombi",
+    parts: { head: 1, torso: 6, legs: 3 },
+  };
+  return { card, state: startCombat([hero], [enemy], 1729) };
+}
+
+describe("motor de combate", () => {
+  it("genera el mismo estado inicial con la misma semilla", () => {
+    const first = createCombat("short_sword").state;
+    const second = createCombat("short_sword").state;
+
+    expect(first).toEqual(second);
+    expect(first.hand).toHaveLength(1);
+    expect(first.round).toBe(1);
+  });
+
+  it("recorta los recursos iniciales al máximo definido", () => {
+    const { state } = createCombat("short_sword", {
+      health: 20,
+      maxHealth: 12,
+      hunger: 20,
+      maxHunger: 11,
+      sanity: 20,
+      maxSanity: 9,
+    });
+    const [hero] = state.party;
+
+    expect(hero.health).toEqual({ current: 12, max: 12 });
+    expect(hero.hunger).toEqual({ current: 11, max: 11 });
+    expect(hero.sanity).toEqual({ current: 9, max: 9 });
+  });
+
+  it("recorta a cero los valores iniciales negativos y normaliza máximos inválidos", () => {
+    const { state } = createCombat("short_sword", {
+      health: -3,
+      maxHealth: 10,
+      hunger: -2,
+      maxHunger: -4,
+      sanity: 12,
+      maxSanity: -1,
+    });
+    const [hero] = state.party;
+
+    expect(hero.health).toEqual({ current: 0, max: 10 });
+    expect(hero.hunger).toEqual({ current: 0, max: 0 });
+    expect(hero.sanity).toEqual({ current: 0, max: 0 });
+    expect(hero.alive).toBe(false);
+  });
+
+  it("aplica un ataque válido y registra el coste y el descarte", () => {
+    const { card, state } = createCombat("short_sword");
+    const result = playCard(state, card.instanceId, "enemy", "torso");
+
+    expect(result.succeeded).toBe(true);
+    expect(result.state.enemies[0].parts.torso.current).toBe(2);
+    expect(result.state.party[0].hunger.current).toBe(9);
+    expect(result.state.party[0].discardPile).toEqual([card]);
+    expect(result.state.hand).toHaveLength(0);
+  });
+
+  it.each([
+    ["carta fuera de la mano", "missing-card", "enemy", "torso" as const],
+    ["enemigo inexistente", "card-short_sword", "missing-enemy", "torso" as const],
+  ])("rechaza una acción inválida: %s", (_label, cardId, enemyId, part) => {
+    const { state } = createCombat("short_sword");
+    const result = playCard(state, cardId, enemyId, part);
+
+    expect(result.succeeded).toBe(false);
+    expect(result.state).toBe(state);
+  });
+
+  it("no permite jugar una carta fuera de la fase del jugador", () => {
+    const { card, state } = createCombat("short_sword");
+    const enemyPhase = { ...state, phase: "enemy" as const };
+    const result = playCard(enemyPhase, card.instanceId, "enemy", "torso");
+
+    expect(result.succeeded).toBe(false);
+    expect(result.state).toBe(enemyPhase);
+  });
+
+  it("rechaza atacar una parte destruida sin alterar el estado", () => {
+    const { card, state } = createCombat("short_sword");
+    const damaged = {
+      ...state,
+      enemies: state.enemies.map((enemy) => ({
+        ...enemy,
+        parts: { ...enemy.parts, legs: { ...enemy.parts.legs, current: 0 } },
+      })),
+    };
+    const result = playCard(damaged, card.instanceId, "enemy", "legs");
+
+    expect(result.succeeded).toBe(false);
+    expect(result.state).toBe(damaged);
+  });
+
+  it("no consume un restaurador si el objetivo está al máximo y no tiene sangrado", () => {
+    const { card, state } = createCombat("bandage");
+    const result = playCard(state, card.instanceId, "hero");
+
+    expect(result.succeeded).toBe(false);
+    expect(result.state).toBe(state);
+    expect(result.state.hand).toContainEqual(card);
+    expect(result.state.consumedCards).toHaveLength(0);
+  });
+
+  it("aplica la recuperación hasta el máximo y quita sangrado con vendas", () => {
+    const { card, state } = createCombat("bandage", { health: 10, maxHealth: 10 });
+    const bleedingState = {
+      ...state,
+      party: state.party.map((hero) => ({ ...hero, bleeding: true })),
+    };
+    const result = playCard(bleedingState, card.instanceId, "hero");
+
+    expect(result.succeeded).toBe(true);
+    expect(result.state.party[0].health).toEqual({ current: 10, max: 10 });
+    expect(result.state.party[0].bleeding).toBe(false);
+    expect(result.state.consumedCards).toEqual([card]);
+    expect(result.state.hand).toHaveLength(0);
+  });
+
+  it("reduce el daño al mínimo de hambre y puede matar de inanición al gastar vida máxima", () => {
+    const { card, state } = createCombat("short_sword", {
+      health: 1,
+      maxHealth: 1,
+      hunger: 0,
+      maxHunger: 10,
+    });
+    const result = playCard(state, card.instanceId, "enemy", "torso");
+
+    expect(result.succeeded).toBe(true);
+    expect(result.state.party[0].health).toEqual({ current: 0, max: 0 });
+    expect(result.state.party[0].deathCause).toBe("starvation");
+    expect(result.state.enemies[0].parts.torso.current).toBe(4);
+    expect(result.state.phase).toBe("defeat");
+  });
+});

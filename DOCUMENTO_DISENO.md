@@ -1,7 +1,7 @@
 # Documento de diseño del juego
 
 > **Estado del diseño:** borrador de MVP  
-> **Estado del proyecto:** fases 1–3 implementadas; fase 4 pendiente  
+> **Estado del proyecto:** fases 1–4 implementadas; quedan pendientes la presentación final de exploración y el guardado local.  
 > **Título provisional:** por definir  
 > **Género:** roguelite deckbuilder  
 > **Plataforma:** navegador

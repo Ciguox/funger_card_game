@@ -12,8 +12,10 @@ En Windows PowerShell usa `npm.cmd`:
 
 - `npm.cmd run dev`: inicia el servidor local.
 - `npm.cmd run build`: comprueba TypeScript y genera la compilación de producción.
+- `npm.cmd test`: ejecuta las pruebas unitarias de las reglas del juego y los componentes React.
+- `npm.cmd run test:watch`: ejecuta Vitest en modo observación.
 
-Todavía no hay una suite de pruebas automatizadas. No afirmes que se ejecutaron pruebas si solo se compiló el proyecto.
+La compilación y las pruebas son validaciones diferentes; informa por separado cuáles se ejecutaron.
 
 ## Límites de arquitectura
 
@@ -31,6 +33,12 @@ Todavía no hay una suite de pruebas automatizadas. No afirmes que se ejecutaron
 La interfaz debe mostrar el estado y enviar acciones al motor; no dupliques reglas de daño, costes, robo, azar o efectos de estado en componentes React. Mantén las definiciones de contenido en `src/game/content` y usa identificadores estables para las cartas y enemigos.
 
 La generación del mapa y la aleatoriedad del combate deben seguir siendo reproducibles mediante las semillas de `DungeonMap` y `RunState`/`CombatState`. No uses `Math.random()` para resolver reglas del juego.
+
+## Pruebas automatizadas
+
+- Usa Vitest para la lógica de `src/game` y React Testing Library con jsdom para componentes. Coloca las pruebas junto al módulo como `*.test.ts` o `*.test.tsx`.
+- En reglas de juego, cubre resultados normales, límites de recursos/cartas y acciones rechazadas sin mutar el estado.
+- Usa semillas fijas para probar generación y aleatoriedad reproducible. No dependas de temporizadores o azar real cuando se pueda comprobar el contrato de forma determinista.
 
 ## Forma de trabajo
 

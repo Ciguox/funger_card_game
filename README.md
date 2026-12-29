@@ -15,6 +15,12 @@ Para generar la compilación de producción:
 npm.cmd run build
 ```
 
+Para ejecutar las pruebas unitarias del motor de juego y los componentes React:
+
+```powershell
+npm.cmd test
+```
+
 ## Estructura
 
 - `src/game/model`: estado y tipos del dominio.
