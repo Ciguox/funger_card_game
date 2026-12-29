@@ -1,6 +1,7 @@
 import { getCardDefinition } from "../content/cards";
 import { ENEMY_DEFINITIONS } from "../content/enemies";
 import { MAX_DECK_SIZE } from "../content/items";
+import { t } from "../../i18n";
 import type {
   ActionResult,
   BodyPartName,
@@ -22,14 +23,14 @@ const HAND_SIZE_PER_CHARACTER = 3;
 export const UNASSIGNED_LOOT_OWNER_ID = "unassigned-loot";
 
 const INTENT_INFO: Record<EnemyActionId, Omit<EnemyIntent, "action" | "targetCharacterId">> = {
-  zombie_attack: { icon: "⚔️", label: "Ataque", description: "Inflige 2 de daño a un integrante." },
-  lament: { icon: "💀", label: "Lamento", description: "No produce ningún efecto." },
-  tear: { icon: "🩸", label: "Desgarro", description: "Inflige 2 de daño y causa sangrado." },
-  slash: { icon: "🗡️", label: "Tajo", description: "Inflige 4 de daño a un integrante." },
-  smash: { icon: "💥", label: "Destrozo", description: "Tiene un 50% de atacar por 6 o destruir sus propias piernas." },
-  bribe: { icon: "🃏", label: "Soborno", description: "Roba una carta y reduce la siguiente mano del objetivo." },
-  wrath: { icon: "🔥", label: "Cólera", description: "Tiene un 50% de fallar; si acierta, inflige 8 de daño." },
-  panic: { icon: "…", label: "Pánico", description: "El enemigo no hace nada." },
+  zombie_attack: { icon: "⚔️", ...t.enemyIntents.zombie_attack },
+  lament: { icon: "💀", ...t.enemyIntents.lament },
+  tear: { icon: "🩸", ...t.enemyIntents.tear },
+  slash: { icon: "🗡️", ...t.enemyIntents.slash },
+  smash: { icon: "💥", ...t.enemyIntents.smash },
+  bribe: { icon: "🃏", ...t.enemyIntents.bribe },
+  wrath: { icon: "🔥", ...t.enemyIntents.wrath },
+  panic: { icon: "…", ...t.enemyIntents.panic },
 };
 
 function makeEnemy(setup: CombatSetupEnemy): EnemyState {
@@ -173,7 +174,7 @@ export function startCombat(
     hand: [],
     consumedCards: [],
     pendingLoot: [],
-    log: ["Comienza el combate."],
+    log: [t.combat.messages.combatStarts],
     roundsCompleted: 0,
     bossArrived,
   };
@@ -247,19 +248,19 @@ export function playCard(
   targetId: string,
   targetPart?: BodyPartName,
 ): ActionResult {
-  if (state.phase !== "player") return fail(state, "Solo puedes jugar cartas durante tu fase.");
+  if (state.phase !== "player") return fail(state, t.combat.messages.phasePlayerOnly);
   const card = state.hand.find((item) => item.instanceId === cardInstanceId);
-  if (!card) return fail(state, "Esa carta no está en la mano.");
-  if (card.ownerId === UNASSIGNED_LOOT_OWNER_ID) return fail(state, "Asigna el botÃ­n a un integrante antes de usarlo.");
+  if (!card) return fail(state, t.combat.messages.cardNotInHand);
+  if (card.ownerId === UNASSIGNED_LOOT_OWNER_ID) return fail(state, t.combat.messages.assignLootFirst);
   const actor = state.party.find((member) => member.id === card.ownerId);
-  if (!actor?.alive) return fail(state, "El dueño de esa carta no puede actuar.");
+  if (!actor?.alive) return fail(state, t.combat.messages.ownerCannotAct);
   const definition = getCardDefinition(card.definitionId);
 
   if (definition.kind === "attack") {
-    if (!targetPart) return fail(state, "Elige una parte del enemigo.");
+    if (!targetPart) return fail(state, t.combat.messages.chooseEnemyPart);
     const enemy = state.enemies.find((item) => item.id === targetId && !item.defeated);
-    if (!enemy) return fail(state, "El enemigo elegido no está disponible.");
-    if (enemy.parts[targetPart].current <= 0) return fail(state, "Esa parte ya está destruida.");
+    if (!enemy) return fail(state, t.combat.messages.enemyUnavailable);
+    if (enemy.parts[targetPart].current <= 0) return fail(state, t.combat.messages.partDestroyed);
 
     let nextState = state;
     let nextActor = actor;
@@ -325,51 +326,51 @@ export function playCard(
       enemies,
       hand: [...nextState.hand, ...newLoot],
       pendingLoot: [...nextState.pendingLoot, ...pendingLoot],
-      log: [...nextState.log, ...newLoot.map((loot) => `${getCardDefinition(loot.definitionId).name} aparece como botÃ­n sin asignar.`)],
+      log: [...nextState.log, ...newLoot.map((loot) => t.combat.messages.lootAppears(getCardDefinition(loot.definitionId).name))],
     }, card, definition.consumable);
     const message = hit
-      ? `${actor.name} usa ${definition.name}: ${damage} de daño a ${enemy.name} (${targetPart}).`
-      : `${actor.name} falla el ataque a la cabeza.`;
+      ? t.combat.messages.playerAttackHit(actor.name, definition.name, damage, enemy.name, t.bodyParts[targetPart])
+      : t.combat.messages.playerAttackMiss(actor.name);
     nextState = finishIfNeeded({ ...nextState, log: [...nextState.log, message] });
     return { state: nextState, message, succeeded: true };
   }
 
   if (definition.kind === "block") {
     const target = state.party.find((member) => member.id === targetId && member.alive);
-    if (!target) return fail(state, "Elige un integrante vivo para proteger.");
+    if (!target) return fail(state, t.combat.messages.chooseLivingBlockTarget);
     const defense: DefenseEffect = definition.defense;
     const party = state.party.map((member) => member.id === target.id
       ? { ...member, defense: [...member.defense, defense] }
       : member);
     const nextState = moveCardToDiscard({ ...state, party }, card, definition.consumable);
-    const message = `${actor.name} juega ${definition.name} sobre ${target.name}.`;
+    const message = t.combat.messages.playerBlocks(actor.name, definition.name, target.name);
     return { state: { ...nextState, log: [...nextState.log, message] }, message, succeeded: true };
   }
 
   const target = state.party.find((member) => member.id === targetId && member.alive);
-  if (!target) return fail(state, "Elige un integrante vivo para usar el consumible.");
-  if (!canRestoreCharacter(target, definition)) return fail(state, `${target.name} no necesita ${definition.resource === "health" ? "vida" : definition.resource === "hunger" ? "hambre" : "cordura"}.`);
+  if (!target) return fail(state, t.combat.messages.chooseLivingRestoreTarget);
+  if (!canRestoreCharacter(target, definition)) return fail(state, t.combat.messages.noResourceNeeded(target.name, t.resources[definition.resource]));
   const party = state.party.map((member) => {
     if (member.id !== target.id) return member;
     return applyRestoreCard(member, definition);
   });
   const nextState = moveCardToDiscard({ ...state, party }, card, definition.consumable);
-  const message = `${actor.name} usa ${definition.name} sobre ${target.name}.`;
+  const message = t.combat.messages.playerRestores(actor.name, definition.name, target.name);
   return { state: { ...nextState, log: [...nextState.log, message] }, message, succeeded: true };
 }
 
 export function endPlayerPhase(state: CombatState): ActionResult {
-  if (state.phase !== "player") return fail(state, "No estás en la fase del jugador.");
-  if (state.hand.some((card) => card.ownerId === UNASSIGNED_LOOT_OWNER_ID)) return fail(state, "Asigna cada carta de botÃ­n a un integrante antes de terminar la fase.");
-  const nextState = { ...state, phase: "enemy" as const, log: [...state.log, "Fase enemiga."] };
-  return { state: nextState, message: "Fase enemiga.", succeeded: true };
+  if (state.phase !== "player") return fail(state, t.combat.messages.notPlayerPhase);
+  if (state.hand.some((card) => card.ownerId === UNASSIGNED_LOOT_OWNER_ID)) return fail(state, t.combat.messages.assignLootBeforeEnding);
+  const nextState = { ...state, phase: "enemy" as const, log: [...state.log, t.combat.messages.enemyPhase] };
+  return { state: nextState, message: t.combat.messages.enemyPhase, succeeded: true };
 }
 
 export function assignLootCard(state: CombatState, cardInstanceId: string, characterId: string): ActionResult {
-  if (state.phase !== "player") return fail(state, "Solo puedes asignar botÃ­n durante tu fase.");
+  if (state.phase !== "player") return fail(state, t.combat.messages.lootPlayerPhaseOnly);
   const isPendingLoot = state.pendingLoot.some((loot) => loot.cardInstanceId === cardInstanceId);
   const card = isPendingLoot ? state.hand.find((item) => item.instanceId === cardInstanceId && item.ownerId === UNASSIGNED_LOOT_OWNER_ID) : undefined;
-  if (!card) return fail(state, "Esa carta ya no es botÃ­n pendiente.");
+  if (!card) return fail(state, t.combat.messages.staleLoot);
   const recipientError = getLootRecipientError(state, characterId);
   if (recipientError) return fail(state, recipientError);
   const character = state.party.find((member) => member.id === characterId)!;
@@ -379,52 +380,52 @@ export function assignLootCard(state: CombatState, cardInstanceId: string, chara
     hand: state.hand.map((item) => item.instanceId === card.instanceId ? ownedCard : item),
     party: state.party.map((member) => member.id === character.id ? { ...member, deck: [...member.deck, ownedCard] } : member),
     pendingLoot: state.pendingLoot.filter((loot) => loot.cardInstanceId !== card.instanceId),
-    log: [...state.log, `${character.name} recibe ${getCardDefinition(card.definitionId).name} como botÃ­n.`],
+    log: [...state.log, t.combat.messages.lootAssignedLog(character.name, getCardDefinition(card.definitionId).name)],
   });
-  return { state: nextState, message: `${character.name} recibe ${getCardDefinition(card.definitionId).name}.`, succeeded: true };
+  return { state: nextState, message: t.combat.messages.cardReceived(character.name, getCardDefinition(card.definitionId).name), succeeded: true };
 }
 
 export function getLootRecipientError(state: CombatState, characterId: string): string | null {
-  if (state.phase !== "player") return "Solo puedes asignar botÃ­n durante tu fase.";
+  if (state.phase !== "player") return t.combat.messages.lootPlayerPhaseOnly;
   const character = state.party.find((member) => member.id === characterId && member.alive);
-  if (!character) return "Elige un integrante vivo.";
-  if (character.deck.length >= MAX_DECK_SIZE) return `${character.name} ya tiene ${MAX_DECK_SIZE} cartas en su mazo.`;
+  if (!character) return t.combat.messages.chooseLivingMember;
+  if (character.deck.length >= MAX_DECK_SIZE) return t.combat.messages.deckFull(character.name);
   return null;
 }
 
 export function discardUnassignedLoot(state: CombatState, cardInstanceId: string): ActionResult {
-  if (state.phase !== "player") return fail(state, "Solo puedes decidir sobre el botÃ­n durante tu fase.");
+  if (state.phase !== "player") return fail(state, t.combat.messages.lootPhaseOnly);
   const card = state.hand.find((item) => item.instanceId === cardInstanceId && item.ownerId === UNASSIGNED_LOOT_OWNER_ID);
-  if (!card) return fail(state, "Esa carta ya no es botÃ­n pendiente.");
+  if (!card) return fail(state, t.combat.messages.staleLoot);
   const nextState = finishIfNeeded({
     ...state,
     hand: state.hand.filter((item) => item.instanceId !== cardInstanceId),
     pendingLoot: state.pendingLoot.filter((loot) => loot.cardInstanceId !== cardInstanceId),
-    log: [...state.log, `El grupo deja atrÃ¡s ${getCardDefinition(card.definitionId).name}.`],
+    log: [...state.log, t.combat.messages.lootLeftLog(getCardDefinition(card.definitionId).name)],
   });
-  return { state: nextState, message: "Has dejado el botÃ­n en la sala.", succeeded: true };
+  return { state: nextState, message: t.combat.messages.lootLeft, succeeded: true };
 }
 
 export function storeUnassignedLoot(state: CombatState, cardInstanceId: string): { result: ActionResult; card: CardInstance | null } {
-  if (state.phase !== "player") return { result: fail(state, "Solo puedes guardar botÃ­n durante tu fase."), card: null };
+  if (state.phase !== "player") return { result: fail(state, t.combat.messages.storeLootPhaseOnly), card: null };
   const isPendingLoot = state.pendingLoot.some((loot) => loot.cardInstanceId === cardInstanceId);
   const card = isPendingLoot ? state.hand.find((item) => item.instanceId === cardInstanceId && item.ownerId === UNASSIGNED_LOOT_OWNER_ID) : undefined;
-  if (!card) return { result: fail(state, "Esa carta ya no es botÃ­n pendiente."), card: null };
+  if (!card) return { result: fail(state, t.combat.messages.staleLoot), card: null };
   const nextState = finishIfNeeded({
     ...state,
     hand: state.hand.filter((item) => item.instanceId !== cardInstanceId),
     pendingLoot: state.pendingLoot.filter((loot) => loot.cardInstanceId !== cardInstanceId),
-    log: [...state.log, `${getCardDefinition(card.definitionId).name} queda guardada en el inventario.`],
+    log: [...state.log, t.combat.messages.lootStoredLog(getCardDefinition(card.definitionId).name)],
   });
-  return { result: { state: nextState, message: "El botÃ­n pasa al inventario.", succeeded: true }, card: { ...card, ownerId: "inventory" } };
+  return { result: { state: nextState, message: t.combat.messages.lootStored, succeeded: true }, card: { ...card, ownerId: "inventory" } };
 }
 
 export function applyEnemyDamage(state: CombatState, characterId: string, rawDamage: number): ActionResult {
-  if (state.phase !== "enemy") return fail(state, "El daño enemigo solo se resuelve en la fase enemiga.");
+  if (state.phase !== "enemy") return fail(state, t.combat.messages.enemyDamagePhaseOnly);
   const target = state.party.find((member) => member.id === characterId && member.alive);
-  if (!target) return fail(state, "El objetivo no está disponible.");
+  if (!target) return fail(state, t.combat.messages.targetUnavailable);
   const hurt = hurtCharacter(state, characterId, rawDamage);
-  const message = `${target.name} recibe ${hurt.damage} de daño.`;
+  const message = t.combat.messages.targetTakesDamage(target.name, hurt.damage);
   const nextState = finishIfNeeded({ ...hurt.state, log: [...hurt.state.log, message] });
   return { state: nextState, message, succeeded: true };
 }
@@ -444,35 +445,35 @@ function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyInte
     case "slash": {
       const amount = intent.action === "slash" ? 4 : 2;
       const result = hurtCharacter(nextState, target!.id, amount);
-      const message = `${enemy.name} usa ${intent.label}: ${target!.name} recibe ${result.damage} de daño.`;
+      const message = t.combat.messages.enemyAttack(enemy.name, intent.label, target!.name, result.damage);
       nextState = { ...result.state, log: [...result.state.log, message] };
       break;
     }
     case "tear": {
       const result = hurtCharacter(nextState, target!.id, 2);
       const party = result.state.party.map((member) => member.id === target!.id ? { ...member, bleeding: true } : member);
-      nextState = { ...result.state, party, log: [...result.state.log, `${enemy.name} desgarra a ${target!.name}: recibe ${result.damage} y empieza a sangrar.`] };
+      nextState = { ...result.state, party, log: [...result.state.log, t.combat.messages.enemyTear(enemy.name, target!.name, result.damage)] };
       break;
     }
     case "lament":
-      nextState = { ...nextState, log: [...nextState.log, `${enemy.name} lanza un lamento. No ocurre nada.`] };
+      nextState = { ...nextState, log: [...nextState.log, t.combat.messages.enemyLament(enemy.name)] };
       break;
     case "panic":
-      nextState = { ...nextState, log: [...nextState.log, `${enemy.name} entra en pánico y no hace nada.`] };
+      nextState = { ...nextState, log: [...nextState.log, t.combat.messages.enemyPanic(enemy.name)] };
       break;
     case "smash": {
       const random = nextRandom(nextState.seed);
       nextState = { ...nextState, seed: random.seed };
       if (random.value < 0.5) {
         const result = hurtCharacter(nextState, target!.id, 6);
-        nextState = { ...result.state, log: [...result.state.log, `${enemy.name} usa Destrozo: ${target!.name} recibe ${result.damage} de daño.`] };
+        nextState = { ...result.state, log: [...result.state.log, t.combat.messages.enemyAttack(enemy.name, intent.label, target!.name, result.damage)] };
       } else {
         nextState = {
           ...nextState,
           enemies: nextState.enemies.map((item) => item.id === enemyId
             ? { ...item, parts: { ...item.parts, legs: { ...item.parts.legs, current: 0 } } }
             : item),
-          log: [...nextState.log, `${enemy.name} usa Destrozo y se destruye sus propias piernas.`],
+          log: [...nextState.log, t.combat.messages.enemySmashSelf(enemy.name)],
         };
       }
       break;
@@ -480,7 +481,7 @@ function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyInte
     case "bribe": {
       enemy = nextState.enemies.find((item) => item.id === enemyId)!;
       if (enemy.stealCount >= 3) {
-        nextState = { ...nextState, log: [...nextState.log, `${enemy.name} intenta Soborno, pero ya robó el máximo de cartas.`] };
+        nextState = { ...nextState, log: [...nextState.log, t.combat.messages.bribeLimit(enemy.name)] };
         break;
       }
       const currentVictim = nextState.party.find((member) => member.id === target!.id)!;
@@ -497,7 +498,7 @@ function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyInte
           ...nextState,
           seed,
           enemies: nextState.enemies.map((item) => item.id === enemyId ? { ...item, rage: true } : item),
-          log: [...nextState.log, `${enemy.name} no encuentra cartas para robar y entra en Ira.`],
+          log: [...nextState.log, t.combat.messages.bribeEmpty(enemy.name)],
         };
         break;
       }
@@ -512,7 +513,7 @@ function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyInte
         seed,
         party,
         enemies,
-        log: [...nextState.log, `${enemy.name} usa Soborno: roba ${getCardDefinition(stolen.definitionId).name} y reduce la próxima mano de ${victim.name}.`],
+        log: [...nextState.log, t.combat.messages.bribeSuccess(enemy.name, getCardDefinition(stolen.definitionId).name, victim.name)],
       };
       break;
     }
@@ -521,10 +522,10 @@ function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyInte
       nextState = { ...nextState, seed: random.seed };
       nextState = { ...nextState, enemies: nextState.enemies.map((item) => item.id === enemyId ? { ...item, rage: false } : item) };
       if (random.value < 0.5) {
-        nextState = { ...nextState, log: [...nextState.log, `${enemy.name} desata Cólera, pero falla.`] };
+        nextState = { ...nextState, log: [...nextState.log, t.combat.messages.wrathMiss(enemy.name)] };
       } else {
         const result = hurtCharacter(nextState, target!.id, 8);
-        nextState = { ...result.state, log: [...result.state.log, `${enemy.name} desata Cólera: ${target!.name} recibe ${result.damage} de daño.`] };
+        nextState = { ...result.state, log: [...result.state.log, t.combat.messages.wrathHit(enemy.name, target!.name, result.damage)] };
       }
       break;
     }
@@ -542,7 +543,7 @@ function beginPlayerPhase(state: CombatState): CombatState {
   const party = nextState.party.map((character) => {
     if (!character.alive || !character.bleeding) return character;
     const hurt = changeResource(character, "health", -1);
-    nextState = { ...nextState, log: [...nextState.log, `${character.name} sufre 1 de daño por sangrado.`] };
+    nextState = { ...nextState, log: [...nextState.log, t.combat.messages.bleedDamage(character.name)] };
     return hurt;
   });
   nextState = { ...nextState, party };
@@ -571,10 +572,10 @@ export interface BossPursuitSetup {
 }
 
 export function resolveEnemyPhase(state: CombatState, pursuit?: BossPursuitSetup): ActionResult {
-  if (state.phase !== "enemy") return fail(state, "No estás en la fase enemiga.");
+  if (state.phase !== "enemy") return fail(state, t.combat.messages.enemyPhaseOnly);
   let nextState = state;
   if (pursuit && !state.bossArrived && pursuit.roundsElapsed + state.roundsCompleted + 1 >= pursuit.roundLimit) {
-    nextState = { ...nextState, enemies: [makeEnemy(pursuit.boss)], bossArrived: true, log: [...nextState.log, "El jefe perseguidor irrumpe en la sala y expulsa a los enemigos."] };
+    nextState = { ...nextState, enemies: [makeEnemy(pursuit.boss)], bossArrived: true, log: [...nextState.log, t.combat.messages.bossArrives] };
     nextState = prepareEnemyIntents(nextState);
   }
   for (const enemy of [...nextState.enemies]) {
@@ -584,7 +585,7 @@ export function resolveEnemyPhase(state: CombatState, pursuit?: BossPursuitSetup
     if (nextState.phase === "defeat" || nextState.phase === "victory") break;
   }
   if (nextState.phase === "enemy") nextState = beginPlayerPhase({ ...nextState, roundsCompleted: nextState.roundsCompleted + 1 });
-  return { state: nextState, message: "La fase enemiga ha terminado.", succeeded: true };
+  return { state: nextState, message: t.combat.messages.enemyPhaseEnded, succeeded: true };
 }
 
 export function endEnemyPhase(state: CombatState): ActionResult {

@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type DragEventHandler } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEventHandler, type Ref } from "react";
 import { getCardDefinition } from "../../game/content/cards";
 import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharacterCard";
 import { GameCardFace } from "../../components/GameCardFace";
 import { assignLootCard, canRestoreCharacter, discardUnassignedLoot, endPlayerPhase, getLootRecipientError, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot, UNASSIGNED_LOOT_OWNER_ID } from "../../game/engine/combat";
 import { MAX_DECK_SIZE, MAX_INVENTORY_SIZE } from "../../game/content/items";
-import type { BodyPartName, CardInstance, CharacterState, CombatSetupEnemy, CombatState, EnemyState } from "../../game/model/types";
+import type { BodyPartName, CardInstance, CharacterState, CombatSetupEnemy, CombatState, EnemyState, ResourceKind } from "../../game/model/types";
+import { t } from "../../i18n";
 
-const PART_LABELS: Record<BodyPartName, string> = { head: "Cabeza", torso: "Torso", legs: "Piernas" };
+const PART_LABELS: Record<BodyPartName, string> = t.bodyParts;
 const PARTY_CAPACITY = 4;
 type PileView = "draw" | "discard" | "consumed";
 
@@ -28,6 +29,26 @@ interface EnemyToast {
   id: string;
   enemyId: string;
   message: string;
+}
+
+interface CombatVisualEvent {
+  id: number;
+  kind: "card" | "attack" | "block" | "restore" | "enemy-attack";
+  actorId?: string;
+  enemyId?: string;
+  targetCharacterId?: string;
+  part?: BodyPartName;
+  resource?: ResourceKind;
+}
+
+interface DepartingCard {
+  id: string;
+  visualId: number;
+  card: CardInstance;
+  destination: "discard" | "consumed";
+  ownerName: string;
+  x: number;
+  y: number;
 }
 
 export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pursuitRounds, pursuitLimit, isBossFight = false, inventoryCount, onLootToInventory, onFinish }: CombatScreenProps) {
@@ -56,7 +77,14 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
   const [message, setMessage] = useState("");
   const [enemyToastQueue, setEnemyToastQueue] = useState<EnemyToast[]>([]);
   const [activeEnemyToast, setActiveEnemyToast] = useState<EnemyToast | null>(null);
+  const [visualEvents, setVisualEvents] = useState<CombatVisualEvent[]>([]);
+  const [departingCards, setDepartingCards] = useState<DepartingCard[]>([]);
+  const [drawnCardIds, setDrawnCardIds] = useState<string[]>([]);
+  const visualSequence = useRef(0);
   const handLaneRef = useRef<HTMLDivElement>(null);
+  const drawButtonRef = useRef<HTMLButtonElement>(null);
+  const discardButtonRef = useRef<HTMLButtonElement>(null);
+  const consumedButtonRef = useRef<HTMLButtonElement>(null);
   const [handLaneWidth, setHandLaneWidth] = useState(0);
   const [compactHand, setCompactHand] = useState(false);
   const selectedCard = game.hand.find((card) => card.instanceId === selectedCardId) ?? null;
@@ -120,10 +148,45 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
   }, [enemyToastQueue]);
 
   function useCard(cardId: string, targetId: string, part?: BodyPartName) {
+    const card = game.hand.find((item) => item.instanceId === cardId);
+    const definition = card ? getCardDefinition(card.definitionId) : null;
     const result = playCard(game, cardId, targetId, part);
     setGame(result.state);
     setMessage(result.message);
     if (result.succeeded) {
+      if (card && definition) {
+        const departureVisualId = ++visualSequence.current;
+        const lane = handLaneRef.current?.getBoundingClientRect();
+        const destinationElement = definition.consumable
+          ? consumedButtonRef.current ?? discardButtonRef.current
+          : discardButtonRef.current;
+        const destinationRect = destinationElement?.getBoundingClientRect();
+        const missingConsumedButtonOffset = definition.consumable && !consumedButtonRef.current && destinationRect ? destinationRect.height + 8 : 0;
+        const x = lane && destinationRect ? destinationRect.left + destinationRect.width / 2 - (lane.left + lane.width / 2) : 180;
+        const y = lane && destinationRect ? destinationRect.top + destinationRect.height / 2 + missingConsumedButtonOffset - (lane.top + lane.height / 2) : 70;
+        const departure: DepartingCard = {
+          id: `${card.instanceId}-${departureVisualId}`,
+          visualId: departureVisualId,
+          card,
+          destination: definition.consumable ? "consumed" : "discard",
+          ownerName: game.party.find((member) => member.id === card.ownerId)?.name ?? t.combat.unknownCharacter,
+          x,
+          y,
+        };
+        setDepartingCards((current) => [...current, departure]);
+        window.setTimeout(() => setDepartingCards((current) => current.filter((item) => item.id !== departure.id)), 430);
+      }
+      const event: CombatVisualEvent = { id: ++visualSequence.current, kind: "card", actorId: card?.ownerId };
+      if (definition?.kind === "attack" && part) {
+        const before = game.enemies.find((enemy) => enemy.id === targetId)?.parts[part].current ?? 0;
+        const after = result.state.enemies.find((enemy) => enemy.id === targetId)?.parts[part].current ?? before;
+        if (after < before) Object.assign(event, { kind: "attack" as const, enemyId: targetId, part });
+      } else if (definition?.kind === "block") {
+        Object.assign(event, { kind: "block" as const, targetCharacterId: targetId });
+      } else if (definition?.kind === "restore") {
+        Object.assign(event, { kind: "restore" as const, targetCharacterId: targetId, resource: definition.resource });
+      }
+      setVisualEvents([event]);
       setSelectedCardId(null);
       setDraggingCardId(null);
     }
@@ -171,8 +234,20 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
       setMessage(ended.message);
       return;
     }
-    const resolved = resolveEnemyPhase(ended.state, { roundsElapsed: pursuitRounds, roundLimit: pursuitLimit, boss: { id: "pursuer-boss", definitionId: "guard", name: "Jefe perseguidor", parts: { head: 15, torso: 120, legs: 30 } } });
+    const preparedIntents = ended.state.enemies.flatMap((enemy) => enemy.intent ? [{ enemyId: enemy.id, intent: enemy.intent }] : []);
+    const resolved = resolveEnemyPhase(ended.state, { roundsElapsed: pursuitRounds, roundLimit: pursuitLimit, boss: { id: "pursuer-boss", definitionId: "guard", name: t.enemies.pursuerBoss, parts: { head: 15, torso: 120, legs: 30 } } });
     setGame(resolved.state);
+    const previousHandIds = new Set(ended.state.hand.map((card) => card.instanceId));
+    const arrivingCardIds = resolved.state.hand.filter((card) => !previousHandIds.has(card.instanceId)).map((card) => card.instanceId);
+    setDrawnCardIds(arrivingCardIds);
+    if (arrivingCardIds.length > 0) window.setTimeout(() => setDrawnCardIds((current) => current.filter((id) => !arrivingCardIds.includes(id))), 390);
+    const enemyVisuals = preparedIntents.flatMap(({ enemyId, intent }) => {
+      const before = ended.state.party.find((member) => member.id === intent.targetCharacterId)?.health.current;
+      const after = resolved.state.party.find((member) => member.id === intent.targetCharacterId)?.health.current;
+      if (before === undefined || after === undefined || after >= before) return [];
+      return [{ id: ++visualSequence.current, kind: "enemy-attack" as const, enemyId, targetCharacterId: intent.targetCharacterId }];
+    });
+    setVisualEvents(enemyVisuals);
     setSelectedCardId(null);
     setMessage("");
     const enemyMessages = resolved.state.log.slice(ended.state.log.length);
@@ -191,19 +266,20 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
   return (
     <main className="app-shell combat-screen">
       <header className="combat-meta-row">
-        <div className="combat-round-chip">Ronda {game.round.toString().padStart(2, "0")}</div>
+        <div className="combat-round-chip">{t.combat.round(game.round.toString().padStart(2, "0"))}</div>
         <h1>{roomTitle}</h1>
-        <span className="rooms-visited-count" title="Salas visitadas" aria-label={`Salas visitadas: ${roomsVisited}`}>{roomsVisited.toString().padStart(2, "0")}</span>
+        <span className="rooms-visited-count" title={t.combat.visitedRooms(roomsVisited)} aria-label={t.combat.visitedRooms(roomsVisited)}>{roomsVisited.toString().padStart(2, "0")}</span>
       </header>
 
       <div className="combat-layout">
-        <section className="battlefield" aria-label="Campo de combate">
-          <div className="section-label"><span className="eyebrow">Enemigos</span><span>{game.enemies.filter((enemy) => !enemy.defeated).length} en pie</span></div>
+        <section className="battlefield" aria-label={t.combat.battlefield}>
+          <div className="section-label"><span className="eyebrow">{t.combat.enemies}</span><span>{t.combat.standingEnemies(game.enemies.filter((enemy) => !enemy.defeated).length)}</span></div>
           <div className="enemy-list">
             {game.enemies.map((enemy) => (
               <EnemyPanel
-                key={enemy.id}
+                key={`${enemy.id}-${visualEvents.find((event) => event.enemyId === enemy.id)?.id ?? "idle"}`}
                 enemy={enemy}
+                visualEvent={visualEvents.find((event) => event.enemyId === enemy.id) ?? null}
                 selectedDefinition={selectedDefinition}
                 draggingDefinition={draggingDefinition}
                 toast={activeEnemyToast?.enemyId === enemy.id ? activeEnemyToast : null}
@@ -213,13 +289,20 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
               />
             ))}
           </div>
-          <div className="section-label party-label"><span className="eyebrow">Party</span><span>{game.party.filter((member) => member.alive).length} con vida</span></div>
+          <div className="section-label party-label"><span className="eyebrow">{t.common.party}</span><span>{t.combat.living(game.party.filter((member) => member.alive).length)}</span></div>
           <div className="party-list">
-            {game.party.map((character) => (
-                <PartyCharacterCard
-                className={`${(isSelectedLoot || canUseNonAttackCardOnCharacter(selectedDefinition, character)) && game.phase === "player" && character.alive ? "aim-target" : ""} ${(isDraggingLoot || canUseNonAttackCardOnCharacter(draggingDefinition, character)) && character.alive ? "drop-ready" : ""} ${(isDraggingLoot || canUseNonAttackCardOnCharacter(draggingDefinition, character)) && character.id === draggingOverPartyId ? "drop-target" : ""}`}
+            {game.party.map((character) => {
+              const characterEvents = visualEvents.filter((event) => event.actorId === character.id || event.targetCharacterId === character.id);
+              const partyEffects = characterEvents.flatMap((event) => {
+                if (event.kind === "restore" && event.targetCharacterId === character.id && event.resource) return [{ id: event.id, kind: "resource" as const, resource: event.resource }];
+                if (event.kind === "enemy-attack" && event.targetCharacterId === character.id) return [{ id: event.id, kind: "physical" as const }];
+                return [];
+              });
+              return <PartyCharacterCard
+                className={`${(isSelectedLoot || canUseNonAttackCardOnCharacter(selectedDefinition, character)) && game.phase === "player" && character.alive ? "aim-target" : ""} ${(isDraggingLoot || canUseNonAttackCardOnCharacter(draggingDefinition, character)) && character.alive ? "drop-ready" : ""} ${(isDraggingLoot || canUseNonAttackCardOnCharacter(draggingDefinition, character)) && character.id === draggingOverPartyId ? "drop-target" : ""} ${draggingCard && draggingCard.ownerId === character.id && !isDraggingLoot ? "card-owner-lift" : ""} ${visualEvents.some((event) => event.actorId === character.id) ? "card-user-bump" : ""} ${visualEvents.some((event) => event.kind === "block" && event.targetCharacterId === character.id) ? "block-sheen" : ""} ${visualEvents.some((event) => event.kind === "enemy-attack" && event.targetCharacterId === character.id) ? "physical-hit" : ""}`}
                 character={character}
-                key={character.id}
+                key={`${character.id}-${characterEvents[characterEvents.length - 1]?.id ?? "idle"}`}
+                visualEffect={partyEffects}
                 role={(isSelectedLoot || canUseNonAttackCardOnCharacter(selectedDefinition, character)) && game.phase === "player" && character.alive ? "button" : undefined}
                 tabIndex={(isSelectedLoot || canUseNonAttackCardOnCharacter(selectedDefinition, character)) && game.phase === "player" && character.alive ? 0 : undefined}
                 onClick={() => {
@@ -251,8 +334,8 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
                   else useCard(cardId, character.id);
                   setDraggingOverPartyId(null);
                 }}
-              />
-            ))}
+              />;
+            })}
             {Array.from({ length: Math.max(0, PARTY_CAPACITY - game.party.length) }, (_, index) => <EmptyPartySlot key={`party-slot-${index}`} />)}
           </div>
         </section>
@@ -261,13 +344,13 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
 
       <section className="panel hand-panel combat-hand">
         {(selectedDefinition || message || selectedCard) && <div className="hand-action-status">
-          {isSelectedLoot && <p>{hasLootRecipientAvailable ? "Elige un integrante vivo para que reciba esta carta de botÃ­n." : "Todos los mazos estÃ¡n llenos. Puedes dejar este botÃ­n atrÃ¡s."}</p>}
-          {isSelectedLoot && !hasLootRecipientAvailable && <button className="quiet-button" onClick={() => leaveLootInRoom(selectedCard.instanceId)}>Dejar botÃ­n en la sala</button>}
-          {(selectedDefinition || message) && <p>{selectedDefinition ? `${selectedDefinition.description} ${selectedDefinition.kind === "attack" ? "Elige una parte del enemigo." : "Elige a quién aplicar el efecto."}` : message}</p>}
-          {selectedCard && <button className="quiet-button" onClick={() => setSelectedCardId(null)}>Cancelar selección</button>}
+          {isSelectedLoot && <p>{hasLootRecipientAvailable ? t.combat.lootNeedsRecipient : t.combat.lootNoRecipient}</p>}
+          {isSelectedLoot && !hasLootRecipientAvailable && <button className="quiet-button" onClick={() => leaveLootInRoom(selectedCard.instanceId)}>{t.combat.leaveLoot}</button>}
+          {(selectedDefinition || message) && <p>{selectedDefinition ? `${selectedDefinition.description} ${selectedDefinition.kind === "attack" ? t.combat.chooseEnemyPart : t.combat.chooseCharacterTarget}` : message}</p>}
+          {selectedCard && <button className="quiet-button" onClick={() => setSelectedCardId(null)}>{t.combat.cancelSelection}</button>}
         </div>}
         <div className="combat-hand-layout">
-          <aside className="hand-left-controls"><PileHandButton label="Robo" count={drawCount} onClick={() => setPileView("draw")} /></aside>
+          <aside className="hand-left-controls"><PileHandButton buttonRef={drawButtonRef} label={t.combat.pileButtons.draw} count={drawCount} onClick={() => setPileView("draw")} /></aside>
           <div className="hand-card-lane" ref={handLaneRef}>
             <div className="cards-row playable-cards" style={{ gap: shouldOverlapCards ? 0 : normalCardGap }}>
               {game.hand.map((card, index) => <CardButton
@@ -277,6 +360,8 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
                 selected={card.instanceId === selectedCardId}
                 disabled={game.phase !== "player" || finished}
                 overlap={index === 0 ? 0 : cardOverlap}
+                arrival={drawnCardIds.includes(card.instanceId)}
+                drawButtonRef={drawButtonRef}
                 onClick={() => setSelectedCardId(card.instanceId)}
                 onDragStart={(event) => {
                   event.dataTransfer.setData("text/plain", card.instanceId);
@@ -289,24 +374,30 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
                   setDraggingOverPartyId(null);
                 }}
               />)}
-              {game.hand.length === 0 && <p className="empty-hand">No quedan cartas en la mano. Termina la fase para continuar.</p>}
+              {departingCards.map((departure) => <article
+                aria-hidden="true"
+                className={`card-preview playable-card departing-card departing-card-${departure.destination}`}
+                key={departure.id}
+                style={{ "--exit-x": `${departure.x}px`, "--exit-y": `${departure.y}px`, "--exit-mid-x": `${departure.x * 0.55}px`, "--exit-mid-y": `${departure.y * 0.55}px` } as CSSProperties}
+              ><GameCardFace card={departure.card} ownerName={departure.ownerName} />{departure.destination === "consumed" && <ParticleBurst className="consumable-trail-burst" turn={(departure.visualId * 53) % 360} />}</article>)}
+              {game.hand.length === 0 && <p className="empty-hand">{t.combat.emptyHand}</p>}
             </div>
           </div>
           <aside className="hand-right-controls">
-            {!finished && <button className="end-turn-button" disabled={game.phase !== "player"} onClick={endTurn}>{game.phase === "enemy" ? "Resolviendo enemigos…" : "Terminar fase"}</button>}
-            <PileHandButton label="Descarte" count={discardCount} onClick={() => setPileView("discard")} />
-            {consumedCount > 0 && <PileHandButton label="Consumidas" count={consumedCount} onClick={() => setPileView("consumed")} />}
+            {!finished && <button className="end-turn-button" disabled={game.phase !== "player"} onClick={endTurn}>{game.phase === "enemy" ? t.combat.resolvingEnemies : t.combat.playerPhase}</button>}
+            <PileHandButton buttonRef={discardButtonRef} label={t.combat.pileButtons.discard} count={discardCount} onClick={() => setPileView("discard")} />
+            {consumedCount > 0 && <PileHandButton buttonRef={consumedButtonRef} label={t.combat.pileButtons.consumed} count={consumedCount} onClick={() => setPileView("consumed")} />}
           </aside>
         </div>
       </section>
-      <footer className="footer-note">{game.bossArrived ? "El jefe perseguidor ha irrumpido en el combate." : `El jefe se acerca: ${Math.min(pursuitRounds + game.roundsCompleted, pursuitLimit)}/${pursuitLimit} rondas.`} Los objetivos enemigos se revelan al actuar.</footer>
+      <footer className="footer-note">{game.bossArrived ? t.combat.bossArrived : t.combat.pursuitStatus(Math.min(pursuitRounds + game.roundsCompleted, pursuitLimit), pursuitLimit)} {t.combat.targetsReveal}</footer>
       {finished && (
         <div className="combat-result-backdrop">
           <section className="combat-result-modal" role="dialog" aria-modal="true" aria-labelledby="combat-result-title">
-            <span className="eyebrow">Encuentro resuelto</span>
-            <h2 id="combat-result-title">{game.phase === "victory" ? "Victoria" : "Has muerto"}</h2>
-            <p>{game.phase === "victory" ? "La sala está despejada. Puedes continuar la exploración." : "La expedición termina aquí."}</p>
-            <button className="modal-continue-button" onClick={finishCombat}>Volver a exploración</button>
+            <span className="eyebrow">{t.combat.resultEyebrow}</span>
+            <h2 id="combat-result-title">{game.phase === "victory" ? t.combat.victory : t.combat.defeat}</h2>
+            <p>{game.phase === "victory" ? t.combat.roomClear : t.combat.runOver}</p>
+            <button className="modal-continue-button" onClick={finishCombat}>{t.combat.returnExploration}</button>
           </section>
         </div>
       )}
@@ -321,12 +412,12 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
         <div className="pile-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setPileView(null); }}>
           <section className="pile-modal" role="dialog" aria-modal="true" aria-labelledby="pile-modal-title">
             <header className="pile-modal-heading">
-              <div><span className="eyebrow">Estado del mazo</span><h2 id="pile-modal-title">{pileTitle(pileView)} <small>({pileCards.length})</small></h2></div>
-              <button className="pile-modal-close" aria-label="Cerrar" onClick={() => setPileView(null)}>×</button>
+              <div><span className="eyebrow">{t.combat.pileState}</span><h2 id="pile-modal-title">{pileTitle(pileView)} <small>({pileCards.length})</small></h2></div>
+              <button className="pile-modal-close" aria-label={t.common.close} onClick={() => setPileView(null)}>×</button>
             </header>
             {pileCards.length === 0
-              ? <p className="pile-empty">No hay cartas en esta zona.</p>
-              : <div className="pile-modal-cards">{pileCards.map((card) => <article className="card-preview modal-card-preview" key={card.instanceId}><GameCardFace card={card} ownerName={game.party.find((member) => member.id === card.ownerId)?.name ?? "Desconocido"} /></article>)}</div>}
+              ? <p className="pile-empty">{t.combat.noCardsInPile}</p>
+              : <div className="pile-modal-cards">{pileCards.map((card) => <article className="card-preview modal-card-preview" key={card.instanceId}><GameCardFace card={card} ownerName={game.party.find((member) => member.id === card.ownerId)?.name ?? t.combat.unknownCharacter} /></article>)}</div>}
           </section>
         </div>
       )}
@@ -351,14 +442,14 @@ function LootChoiceModal({ game, inventoryCount, onChooseCharacter, onChooseInve
   return (
     <div className="loot-choice-backdrop">
       <section className="loot-choice-modal" role="dialog" aria-modal="true" aria-labelledby="loot-choice-title">
-        <span className="eyebrow">Recompensa de combate</span>
-        <h2 id="loot-choice-title">El {pending.enemyName} derrotado ha dejado caer {cardName}. ¿Quién lo toma?</h2>
-        <article className="card-preview loot-choice-card"><GameCardFace card={card} ownerName="Botín" /></article>
+        <span className="eyebrow">{t.combat.lootEyebrow}</span>
+        <h2 id="loot-choice-title">{t.combat.lootQuestion(pending.enemyName, cardName)}</h2>
+        <article className="card-preview loot-choice-card"><GameCardFace card={card} ownerName={t.combat.rewardInventory} /></article>
         <div className="loot-recipient-options">
-          {recipients.map((character) => { const error = getLootRecipientError(game, character.id); return <button key={character.id} disabled={error !== null} title={error ?? undefined} onClick={() => onChooseCharacter(card.instanceId, character.id)}><strong>{character.name}</strong><small>{character.deck.length}/{MAX_DECK_SIZE} cartas · se añade a su mano y mazo</small></button>; })}
-          <button disabled={inventoryCount >= MAX_INVENTORY_SIZE} onClick={() => onChooseInventory(card.instanceId)}><strong>Inventario</strong><small>{inventoryCount}/{MAX_INVENTORY_SIZE} cartas · guardar para después</small></button>
+          {recipients.map((character) => { const error = getLootRecipientError(game, character.id); return <button key={character.id} disabled={error !== null} title={error ?? undefined} onClick={() => onChooseCharacter(card.instanceId, character.id)}><strong>{character.name}</strong><small>{t.combat.deckCards(character.deck.length)}</small></button>; })}
+          <button disabled={inventoryCount >= MAX_INVENTORY_SIZE} onClick={() => onChooseInventory(card.instanceId)}><strong>{t.combat.inventoryLabel}</strong><small>{t.combat.inventoryCount(inventoryCount)}</small></button>
         </div>
-        {noAvailableDestination && <button className="loot-leave-button" onClick={() => onLeaveLoot(card.instanceId)}>Dejar el botín en la sala</button>}
+        {noAvailableDestination && <button className="loot-leave-button" onClick={() => onLeaveLoot(card.instanceId)}>{t.combat.leaveLootRoom}</button>}
       </section>
     </div>
   );
@@ -376,16 +467,24 @@ function mapEnemyMessagesToToasts(enemies: EnemyState[], messages: string[], rou
   return toasts;
 }
 
-function PileHandButton({ label, count, onClick }: { label: string; count: number; onClick: () => void }) {
-  return <button className="pile-hand-button" aria-label={`${label}: ${count} cartas`} onClick={onClick}><span>{label}</span><strong>{count}</strong></button>;
+function PileHandButton({ label, count, onClick, buttonRef }: { label: string; count: number; onClick: () => void; buttonRef?: Ref<HTMLButtonElement> }) {
+  return <button ref={buttonRef} className="pile-hand-button" aria-label={t.combat.turnTooltip(label, count)} onClick={onClick}><span>{label}</span><strong>{count}</strong></button>;
 }
 
-function CardButton({ card, game, selected, disabled, overlap, onClick, onDragStart, onDragEnd }: { card: CardInstance; game: CombatState; selected: boolean; disabled: boolean; overlap: number; onClick: () => void; onDragStart: DragEventHandler<HTMLButtonElement>; onDragEnd: DragEventHandler<HTMLButtonElement> }) {
+function CardButton({ card, game, selected, disabled, overlap, arrival, drawButtonRef, onClick, onDragStart, onDragEnd }: { card: CardInstance; game: CombatState; selected: boolean; disabled: boolean; overlap: number; arrival: boolean; drawButtonRef: { current: HTMLButtonElement | null }; onClick: () => void; onDragStart: DragEventHandler<HTMLButtonElement>; onDragEnd: DragEventHandler<HTMLButtonElement> }) {
+  const cardButtonRef = useRef<HTMLButtonElement>(null);
   const owner = game.party.find((member) => member.id === card.ownerId);
   const isLoot = card.ownerId === UNASSIGNED_LOOT_OWNER_ID;
+  useLayoutEffect(() => {
+    if (!arrival || !cardButtonRef.current || !drawButtonRef.current) return;
+    const cardRect = cardButtonRef.current.getBoundingClientRect();
+    const drawRect = drawButtonRef.current.getBoundingClientRect();
+    cardButtonRef.current.style.setProperty("--draw-x", `${drawRect.left + drawRect.width / 2 - cardRect.left - cardRect.width / 2}px`);
+    cardButtonRef.current.style.setProperty("--draw-y", `${drawRect.top + drawRect.height / 2 - cardRect.top - cardRect.height / 2}px`);
+  }, [arrival, card.instanceId, drawButtonRef]);
   return (
-    <button className={`card-preview playable-card ${selected ? "selected" : ""} ${isLoot ? "unassigned-loot-card" : ""}`} style={{ marginLeft: overlap > 0 ? -overlap : 0 }} disabled={disabled || (!isLoot && !owner?.alive)} draggable={!disabled && (isLoot || Boolean(owner?.alive))} onDragStart={onDragStart} onDragEnd={onDragEnd} onClick={onClick}>
-      <GameCardFace card={card} ownerName={isLoot ? "BotÃ­n" : owner?.name ?? "Desconocido"} />
+    <button ref={cardButtonRef} className={`card-preview playable-card ${selected ? "selected" : ""} ${isLoot ? "unassigned-loot-card" : ""} ${arrival ? "card-draw-arrive" : ""}`} style={{ marginLeft: overlap > 0 ? -overlap : 0 }} disabled={disabled || (!isLoot && !owner?.alive)} draggable={!disabled && (isLoot || Boolean(owner?.alive))} onDragStart={onDragStart} onDragEnd={onDragEnd} onClick={onClick}>
+      <GameCardFace card={card} ownerName={isLoot ? t.combat.rewardInventory : owner?.name ?? t.combat.unknownCharacter} />
     </button>
   );
 }
@@ -403,25 +502,24 @@ function getPileCards(game: CombatState, pile: PileView | null): CardInstance[] 
 }
 
 function pileTitle(pile: PileView): string {
-  if (pile === "draw") return "Mazo de robo";
-  if (pile === "discard") return "Pila de descartes";
-  return "Cartas consumidas";
+  return t.combat.pile[pile];
 }
 
-function EnemyPanel({ enemy, selectedDefinition, draggingDefinition, toast, phase, onTarget, onDropCard }: { enemy: EnemyState; selectedDefinition: ReturnType<typeof getCardDefinition> | null; draggingDefinition: ReturnType<typeof getCardDefinition> | null; toast: EnemyToast | null; phase: CombatState["phase"]; onTarget: (part: BodyPartName) => void; onDropCard: (cardId: string, part: BodyPartName) => void }) {
+function EnemyPanel({ enemy, visualEvent, selectedDefinition, draggingDefinition, toast, phase, onTarget, onDropCard }: { enemy: EnemyState; visualEvent: CombatVisualEvent | null; selectedDefinition: ReturnType<typeof getCardDefinition> | null; draggingDefinition: ReturnType<typeof getCardDefinition> | null; toast: EnemyToast | null; phase: CombatState["phase"]; onTarget: (part: BodyPartName) => void; onDropCard: (cardId: string, part: BodyPartName) => void }) {
   const targetable = selectedDefinition?.kind === "attack" && !enemy.defeated;
   const canDropAttack = draggingDefinition?.kind === "attack" && !enemy.defeated && phase === "player";
   const intent = enemy.intent;
   const [dragOverPart, setDragOverPart] = useState<BodyPartName | null>(null);
   return (
-    <article className={`panel enemy-panel ${enemy.rage ? "is-raging" : ""} ${enemy.defeated ? "defeated" : ""}`}>
+    <article className={`panel enemy-panel ${enemy.rage ? "is-raging" : ""} ${enemy.defeated ? "defeated" : ""} ${visualEvent?.kind === "enemy-attack" ? "enemy-strike" : ""}`}>
+      {visualEvent?.kind === "enemy-attack" && <ParticleBurst className="enemy-attack-burst" turn={(visualEvent.id * 53) % 360} />}
       {toast && <div key={toast.id} className="enemy-toast" role="status">{toast.message}</div>}
       <div className="enemy-panel-top">
-        <div><span className="eyebrow">{enemy.definitionId === "zombie" ? "No muerto" : "Humano"}</span><h2>{enemy.name}</h2></div>
+        <div><span className="eyebrow">{enemy.definitionId === "zombie" ? t.enemies.categories.zombie : t.enemies.categories.guard}</span><h2>{enemy.name}</h2></div>
         <div className="enemy-right">
-          {intent && !enemy.defeated && <button className="intent-icon" type="button" aria-label={`${intent.label}: ${intent.description}`} data-tooltip={`${intent.label}: ${intent.description}`}><span className="intent-emoji" aria-hidden="true">{intent.icon}</span><span className="intent-label">{intent.label}</span></button>}
-          {enemy.rage && <span className="rage-label">IRA</span>}
-          {enemy.defeated && <span className="defeated-label">Derrotado</span>}
+          {intent && !enemy.defeated && <button className="intent-icon" type="button" aria-label={t.combat.intentAriaLabel(intent.label, intent.description)} data-tooltip={t.combat.intentAriaLabel(intent.label, intent.description)}><span className="intent-emoji" aria-hidden="true">{intent.icon}</span><span className="intent-label">{intent.label}</span></button>}
+          {enemy.rage && <span className="rage-label">{t.combat.rage}</span>}
+          {enemy.defeated && <span className="defeated-label">{t.combat.defeated}</span>}
         </div>
       </div>
       <div className="enemy-parts">
@@ -429,8 +527,8 @@ function EnemyPanel({ enemy, selectedDefinition, draggingDefinition, toast, phas
           const value = enemy.parts[part];
           return (
             <div
-              className={`enemy-part ${value.current === 0 ? "destroyed" : ""} ${targetable && value.current > 0 ? "aim-target" : ""} ${canDropAttack && value.current > 0 ? "drop-ready" : ""} ${dragOverPart === part ? "drop-target" : ""}`}
-              key={part}
+              className={`enemy-part ${value.current === 0 ? "destroyed" : ""} ${targetable && value.current > 0 ? "aim-target" : ""} ${canDropAttack && value.current > 0 ? "drop-ready" : ""} ${dragOverPart === part ? "drop-target" : ""} ${visualEvent?.kind === "attack" && visualEvent.part === part ? "physical-impact" : ""}`}
+              key={`${part}-${visualEvent?.kind === "attack" && visualEvent.part === part ? visualEvent.id : "idle"}`}
               role={targetable && value.current > 0 ? "button" : undefined}
               tabIndex={targetable && value.current > 0 ? 0 : undefined}
               onClick={() => { if (targetable && value.current > 0) onTarget(part); }}
@@ -457,14 +555,19 @@ function EnemyPanel({ enemy, selectedDefinition, draggingDefinition, toast, phas
                 setDragOverPart(null);
               }}
             >
+              {visualEvent?.kind === "attack" && visualEvent.part === part && <ParticleBurst className="enemy-part-burst" turn={(visualEvent.id * 53) % 360} />}
               <div className="part-line"><span>{PART_LABELS[part]}</span><strong>{value.current}/{value.max}</strong></div>
               <div className="part-meter"><span style={{ width: `${(value.current / value.max) * 100}%` }} /></div>
             </div>
           );
         })}
       </div>
-      {enemy.stealCount > 0 && <p className="stolen-note">Cartas retenidas por Soborno: {enemy.stealCount}/3</p>}
+      {enemy.stealCount > 0 && <p className="stolen-note">{t.combat.stolenCards(enemy.stealCount)}</p>}
     </article>
   );
+}
+
+function ParticleBurst({ className, turn }: { className: string; turn: number }) {
+  return <span className={`combat-particle-burst ${className}`} style={{ "--burst-turn": `${turn}deg` } as CSSProperties} aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <i key={index} />)}</span>;
 }
 

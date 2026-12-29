@@ -4,6 +4,7 @@ import { CONSUMABLE_IDS, EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_INVENTORY_SIZ
 import { nextRandom } from "../engine/random";
 import { applyRestoreCard, canRestoreCharacter } from "../engine/combat";
 import { generateDungeon, getRoomTypeName } from "../generation/map";
+import { t } from "../../i18n";
 import type { CardInstance, CharacterState, CombatSetupEnemy, ConsumableId, Difficulty, PendingRoomInteraction, RoomNode, RoomType, RunState } from "../model/types";
 import { createStarterCharacter } from "./createDemoCombat";
 
@@ -11,7 +12,7 @@ const COMBAT_ROOM_TYPES = new Set<RoomType>(["hall_combat", "cell_combat"]);
 
 export function createInitialRun(seed = Date.now() >>> 0): RunState {
   const mapResult = generateDungeon(seed || 1);
-  const starter = createStarterCharacter();
+  const starter = createStarterCharacter("explorer", t.app.explorer);
   const party: CharacterState[] = [{
     id: starter.id,
     name: starter.name,
@@ -173,29 +174,29 @@ export function getExplorationConsumables(run: RunState): CardInstance[] {
 
 export function useExplorationConsumable(run: RunState, cardInstanceId: string, characterId: string): RoomInteractionResult {
   if (run.status !== "exploring" || run.pendingRoomInteraction) {
-    return { run, message: "Puedes usar provisiones cuando no haya una interacción de sala pendiente.", succeeded: false };
+    return { run, message: t.runMessages.provisionsOnlyWhenFree, succeeded: false };
   }
   const card = getExplorationConsumables(run).find((item) => item.instanceId === cardInstanceId);
   const target = run.party.find((member) => member.id === characterId && member.alive);
-  if (!card || !target) return { run, message: "No puedes usar esa provisión sobre ese integrante.", succeeded: false };
+  if (!card || !target) return { run, message: t.runMessages.cannotUseProvision, succeeded: false };
   const definition = getCardDefinition(card.definitionId);
-  if (definition.kind !== "restore") return { run, message: "Ese objeto no permite recuperar recursos.", succeeded: false };
+  if (definition.kind !== "restore") return { run, message: t.runMessages.itemCannotRestore, succeeded: false };
   if (!canRestoreCharacter(target, definition)) {
-    return { run, message: `${target.name} no necesita ${definition.resource === "health" ? "vida" : definition.resource === "hunger" ? "hambre" : "cordura"}.`, succeeded: false };
+    return { run, message: t.combat.messages.noResourceNeeded(target.name, t.resources[definition.resource]), succeeded: false };
   }
   const party = run.party.map((member) => member.id === target.id ? applyRestoreCard(member, definition) : member);
   return {
     run: { ...run, party, inventory: run.inventory.filter((item) => item.instanceId !== card.instanceId) },
-    message: `${target.name} usa ${definition.name}.`,
+    message: t.runMessages.provisionUsed(target.name, definition.name),
     succeeded: true,
   };
 }
 
 export function resolveRoomInteraction(run: RunState, action: RoomInteractionAction): RoomInteractionResult {
   const pending = run.pendingRoomInteraction;
-  if (!pending) return { run, message: "No hay una interacción pendiente.", succeeded: false };
+  if (!pending) return { run, message: t.runMessages.noPendingInteraction, succeeded: false };
   if (action.kind === "dismiss" || action.kind === "ignore") {
-    return { run: { ...run, pendingRoomInteraction: null }, message: "Continúas la exploración.", succeeded: true };
+    return { run: { ...run, pendingRoomInteraction: null }, message: t.runMessages.continueExploration, succeeded: true };
   }
 
   if (action.kind === "claim") {
@@ -203,29 +204,29 @@ export function resolveRoomInteraction(run: RunState, action: RoomInteractionAct
       ? []
       : pending.kind === "dagger" ? ["dagger"]
       : pending.kind === "stash" ? pending.choices : [];
-    if (!allowedItems.includes(action.itemId)) return { run, message: "Ese objeto no está disponible en esta sala.", succeeded: false };
-    if (run.inventory.length >= MAX_INVENTORY_SIZE) return { run, message: "El inventario está lleno.", succeeded: false };
+    if (!allowedItems.includes(action.itemId)) return { run, message: t.runMessages.itemUnavailable, succeeded: false };
+    if (run.inventory.length >= MAX_INVENTORY_SIZE) return { run, message: t.runMessages.inventoryFull, succeeded: false };
     const card = makeInventoryCard(pending.roomId, action.itemId);
     return {
       run: { ...run, inventory: [...run.inventory, card], pendingRoomInteraction: null },
-      message: `Has guardado ${getCardDefinition(action.itemId).name}.`,
+      message: t.runMessages.storedItem(getCardDefinition(action.itemId).name),
       succeeded: true,
     };
   }
 
   if (action.kind === "claim_pantry") {
-    if (pending.kind !== "pantry") return { run, message: "No hay comida pendiente en esta sala.", succeeded: false };
-    if (run.inventory.length + pending.choices.length > MAX_INVENTORY_SIZE) return { run, message: "No hay espacio suficiente en el inventario para recoger todo el contenido.", succeeded: false };
+    if (pending.kind !== "pantry") return { run, message: t.runMessages.noPendingFood, succeeded: false };
+    if (run.inventory.length + pending.choices.length > MAX_INVENTORY_SIZE) return { run, message: t.runMessages.insufficientInventorySpace, succeeded: false };
     const cards = pending.choices.map((itemId, index) => makeInventoryCard(pending.roomId, itemId, index));
-    return { run: { ...run, inventory: [...run.inventory, ...cards], pendingRoomInteraction: null }, message: `Has guardado ${cards.length} provisiones.`, succeeded: true };
+    return { run: { ...run, inventory: [...run.inventory, ...cards], pendingRoomInteraction: null }, message: t.runMessages.storedProvisions(cards.length), succeeded: true };
   }
 
   if (action.kind === "recruit") {
     const candidate = getRecruitmentCandidates(run).find((card) => card.instanceId === action.inventoryCardId);
     const room = getRoom(run, pending.roomId);
-    if (!candidate || pending.kind !== "recruitment" || !room) return { run, message: "No puedes usar ese objeto para reclutar.", succeeded: false };
+    if (!candidate || pending.kind !== "recruitment" || !room) return { run, message: t.runMessages.cannotRecruitWithItem, succeeded: false };
     const allyId = `ally-${room.id}`;
-    const starter = createStarterCharacter(allyId, "Aliado");
+    const starter = createStarterCharacter(allyId, t.app.ally);
     const allyDeck = starter.deck.filter((card) => card.definitionId === "short_sword" || card.definitionId === "basic_block");
     const ally: CharacterState = {
       id: starter.id,
@@ -255,26 +256,26 @@ export function resolveRoomInteraction(run: RunState, action: RoomInteractionAct
         })).concat(ally),
         pendingRoomInteraction: null,
       },
-      message: `${ally.name} se ha unido a la party.`,
+      message: t.runMessages.allyJoined(ally.name),
       succeeded: true,
     };
   }
 
   if (action.kind === "whisper") {
-    if (pending.kind !== "whispers") return { run, message: "No hay susurros en esta sala.", succeeded: false };
+    if (pending.kind !== "whispers") return { run, message: t.runMessages.noWhispers, succeeded: false };
     const character = run.party.find((member) => member.id === action.characterId && member.alive && member.sanity.current > 0);
-    if (!character) return { run, message: "Elige un integrante vivo con cordura.", succeeded: false };
+    if (!character) return { run, message: t.runMessages.chooseSaneMember, succeeded: false };
     const party = run.party.map((member) => member.id === character.id
       ? { ...member, sanity: { ...member.sanity, current: member.sanity.current - 1 } }
       : member);
     return {
       run: { ...run, party, revealedRoomIds: [...new Set([...run.revealedRoomIds, ...pending.revealedRoomIds])], pendingRoomInteraction: null },
-      message: "Los susurros revelan las salas conectadas.",
+      message: t.runMessages.whispersReveal,
       succeeded: true,
     };
   }
 
-  return { run, message: "No se pudo completar la interacción.", succeeded: false };
+  return { run, message: t.runMessages.interactionFailed, succeeded: false };
 }
 
 function makeInventoryCard(roomId: string, definitionId: ConsumableId, index = 0): CardInstance {
@@ -300,14 +301,14 @@ export function equipInventoryCard(run: RunState, inventoryCardId: string, chara
 }
 
 export function getInventoryEquipError(run: RunState, inventoryCardId: string, characterId: string): string | null {
-  if (run.status !== "exploring") return "Solo puedes modificar mazos fuera del combate.";
+  if (run.status !== "exploring") return t.runMessages.outsideCombatOnly;
   const character = run.party.find((member) => member.id === characterId && member.alive);
   const card = run.inventory.find((item) => item.instanceId === inventoryCardId);
-  if (!character || !card) return "Carta o personaje no disponible.";
-  if (character.deck.length >= MAX_DECK_SIZE) return "El mazo ya tiene 15 cartas.";
+  if (!character || !card) return t.runMessages.cardOrCharacterUnavailable;
+  if (character.deck.length >= MAX_DECK_SIZE) return t.runMessages.deckFull;
   const copyLimit = EQUIPMENT_COPY_LIMITS[card.definitionId];
   if (copyLimit !== undefined && character.deck.filter((item) => item.definitionId === card.definitionId).length >= copyLimit) {
-    return `Este personaje ya tiene el máximo de ${copyLimit} copias.`;
+    return t.runMessages.copyLimit(copyLimit);
   }
   return null;
 }
@@ -333,24 +334,24 @@ export function unequipCard(run: RunState, characterId: string, cardInstanceId: 
 }
 
 export function getCardMoveError(run: RunState, cardInstanceIds: string[], destinationId: string): string | null {
-  if (run.status !== "exploring") return "Solo puedes modificar mazos fuera del combate.";
+  if (run.status !== "exploring") return t.runMessages.outsideCombatOnly;
   const ids = [...new Set(cardInstanceIds)];
-  if (ids.length === 0) return "Selecciona al menos una carta.";
+  if (ids.length === 0) return t.runMessages.selectAtLeastOne;
   const cards = ids.map((id) => run.inventory.find((card) => card.instanceId === id) ?? run.party.flatMap((member) => member.deck).find((card) => card.instanceId === id));
-  if (cards.some((card) => !card)) return "Una o más cartas ya no están disponibles.";
+  if (cards.some((card) => !card)) return t.runMessages.cardsUnavailable;
   const movingCards = cards.filter((card): card is CardInstance => card !== undefined);
   if (destinationId === "inventory") {
     const incomingCount = movingCards.filter((card) => card.ownerId !== "inventory").length;
-    return run.inventory.length + incomingCount > MAX_INVENTORY_SIZE ? "El inventario admite hasta 99 cartas." : null;
+    return run.inventory.length + incomingCount > MAX_INVENTORY_SIZE ? t.runMessages.inventoryLimit : null;
   }
   const destination = run.party.find((member) => member.id === destinationId && member.alive);
-  if (!destination) return "El personaje de destino no está disponible.";
+  if (!destination) return t.runMessages.destinationUnavailable;
   const incomingCards = movingCards.filter((card) => card.ownerId !== destinationId);
-  if (destination.deck.length + incomingCards.length > MAX_DECK_SIZE) return "El mazo admite hasta 15 cartas.";
+  if (destination.deck.length + incomingCards.length > MAX_DECK_SIZE) return t.runMessages.deckLimit;
   for (const [definitionId, copyLimit] of Object.entries(EQUIPMENT_COPY_LIMITS)) {
     const incomingCount = incomingCards.filter((card) => card.definitionId === definitionId).length;
     const currentCount = destination.deck.filter((card) => card.definitionId === definitionId).length;
-    if (currentCount + incomingCount > copyLimit) return `${getCardDefinition(definitionId).name}: máximo ${copyLimit} copias por personaje.`;
+    if (currentCount + incomingCount > copyLimit) return t.runMessages.equipmentCopyLimit(getCardDefinition(definitionId).name, copyLimit);
   }
   return null;
 }
@@ -423,7 +424,7 @@ export function reachBoss(run: RunState): RunState {
 
 export function getBossEncounter(): CombatSetupEnemy[] {
   const guard = ENEMY_DEFINITIONS.guard;
-  return [{ id: "pursuer-boss", definitionId: guard.id, name: "Jefe perseguidor", parts: { head: 15, torso: 120, legs: 30 } }];
+  return [{ id: "pursuer-boss", definitionId: guard.id, name: t.enemies.pursuerBoss, parts: { head: 15, torso: 120, legs: 30 } }];
 }
 
 export function roomNeedsCombat(type: RoomType): boolean {
@@ -449,15 +450,7 @@ export function getRecruitmentCost(floor: number): number {
 }
 
 export function getRoomDescription(type: RoomType): string {
-  switch (type) {
-    case "hall_combat": return "Un zombi bloquea el pasillo. Derrota al enemigo para elegir la siguiente ruta.";
-    case "cell_combat": return "Un guardia ocupa la celda. Derrota al enemigo para seguir descendiendo.";
-    case "hall_empty": return "El pasillo está vacío. Puedes continuar hacia una de las salas conectadas.";
-    case "pantry": return "Has encontrado una despensa con comida y bebida aleatorias para el piso actual.";
-    case "cell_dagger": return "La celda contiene una Daga que puedes guardar en el inventario.";
-    case "recruitment": return "Hay un posible aliado en la celda. Puedes reclutarlo a cambio de un consumible adecuado.";
-    case "stairs": return "Las escaleras descienden al siguiente piso.";
-  }
+  return t.rooms.descriptions[type];
 }
 
 export function getRoomLabel(type: RoomType): string {

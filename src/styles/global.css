@@ -296,6 +296,7 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
 .pile-hand-button:hover { border-color: #a07a4b; color: #f0d091; }.pile-hand-button strong { color: var(--gold); font: 10px ui-monospace, monospace; }
 .hand-right-controls .end-turn-button { width: 100%; min-height: 48px; padding: 6px; white-space: normal; font-size: 10px; }
 .hand-card-lane { display: flex; min-width: 0; align-items: center; justify-content: center; overflow: visible; }
+.hand-card-lane { position: relative; }
 .playable-cards { width: max-content; max-width: 100%; justify-content: center; }
 @media (max-width: 680px) {
   .combat-hand-layout { grid-template-columns: 46px minmax(0, 1fr) 66px; gap: 6px; min-height: 236px; }
@@ -358,4 +359,331 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
   .party-travel-list .party-character-card { flex-basis: 230px; }
   .exploration-hand-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
   .exploration-hand-heading p { text-align: left; }
+}
+
+/* Identidad visual: piedra húmeda, luz escasa y señales reservadas a la interacción. */
+:root {
+  color-scheme: dark;
+  --bg-deep: #0b0a09;
+  --bg-base: #14110f;
+  --panel: #1b1714;
+  --panel-raised: #241e19;
+  --line: #393129;
+  --muted: #a69a8b;
+  --gold: #b58a49;
+  --danger: #a94e46;
+  --sanity: #71819a;
+  --hunger: #ad8542;
+  color: #e6ded2;
+  background: var(--bg-deep);
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% -18%, #302116 0, transparent 48%),
+    linear-gradient(180deg, #171310, var(--bg-deep) 72%);
+}
+
+.panel {
+  border-color: var(--line);
+  background: linear-gradient(145deg, #211b17 0%, var(--panel) 72%);
+  box-shadow: inset 0 1px #ffffff08, 0 12px 32px #0005;
+}
+
+:where(button, [role="button"], a):focus-visible {
+  outline: 2px solid #d5ad68;
+  outline-offset: 3px;
+}
+
+.map-open-button,
+.local-route-option,
+.pile-hand-button,
+.end-turn-button,
+.enemy-part,
+.party-card,
+.playable-card,
+.inventory-pile-card,
+.room-modal,
+.map-modal,
+.combat-result-modal,
+.loot-choice-modal {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+}
+
+.route-panel {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 62%, #4a38251c 0, transparent 43%),
+    linear-gradient(145deg, #211b17 0%, #171411 74%);
+}
+
+.route-panel::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, #08070628, transparent 20%, transparent 80%, #08070628),
+    linear-gradient(0deg, #08070635, transparent 44%);
+  content: "";
+  pointer-events: none;
+}
+
+.local-route-origin {
+  border-color: #725936;
+  background:
+    radial-gradient(ellipse at 50% 70%, #77542a2b 0, transparent 60%),
+    linear-gradient(145deg, #292119, #151210 78%);
+  box-shadow: inset 0 0 28px #0006;
+}
+
+.local-route-option {
+  border-color: #665238;
+  background: linear-gradient(145deg, #211b16, #141210);
+}
+
+.local-route-option:hover,
+.local-route-option:focus-visible {
+  border-color: #c39a58;
+  background: linear-gradient(145deg, #302519, #1a1511);
+  box-shadow: 0 0 18px #b58a4933;
+}
+
+.boss-route-option {
+  border-color: #70433c;
+  background: linear-gradient(145deg, #281b19, #151110);
+}
+
+.boss-route-option:hover,
+.boss-route-option:focus-visible {
+  border-color: #b56453;
+  box-shadow: 0 0 18px #a94e4638;
+}
+
+.enemy-part.drop-target,
+.party-card.drop-target,
+.enemy-part.aim-target:hover,
+.party-card.aim-target:hover,
+.party-travel-list .party-character-card.consumable-target:hover {
+  border-color: #d5ad68;
+  box-shadow: 0 0 0 2px #d5ad68, 0 0 18px #b58a4933;
+}
+
+.meter-fill.red,
+.part-meter span { background: var(--danger); }
+.meter-fill.gold { background: var(--hunger); }
+.meter-fill.blue { background: var(--sanity); }
+
+.room-modal-backdrop,
+.map-modal-backdrop,
+.pile-modal-backdrop,
+.inventory-modal-backdrop,
+.combat-result-backdrop,
+.loot-choice-backdrop {
+  animation: dungeon-fade-in 180ms ease-out both;
+}
+
+.room-modal,
+.map-modal,
+.pile-modal,
+.inventory-modal,
+.combat-result-modal,
+.loot-choice-modal {
+  box-shadow: 0 22px 72px #000c, inset 0 1px #ffffff08;
+  animation: dungeon-panel-enter 220ms cubic-bezier(.2, .75, .25, 1) both;
+}
+
+.playable-card:hover:not(:disabled) {
+  box-shadow: 0 12px 26px #0008;
+}
+
+.enemy-panel.is-raging {
+  box-shadow: inset 0 0 30px #a94e4626, 0 0 18px #a94e4612;
+}
+
+@keyframes dungeon-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dungeon-panel-enter {
+  from { opacity: 0; transform: translateY(8px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Efectos de combate: cada animación acompaña un resultado confirmado por el motor. */
+.party-character-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.card-owner-lift {
+  transform: translateY(-7px);
+  border-color: #b58a49;
+  box-shadow: 0 10px 24px #0008, 0 0 14px #b58a4930;
+}
+
+.card-user-bump {
+  animation: party-card-bump 300ms cubic-bezier(.2, .8, .25, 1);
+}
+
+.block-sheen::before {
+  position: absolute;
+  z-index: 5;
+  inset: -20%;
+  background: linear-gradient(115deg, transparent 44%, #71819a00 46%, #71819a 49%, #d7e5ff 50%, #71819a 51%, transparent 54%);
+  content: "";
+  pointer-events: none;
+  animation: block-sheen-pass 460ms ease-out both;
+}
+
+.resource-health { --burst-color: #c95f50; }
+.resource-hunger { --burst-color: #d3a657; }
+.resource-sanity { --burst-color: #91a8cf; }
+
+.physical-hit {
+  animation: party-physical-hit 300ms ease-out;
+}
+
+.enemy-part {
+  position: relative;
+  overflow: hidden;
+}
+
+.enemy-part.physical-impact {
+  animation: enemy-part-impact 360ms ease-out;
+}
+
+.enemy-panel.enemy-strike { animation: enemy-lunge 360ms cubic-bezier(.2, .75, .3, 1); }
+
+.part-meter span {
+  transition: width 180ms ease-out;
+}
+
+@keyframes party-card-bump {
+  0%, 100% { transform: translateY(0); }
+  42% { transform: translateY(-9px) scale(1.015); }
+}
+
+@keyframes block-sheen-pass {
+  from { transform: translateX(-58%); opacity: 0; }
+  20% { opacity: .9; }
+  to { transform: translateX(58%); opacity: 0; }
+}
+
+@keyframes enemy-part-impact {
+  0% { transform: translateX(0); border-color: #c65a4e; background-color: #3a201c; box-shadow: inset 0 0 18px #a94e4638; }
+  28% { transform: translateX(4px); border-color: #e27a65; background-color: #4a211b; box-shadow: inset 0 0 22px #cf5e493d; }
+  62% { transform: translateX(-2px); border-color: #9c4c40; background-color: #30201b; box-shadow: inset 0 0 10px #a94e4622; }
+  100% { transform: translateX(0); border-color: #393129; background-color: #1d1a17; box-shadow: none; }
+}
+
+@keyframes party-physical-hit {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(4px); }
+  60% { transform: translateX(-2px); }
+}
+
+@keyframes enemy-lunge {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(13px) scale(1.015); }
+}
+
+.meter-fill {
+  transition: width 240ms cubic-bezier(.2, .7, .25, 1);
+}
+
+.party-card-effect,
+.combat-particle-burst {
+  position: absolute;
+  z-index: 7;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transform: rotate(var(--burst-turn, 0deg));
+}
+
+.party-card-effect-physical,
+.enemy-part-burst,
+.enemy-attack-burst { --burst-color: #c65a4e; }
+.consumable-trail-burst { --burst-color: #d3a657; }
+
+.combat-particle-burst > i,
+.party-card-effect > i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: var(--particle-size, 4px);
+  height: var(--particle-size, 4px);
+  border-radius: 50%;
+  background: var(--burst-color);
+  opacity: 0;
+  animation: irregular-particle-scatter 480ms cubic-bezier(.12, .68, .2, 1) both;
+}
+
+.combat-particle-burst > i:nth-child(1), .party-card-effect > i:nth-child(1) { --particle-x: -18px; --particle-y: -30px; --particle-size: 4px; }
+.combat-particle-burst > i:nth-child(2), .party-card-effect > i:nth-child(2) { --particle-x: 12px; --particle-y: -37px; --particle-size: 3px; animation-delay: 18ms; }
+.combat-particle-burst > i:nth-child(3), .party-card-effect > i:nth-child(3) { --particle-x: 34px; --particle-y: -12px; --particle-size: 5px; animation-delay: 8ms; }
+.combat-particle-burst > i:nth-child(4), .party-card-effect > i:nth-child(4) { --particle-x: 23px; --particle-y: 19px; --particle-size: 3px; animation-delay: 26ms; }
+.combat-particle-burst > i:nth-child(5), .party-card-effect > i:nth-child(5) { --particle-x: 4px; --particle-y: 32px; --particle-size: 4px; animation-delay: 12ms; }
+.combat-particle-burst > i:nth-child(6), .party-card-effect > i:nth-child(6) { --particle-x: -29px; --particle-y: 24px; --particle-size: 3px; animation-delay: 32ms; }
+.combat-particle-burst > i:nth-child(7), .party-card-effect > i:nth-child(7) { --particle-x: -38px; --particle-y: 1px; --particle-size: 5px; animation-delay: 5ms; }
+.combat-particle-burst > i:nth-child(8), .party-card-effect > i:nth-child(8) { --particle-x: -12px; --particle-y: 11px; --particle-size: 2px; animation-delay: 22ms; }
+.combat-particle-burst > i:nth-child(9), .party-card-effect > i:nth-child(9) { --particle-x: 25px; --particle-y: -31px; --particle-size: 2px; animation-delay: 15ms; }
+
+.card-draw-arrive {
+  animation: card-draw-from-pile 360ms cubic-bezier(.18, .72, .24, 1) both;
+}
+
+.departing-card {
+  position: absolute;
+  z-index: 30;
+  top: 50%;
+  left: 50%;
+  margin: 0 !important;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: card-travel-to-pile 420ms cubic-bezier(.35, .02, .72, .3) both;
+}
+
+@keyframes irregular-particle-scatter {
+  0% { opacity: 0; transform: translate(0, 0) scale(.25); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--particle-x), var(--particle-y)) scale(.35); }
+}
+
+@keyframes card-draw-from-pile {
+  0% { opacity: 0; transform: translate(var(--draw-x, -76px), var(--draw-y, 24px)) scale(.72) rotate(-5deg); }
+  70% { opacity: 1; transform: translate(4px, -2px) scale(1.02) rotate(1deg); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0); }
+}
+
+@keyframes card-travel-to-pile {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); }
+  55% { opacity: .9; transform: translate(calc(-50% + var(--exit-mid-x)), calc(-50% + var(--exit-mid-y))) scale(.72) rotate(4deg); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--exit-x)), calc(-50% + var(--exit-y))) scale(.16) rotate(12deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .party-card-effect,
+  .combat-particle-burst > i,
+  .party-card-effect > i {
+    animation-duration: 0.01ms !important;
+  }
 }

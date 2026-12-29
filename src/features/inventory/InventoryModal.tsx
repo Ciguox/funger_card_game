@@ -3,6 +3,7 @@ import { GameCardFace } from "../../components/GameCardFace";
 import { getCardDefinition } from "../../game/content/cards";
 import type { CardInstance, RunState } from "../../game/model/types";
 import { getCardMoveError } from "../../game/run/run";
+import { t } from "../../i18n";
 
 interface InventoryModalProps {
   run: RunState;
@@ -57,7 +58,7 @@ export function InventoryModal({ run, onMove, onClose }: InventoryModalProps) {
 
   function moveSelection(destinationId: string, cardIds = selection?.activeCardIds ?? []) {
     if (cardIds.length === 0) {
-      setMessage("Activa al menos una carta de la pila.");
+      setMessage(t.inventory.activateOne);
       return;
     }
     const error = getCardMoveError(run, cardIds, destinationId);
@@ -94,7 +95,7 @@ export function InventoryModal({ run, onMove, onClose }: InventoryModalProps) {
     <div className="inventory-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="inventory-modal" role="dialog" aria-modal="true" aria-labelledby="inventory-modal-title">
         <header className="inventory-modal-heading">
-          <button className="room-modal-close" aria-label="Cerrar inventario" onClick={onClose}>×</button>
+          <button className="room-modal-close" aria-label={t.inventory.close} onClick={onClose}>×</button>
         </header>
         <div className="inventory-modal-content">
           <section
@@ -103,10 +104,10 @@ export function InventoryModal({ run, onMove, onClose }: InventoryModalProps) {
             onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "move"; }}
             onDrop={(event) => acceptDrop(event, "inventory")}
           >
-            <header><h3 id="inventory-modal-title">Inventario</h3><span>{run.inventory.length}/99</span></header>
+            <header><h3 id="inventory-modal-title">{t.common.inventory}</h3><span>{run.inventory.length}/99</span></header>
             <div className="inventory-pile-row">
-              {groupCards(run.inventory).map((pile) => <InventoryCardPile key={pile.definitionId} pile={pile} sourceId="inventory" ownerName="Inventario" selection={selection} onActivate={activatePile} onDragStart={prepareDrag} />)}
-              {run.inventory.length === 0 && <p className="inventory-empty">No hay cartas guardadas.</p>}
+              {groupCards(run.inventory).map((pile) => <InventoryCardPile key={pile.definitionId} pile={pile} sourceId="inventory" ownerName={t.common.inventory} selection={selection} onActivate={activatePile} onDragStart={prepareDrag} />)}
+              {run.inventory.length === 0 && <p className="inventory-empty">{t.inventory.noCards}</p>}
             </div>
           </section>
 
@@ -118,18 +119,18 @@ export function InventoryModal({ run, onMove, onClose }: InventoryModalProps) {
               onDragOver={(event) => { if (character.alive) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; } }}
               onDrop={(event) => { if (character.alive) acceptDrop(event, character.id); }}
             >
-              <header><h3>{character.name}{!character.alive && <small className="inventory-dead-label"> · Caído</small>}</h3><span>{character.deck.length}/15 cartas</span></header>
-              {character.alive && <p className="inventory-help">{selection && selection.sourceId !== character.id ? "Pulsa esta fila o suelta aquí para recibir las cartas activas." : "Pulsa una pila para seleccionarla; las cartas traseras alternan su estado."}</p>}
+              <header><h3>{character.name}{!character.alive && <small className="inventory-dead-label"> · {t.inventory.fallen}</small>}</h3><span>{t.inventory.deckCount(character.deck.length)}</span></header>
+              {character.alive && <p className="inventory-help">{selection && selection.sourceId !== character.id ? t.inventory.selectDestination : t.inventory.selectPile}</p>}
               <div className="inventory-pile-row">
                 {groupCards(character.deck).map((pile) => <InventoryCardPile key={pile.definitionId} pile={pile} sourceId={character.id} ownerName={character.name} selection={selection} onActivate={activatePile} onDragStart={prepareDrag} />)}
-                {character.deck.length === 0 && <p className="inventory-empty">Mazo vacío.</p>}
+                {character.deck.length === 0 && <p className="inventory-empty">{t.inventory.emptyDeck}</p>}
               </div>
             </section>)}
-            {Array.from({ length: Math.max(0, 4 - run.party.length) }, (_, index) => <section key={`empty-inventory-slot-${index}`} className="inventory-character-row inventory-character-empty"><header><h3>Espacio disponible</h3><span>0/15 cartas</span></header></section>)}
+            {Array.from({ length: Math.max(0, 4 - run.party.length) }, (_, index) => <section key={`empty-inventory-slot-${index}`} className="inventory-character-row inventory-character-empty"><header><h3>{t.inventory.availableSlot}</h3><span>{t.inventory.deckCount(0)}</span></header></section>)}
           </div>
         </div>
         <footer className="inventory-modal-footer">
-          <span>{selection ? `${selection.activeCardIds.length} cartas activas para mover` : "Selecciona una pila o arrástrala a otra fila."}</span>
+          <span>{selection ? t.inventory.activeCards(selection.activeCardIds.length) : t.inventory.selectOrDrag}</span>
           {message && <strong role="status">{message}</strong>}
         </footer>
       </section>
@@ -166,7 +167,7 @@ function InventoryCardPile({ pile, sourceId, ownerName, selection, onActivate, o
           type="button"
           className={`card-preview playable-card inventory-pile-card ${sourceId === "inventory" ? "inventory-stored-card" : ""} ${active ? "" : "inventory-card-inactive"} ${index === 0 ? "inventory-pile-top" : "inventory-pile-back"}`}
           style={{ left: index * 20, zIndex: index === 0 ? pile.cards.length + 1 : pile.cards.length - index, transform: `rotate(${Math.min(index, 5) * 1.15 - 2}deg)` }}
-          aria-label={`${getCardDefinition(card.definitionId).name}, copia ${index + 1} de ${pile.cards.length}${active ? " activa" : " desactivada"}`}
+          aria-label={t.inventory.copyLabel(getCardDefinition(card.definitionId).name, index + 1, pile.cards.length, active)}
           aria-pressed={active}
           draggable={active}
           onClick={(event) => { event.stopPropagation(); onActivate(sourceId, pile, index === 0 ? undefined : card.instanceId); }}

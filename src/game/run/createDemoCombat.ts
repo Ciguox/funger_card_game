@@ -1,12 +1,13 @@
 import { startCombat } from "../engine/combat";
 import { ENEMY_DEFINITIONS } from "../content/enemies";
 import type { CardInstance, CombatSetupCharacter } from "../model/types";
+import { t } from "../../i18n";
 
 function makeCard(ownerId: string, definitionId: string, index: number): CardInstance {
   return { instanceId: `${ownerId}-${definitionId}-${index}`, definitionId, ownerId };
 }
 
-export function createStarterCharacter(id = "explorer", name = "Explorador"): CombatSetupCharacter {
+export function createStarterCharacter(id = "explorer", name = t.app.explorer): CombatSetupCharacter {
   const deck: CardInstance[] = [];
   for (let index = 0; index < 3; index += 1) deck.push(makeCard(id, "short_sword", index));
   for (let index = 0; index < 3; index += 1) deck.push(makeCard(id, "basic_block", index));

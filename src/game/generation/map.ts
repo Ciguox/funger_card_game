@@ -1,5 +1,6 @@
 import type { DungeonFloor, DungeonMap, RoomConnection, RoomNode, RoomType } from "../model/types";
 import { nextRandom } from "../engine/random";
+import { t } from "../../i18n";
 
 const FLOOR_COUNT = 3;
 const ROOM_WEIGHTS: ReadonlyArray<{ type: RoomType; weight: number }> = [
@@ -129,15 +130,7 @@ export function generateDungeon(initialSeed: number): { dungeon: DungeonMap; nex
 }
 
 export function getRoomTypeName(type: RoomType): string {
-  switch (type) {
-    case "hall_combat": return "Pasillo con combate";
-    case "hall_empty": return "Pasillo vacío";
-    case "pantry": return "Despensa";
-    case "cell_combat": return "Celda con combate";
-    case "cell_dagger": return "Celda con Daga";
-    case "recruitment": return "Celda de reclutamiento";
-    case "stairs": return "Escaleras";
-  }
+  return t.rooms.names[type];
 }
 
 export function getRoomIcon(type: RoomType): string {

@@ -1,4 +1,5 @@
 import type { CombatSetupEnemy, WeightedLootEntry } from "../model/types";
+import { t } from "../../i18n";
 
 export interface EnemyDefinition {
   id: string;
@@ -10,7 +11,7 @@ export interface EnemyDefinition {
 export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
   zombie: {
     id: "zombie",
-    name: "Zombi",
+    name: t.enemies.zombie,
     parts: { head: 1, torso: 6, legs: 3 },
     lootPool: [
       { definitionId: "meat", weight: 4 },
@@ -21,7 +22,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
   },
   guard: {
     id: "guard",
-    name: "Guardia",
+    name: t.enemies.guard,
     parts: { head: 5, torso: 40, legs: 10 },
     lootPool: [
       { definitionId: "bandage", weight: 3 },
