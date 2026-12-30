@@ -1,0 +1,42 @@
+# Herramientas de prueba
+
+Herramientas para probar el juego en el navegador y ajustar sus métricas. Aparecen al activar el **modo desarrollador** en los ajustes del título ([../interfaz/ajustes.md](../interfaz/ajustes.md)); también están en la compilación de producción, ocultas hasta activarlo.
+
+## Panel de depuración
+
+Fuera de combate, el botón **🛠 Depuración** (abajo a la izquierda) o la tecla **º** (`` ` ``) abren el panel:
+
+- **Semilla** de la partida, con un botón para copiarla.
+- **Grupo:** vida, hambre y cordura de cada integrante (la vida no baja de 1, porque fuera de combate solo mata el hambre) y los estados, que se ponen y quitan con un clic. Poner un estado solo lo marca: no aplica el efecto que tiene al recibirse, como la vida máxima que quita Huesos rotos.
+- **Inventario:** añade cualquier carta del catálogo.
+- **Jefe:** adelanta o retrasa el contador de rondas (−10, −1, +1, +10), sin bajar de 0.
+- **Ir a:** la entrada de cualquier piso (sus Escaleras de llegada) o la sala del jefe.
+
+En combate, dos botones abajo a la izquierda permiten **ganar** (sin botín) o **perder** el combate al instante. En el mapa general, el botón para revelar todas las salas también es exclusivo del modo desarrollador, y en el simulador de combate ([../interfaz/bestiario-simulador.md](../interfaz/bestiario-simulador.md)) se pueden elegir todos los enemigos, no solo los descubiertos; el bestiario también muestra todas sus entradas. Ganar un combate de partida desde estos botones también cuenta para el bestiario.
+
+Las acciones son funciones puras de `src/game/debug/debug.ts`; la interfaz solo las llama, igual que al motor.
+
+## Escenarios por URL
+
+Con el modo desarrollador activo, estos parámetros empiezan la partida sin pasar por el título, con la última dificultad elegida:
+
+| Parámetro | Efecto |
+| --- | --- |
+| `seed=1729` | Usa esa semilla. |
+| `scenario=boss` | Empieza en el combate de la sala del jefe. |
+| `scenario=floor-N` | Empieza en la entrada del piso N (de 2 a 5). |
+
+Por ejemplo, `http://localhost:5173/?scenario=boss&seed=1729`. Sin modo desarrollador, los parámetros se ignoran.
+
+## Pruebas de componentes
+
+Las pruebas de React Testing Library recorren los flujos principales en jsdom: título y ajustes (`features/title/TitleScreen.test.tsx`) y partida completa (`app/App.test.tsx`): del título a la exploración, el panel hasta la sala del jefe, un escenario por URL, la victoria, la pantalla final y el reinicio. Las del simulador están en `features/simulator/SimulatorScreen.test.tsx`. `src/test/setup.ts` limpia los ajustes y el bestiario guardados y la URL entre pruebas y simula `matchMedia`, que jsdom no implementa.
+
+Para probar un flujo, conviene activar el modo desarrollador y saltar al punto que interesa con las funciones de depuración en lugar de jugar hasta él. Con la velocidad «Sin animaciones», los temporizadores de animación duran 0 ms.
+
+## Herramientas de balance previstas
+
+Los objetivos de balance de [../estado.md](../estado.md#valores-provisionales-para-validar-en-pruebas) aún no se pueden medir. Están planificadas, sin implementar:
+
+- **Simulador de balance:** un script que juega N partidas por dificultad con un bot de reglas sencillas y resume la tasa de victoria, las rondas y acciones por partida, el piso y la causa de muerte, el margen frente al jefe, la puntuación, el uso del Altar y la Traición y el daño recibido por enemigo. Los valores ajustables se agruparán en un `content/tuning.ts` que el simulador pueda variar sin tocar el código.
+- **Telemetría local:** cada partida real guardará un resumen en el navegador (duración, resultado, piso, puntuación y semilla), exportable en JSON desde los ajustes. Es la única forma de medir la duración real de una partida.

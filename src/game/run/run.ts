@@ -9,29 +9,13 @@ import { applyRestoreCard, canRestoreCharacter, getUselessRestoreMessage, NO_DEF
 import { tickBleedAndPoison } from "../engine/statusEffects";
 import { generateDungeon, getRoomTypeName } from "../generation/map";
 import { t } from "../../i18n";
-import type { CardInstance, CharacterDefinition, CharacterState, CombatSetupEnemy, ConsumableId, DialogueEffect, Difficulty, EventId, PendingRoomInteraction, RecruitRequirement, RoomNode, RoomType, RunState } from "../model/types";
+import type { CardInstance, CharacterDefinition, CharacterState, CombatSetupEnemy, ConsumableId, DialogueEffect, Difficulty, EventId, PendingRoomInteraction, RecruitRequirement, ResourceKind, RoomNode, RoomType, RunState } from "../model/types";
 import { createStarterCharacter } from "./createDemoCombat";
 
 export function createInitialRun(seed = Date.now() >>> 0): RunState {
   const mapResult = generateDungeon(seed || 1);
   const starter = createStarterCharacter("explorer", t.app.explorer);
-  const party: CharacterState[] = [{
-    id: starter.id,
-    name: starter.name,
-    alive: true,
-    health: { current: 10, max: 10 },
-    hunger: { current: 10, max: 10 },
-    sanity: { current: 10, max: 10 },
-    deck: [...starter.deck],
-    drawPile: [...starter.deck],
-    discardPile: [],
-    defense: NO_DEFENSE,
-    bleed: 0,
-    conditions: [],
-    nextHandReduction: 0,
-    sanityZeroRooms: 0,
-    deathCause: null,
-  }];
+  const party = [createCharacterState(starter.id, starter.name, starter.deck.map((card) => card.definitionId))];
 
   return {
     seed: mapResult.nextSeed,
@@ -52,6 +36,32 @@ export function createInitialRun(seed = Date.now() >>> 0): RunState {
     recruitedCharacterIds: [],
     betrayedCharacterIds: [],
     status: "exploring",
+  };
+}
+
+/** Integrante con su mazo y las barras al máximo de 10, salvo que se indique otro valor actual. */
+export function createCharacterState(id: string, name: string, definitionIds: readonly string[], current: Partial<Record<ResourceKind, number>> = {}): CharacterState {
+  const copies: Record<string, number> = {};
+  const deck = definitionIds.map((definitionId) => {
+    copies[definitionId] = (copies[definitionId] ?? -1) + 1;
+    return { instanceId: `${id}-${definitionId}-${copies[definitionId]}`, definitionId, ownerId: id };
+  });
+  return {
+    id,
+    name,
+    alive: true,
+    health: { current: current.health ?? 10, max: 10 },
+    hunger: { current: current.hunger ?? 10, max: 10 },
+    sanity: { current: current.sanity ?? 10, max: 10 },
+    deck,
+    drawPile: [...deck],
+    discardPile: [],
+    defense: NO_DEFENSE,
+    bleed: 0,
+    conditions: [],
+    nextHandReduction: 0,
+    sanityZeroRooms: 0,
+    deathCause: null,
   };
 }
 
@@ -248,28 +258,7 @@ function removeCards(run: RunState, cardIds: readonly string[]): RunState {
 }
 
 function createRecruitedCharacter(character: CharacterDefinition, id: string): CharacterState {
-  const copies: Record<string, number> = {};
-  const deck = character.startingDeck.map((definitionId) => {
-    copies[definitionId] = (copies[definitionId] ?? -1) + 1;
-    return { instanceId: `${id}-${definitionId}-${copies[definitionId]}`, definitionId, ownerId: id };
-  });
-  return {
-    id,
-    name: character.name,
-    alive: true,
-    health: { current: 10, max: 10 },
-    hunger: { current: 10, max: 10 },
-    sanity: { current: 10, max: 10 },
-    deck,
-    drawPile: [...deck],
-    discardPile: [],
-    defense: NO_DEFENSE,
-    bleed: 0,
-    conditions: [],
-    nextHandReduction: 0,
-    sanityZeroRooms: 0,
-    deathCause: null,
-  };
+  return createCharacterState(id, character.name, character.startingDeck);
 }
 
 /** Aplica los intercambios de una respuesta: el personaje da cartas al inventario o roba cartas al azar del grupo. */

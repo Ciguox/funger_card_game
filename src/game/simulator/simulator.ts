@@ -1,0 +1,49 @@
+// Simulador de combates del título (docs/interfaz/bestiario-simulador.md): prepara un grupo y unos enemigos a elección.
+import { CHARACTER_DEFINITIONS } from "../content/characters";
+import { getEnemyDefinition, PURSUER_BOSS_ID } from "../content/enemies";
+import { MAX_DECK_SIZE } from "../content/items";
+import type { CharacterState, CombatSetupEnemy, ResourceKind } from "../model/types";
+import { createStarterCharacter } from "../run/createDemoCombat";
+import { createCharacterState, getBossRoomEncounter } from "../run/run";
+import { t } from "../../i18n";
+
+export const MAX_SIMULATOR_MEMBERS = 4;
+export const MAX_SIMULATOR_ENEMIES = 3;
+
+export interface SimulatorMember {
+  name: string;
+  resources: Record<ResourceKind, number>;
+  deck: string[];
+}
+
+/** El personaje inicial y los del catálogo de reclutables, con su mazo inicial. */
+export const SIMULATOR_CHARACTERS: Record<string, { name: string; deck: string[] }> = {
+  explorer: { name: t.app.explorer, deck: createStarterCharacter().deck.map((card) => card.definitionId) },
+  ...Object.fromEntries(Object.values(CHARACTER_DEFINITIONS).map((character) => [character.id, { name: character.name, deck: character.startingDeck }])),
+};
+
+export function createSimulatorMember(characterId: string): SimulatorMember {
+  const character = SIMULATOR_CHARACTERS[characterId];
+  return { name: character.name, resources: { health: 10, hunger: 10, sanity: 10 }, deck: [...character.deck] };
+}
+
+export function addSimulatorCard(member: SimulatorMember, definitionId: string): SimulatorMember {
+  return member.deck.length >= MAX_DECK_SIZE ? member : { ...member, deck: [...member.deck, definitionId] };
+}
+
+export function buildSimulatorParty(members: readonly SimulatorMember[]): CharacterState[] {
+  return members.map((member, index) => createCharacterState(`sim-${index}`, member.name, member.deck, {
+    // Como al empezar un combate de partida: la vida no empieza en 0.
+    ...member.resources,
+    health: Math.max(1, member.resources.health),
+  }));
+}
+
+/** El Coloso lucha siempre en su sala, entre sus dos pilares. */
+export function buildSimulatorEnemies(definitionIds: readonly string[]): CombatSetupEnemy[] {
+  if (definitionIds.includes(PURSUER_BOSS_ID)) return getBossRoomEncounter();
+  return definitionIds.slice(0, MAX_SIMULATOR_ENEMIES).map((definitionId, index) => {
+    const definition = getEnemyDefinition(definitionId);
+    return { id: `sim-enemy-${index}`, definitionId, name: definition.name, parts: { ...definition.parts } };
+  });
+}

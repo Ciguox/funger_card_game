@@ -1,4 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEventHandler, type Ref } from "react";
+import { motionMs } from "../../components/motion";
+import { loseCombat, winCombat } from "../../game/debug/debug";
+import { useSettings } from "../../persistence/settings";
 import { getCardDefinition } from "../../game/content/cards";
 import { getEnemyDefinition } from "../../game/content/enemies";
 import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharacterCard";
@@ -22,13 +25,17 @@ interface CombatScreenProps {
   party: CharacterState[];
   enemies: CombatSetupEnemy[];
   seed: number;
-  pursuitRounds: number;
-  pursuitLimit: number;
-  pursuitBoss: CombatSetupEnemy;
+  pursuitRounds?: number;
+  pursuitLimit?: number;
+  /** Sin jefe (simulador), el jefe no irrumpe y el pie no muestra su avance. */
+  pursuitBoss?: CombatSetupEnemy;
   isBossFight?: boolean;
+  /** Texto del botón que cierra el resultado; por defecto, volver a la exploración. */
+  finishLabel?: string;
   inventoryCount: number;
   onLootToInventory: (card: CardInstance) => boolean;
-  onFinish: (result: "victory" | "defeat", party: CharacterState[], seed: number, roundsCompleted: number, bossDefeated: boolean) => void;
+  /** `enemies` es el estado final de los enemigos, para contar los derrotados en el bestiario. */
+  onFinish: (result: "victory" | "defeat", party: CharacterState[], seed: number, roundsCompleted: number, bossDefeated: boolean, enemies: EnemyState[]) => void;
 }
 
 interface EnemyToast {
@@ -57,7 +64,8 @@ interface DepartingCard {
   y: number;
 }
 
-export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pursuitRounds, pursuitLimit, pursuitBoss, isBossFight = false, inventoryCount, onLootToInventory, onFinish }: CombatScreenProps) {
+export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pursuitRounds = 0, pursuitLimit = 0, pursuitBoss, isBossFight = false, finishLabel = t.combat.returnExploration, inventoryCount, onLootToInventory, onFinish }: CombatScreenProps) {
+  const { devMode } = useSettings();
   const [game, setGame] = useState<CombatState>(() => startCombat(
     party.map((character) => ({
       id: character.id,
@@ -197,7 +205,7 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
           y,
         };
         setDepartingCards((current) => [...current, departure]);
-        window.setTimeout(() => setDepartingCards((current) => current.filter((item) => item.id !== departure.id)), 430);
+        window.setTimeout(() => setDepartingCards((current) => current.filter((item) => item.id !== departure.id)), motionMs(430));
       }
       const event: CombatVisualEvent = { id: ++visualSequence.current, kind: "card", actorId: card?.ownerId };
       if (definition?.kind === "attack" && part) {
@@ -258,12 +266,12 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
       return;
     }
     const preparedIntents = ended.state.enemies.flatMap((enemy) => enemy.intent ? [{ enemyId: enemy.id, intent: enemy.intent }] : []);
-    const resolved = resolveEnemyPhase(ended.state, { roundsElapsed: pursuitRounds, roundLimit: pursuitLimit, boss: pursuitBoss });
+    const resolved = resolveEnemyPhase(ended.state, pursuitBoss && { roundsElapsed: pursuitRounds, roundLimit: pursuitLimit, boss: pursuitBoss });
     setGame(resolved.state);
     const previousHandIds = new Set(ended.state.hand.map((card) => card.instanceId));
     const arrivingCardIds = resolved.state.hand.filter((card) => !previousHandIds.has(card.instanceId)).map((card) => card.instanceId);
     setDrawnCardIds(arrivingCardIds);
-    if (arrivingCardIds.length > 0) window.setTimeout(() => setDrawnCardIds((current) => current.filter((id) => !arrivingCardIds.includes(id))), 390);
+    if (arrivingCardIds.length > 0) window.setTimeout(() => setDrawnCardIds((current) => current.filter((id) => !arrivingCardIds.includes(id))), motionMs(390));
     const enemyVisuals = preparedIntents.flatMap(({ enemyId, intent }) => {
       const before = ended.state.party.find((member) => member.id === intent.targetCharacterId)?.health.current;
       const after = resolved.state.party.find((member) => member.id === intent.targetCharacterId)?.health.current;
@@ -286,12 +294,12 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
       setGoneIds((current) => [...current, ...newlyDead]);
       setLeavingIds((current) => current.filter((id) => !newlyDead.includes(id)));
       setGame((current) => discardDeadHands(current));
-    }, DEATH_EXIT_MS);
+    }, motionMs(DEATH_EXIT_MS));
   }, [game.party, leavingIds, goneIds]);
 
   function finishCombat() {
     if (game.phase === "victory" || game.phase === "defeat") {
-      onFinish(game.phase, game.party, game.seed, game.roundsCompleted, game.bossArrived && game.phase === "victory");
+      onFinish(game.phase, game.party, game.seed, game.roundsCompleted, game.bossArrived && game.phase === "victory", game.enemies);
     }
   }
 
@@ -299,6 +307,12 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
 
   return (
     <main className="app-shell combat-screen">
+      {devMode && (game.phase === "player" || game.phase === "enemy") && (
+        <div className="debug-combat-bar">
+          <button onClick={() => setGame(winCombat)}>🛠 {t.debug.winCombat}</button>
+          <button onClick={() => setGame(loseCombat)}>🛠 {t.debug.loseCombat}</button>
+        </div>
+      )}
       <header className="combat-meta-row">
         <div className="combat-round-chip">{t.combat.round(game.round.toString().padStart(2, "0"))}</div>
         <h1>{roomTitle}</h1>
@@ -307,7 +321,7 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
 
       <div className="combat-layout">
         <section className="battlefield" aria-label={t.combat.battlefield}>
-          <div className="section-label"><span className="eyebrow">{t.combat.enemies}</span><span>{t.combat.standingEnemies(game.enemies.filter((enemy) => !enemy.defeated).length)}</span></div>
+          <div className="section-label"><span className="eyebrow">{t.combat.enemies}</span><span>{t.combat.standingEnemies(game.enemies.filter((enemy) => !enemy.defeated && !getEnemyDefinition(enemy.definitionId).structure).length)}</span></div>
           <div className="enemy-list">
             {enemySlots.map(({ slotId, enemy }) => (
               <EnemyPanel
@@ -427,14 +441,14 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
           </aside>
         </div>
       </section>
-      <footer className="footer-note">{game.bossArrived ? t.combat.bossArrived : t.combat.pursuitStatus(Math.min(pursuitRounds + game.roundsCompleted, pursuitLimit), pursuitLimit)} {t.combat.targetsReveal}</footer>
+      <footer className="footer-note">{isBossFight ? t.combat.bossRoom : game.bossArrived ? t.combat.bossArrived : pursuitBoss ? t.combat.pursuitStatus(Math.min(pursuitRounds + game.roundsCompleted, pursuitLimit), pursuitLimit) : ""} {t.combat.targetsReveal}</footer>
       {finished && (
         <div className="combat-result-backdrop">
           <section className="combat-result-modal" role="dialog" aria-modal="true" aria-labelledby="combat-result-title">
             <span className="eyebrow">{t.combat.resultEyebrow}</span>
             <h2 id="combat-result-title">{game.phase === "victory" ? t.combat.victory : t.combat.defeat}</h2>
             <p>{game.phase === "victory" ? t.combat.roomClear : t.combat.runOver}</p>
-            <button className="modal-continue-button" onClick={finishCombat}>{t.combat.returnExploration}</button>
+            <button className="modal-continue-button" onClick={finishCombat}>{finishLabel}</button>
           </section>
         </div>
       )}

@@ -14,8 +14,9 @@ Documentación de diseño y técnica de un roguelite deckbuilder para navegador.
 | Mapa, salas, eventos y botín | [diseno/mazmorra.md](diseno/mazmorra.md) |
 | Jefe perseguidor | [diseno/jefe.md](diseno/jefe.md) |
 | Puntuación | [diseno/puntuacion.md](diseno/puntuacion.md) |
-| Pantallas y presentación | [interfaz/combate.md](interfaz/combate.md), [interfaz/exploracion.md](interfaz/exploracion.md), [interfaz/inventario.md](interfaz/inventario.md) |
+| Pantallas y presentación | [interfaz/combate.md](interfaz/combate.md), [interfaz/exploracion.md](interfaz/exploracion.md), [interfaz/inventario.md](interfaz/inventario.md), [interfaz/ajustes.md](interfaz/ajustes.md), [interfaz/bestiario-simulador.md](interfaz/bestiario-simulador.md) |
 | Estructura del código, motor, estado y guardado | [tecnico/arquitectura.md](tecnico/arquitectura.md) |
+| Modo desarrollador, escenarios, pruebas de componentes y balance | [tecnico/herramientas.md](tecnico/herramientas.md) |
 | Usuarios, rankings y servidor | [tecnico/backend.md](tecnico/backend.md) |
 | Qué está hecho, qué falta y qué está pendiente de decidir | [estado.md](estado.md) |
 | Por qué se tomó una decisión | [decisiones/](decisiones/) |

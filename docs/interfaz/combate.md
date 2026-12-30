@@ -5,7 +5,8 @@ Las reglas que representa esta pantalla están en [../diseno/combate.md](../dise
 ## Disposición
 
 - En la parte superior, en una fila compacta: la ronda a la izquierda, el piso y el tipo de sala en el centro y el contador de salas visitadas a la derecha.
-- Hasta tres enemigos se muestran centrados, en una fila de izquierda a derecha, en tarjetas de ancho limitado. Dentro de cada tarjeta, las partes del cuerpo se apilan de arriba abajo: cabeza, torso y piernas. En pantallas estrechas, la fila se ajusta al ancho disponible.
+- Hasta tres enemigos se muestran centrados, en una fila de izquierda a derecha, en tarjetas de ancho limitado. Dentro de cada tarjeta, las partes del cuerpo se apilan de arriba abajo: cabeza, torso y piernas. En pantallas estrechas, la fila se ajusta al ancho disponible. Las estructuras, como los Pilares de contención, solo muestran su parte («Integridad») y no cuentan entre los enemigos en pie.
+- El pie de la pantalla indica el avance del jefe perseguidor, o que ha irrumpido. En la sala del jefe recuerda que romper los pilares desata la Purga.
 - La party muestra cuatro espacios; los vacíos se indican solo con un icono. Exploración y combate reutilizan el mismo componente de tarjeta de party, con el retrato a la izquierda del nombre y las barras de vida, hambre y cordura.
 - Los efectos de estado se indican junto al nombre con un icono, su número y un tooltip. Las defensas activas se muestran con su valor (por ejemplo, 🛡 4 de armadura y ½ ×2 cargas), que baja con cada golpe recibido.
 
@@ -22,6 +23,7 @@ Las reglas que representa esta pantalla están en [../diseno/combate.md](../dise
 - Las cartas se muestran centradas, una junto a otra y sin barra de desplazamiento mientras quepan en el ancho disponible. Cuando la mano excede ese espacio, se solapan proporcionalmente al número de cartas y al espacio; siguen pudiéndose seleccionar y arrastrar.
 - Los botones de **Robo**, **Descarte** y, si corresponde, **Consumidas** flanquean la mano: Robo a la izquierda; Descarte y Consumidas a la derecha, apilados junto a **Terminar fase**. Las cartas se centran en el espacio restante. Cada botón abre una vista de las cartas de esa zona, con su cantidad; la vista se cierra con la X, con Esc o al pulsar fuera de ella.
 - No se muestra un panel de registro de acciones de combate.
+- **Tiradas visibles:** las tiradas que deciden un resultado (la tirada de 20 caras al apuntar a la cabeza, el 50% de la Ceguera, los fallos de Cólera y Sobrecarga y las probabilidades de Destrozo y Garra hidráulica) se muestran siempre, con animaciones propias que enseñan el resultado y si acierta o falla. **Por definir:** la forma y la duración de esas animaciones.
 
 ## Selección de objetivo
 

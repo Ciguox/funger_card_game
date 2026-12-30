@@ -24,3 +24,5 @@ Las reglas vigentes están siempre en esos documentos; este registro solo explic
 - [2026-12-30 — Altar, traición y colores de interfaz por región](2026-12-30-altar-traicion.md)
 - [2026-12-30 — Puntuación y muertes](2026-12-30-puntuacion.md)
 - [2026-12-30 — El Coloso y los Pilares de contención](2026-12-30-coloso.md)
+- [2026-12-30 — Ajustes y herramientas de prueba](2026-12-30-ajustes-herramientas.md)
+- [2026-12-30 — Bestiario y simulador de combate](2026-12-30-bestiario-simulador.md)

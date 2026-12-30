@@ -80,6 +80,9 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
 
 export const CONTAINMENT_PILLAR_ID = "containment_pillar";
 
+/** Enemigos con entrada en el bestiario: todos menos las estructuras. */
+export const BESTIARY_ENEMY_IDS = Object.values(ENEMY_DEFINITIONS).filter((enemy) => !enemy.structure).map((enemy) => enemy.id);
+
 export const PURSUER_BOSS_ID = "pursuer_boss";
 
 export function getEnemyDefinition(definitionId: string): EnemyDefinition {

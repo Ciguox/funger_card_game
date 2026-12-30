@@ -1,20 +1,38 @@
 import { useState } from "react";
 import { ExplorationScreen } from "../features/exploration/ExplorationScreen";
 import { TitleScreen } from "../features/title/TitleScreen";
+import { DEBUG_SCENARIOS, type DebugScenario } from "../game/debug/debug";
 import type { Difficulty } from "../game/model/types";
+import { getSettings } from "../persistence/settings";
+
+interface RunSetup {
+  difficulty: Difficulty;
+  seed: number | null;
+  scenario: DebugScenario | null;
+}
+
+/** En modo desarrollador, `?seed=…&scenario=…` empieza la partida sin pasar por el título (docs/tecnico/herramientas.md). */
+function readUrlSetup(): RunSetup | null {
+  const params = new URLSearchParams(window.location.search);
+  const seed = params.get("seed");
+  const scenario = DEBUG_SCENARIOS.find((name) => name === params.get("scenario")) ?? null;
+  if (!getSettings().devMode || (!seed && !scenario)) return null;
+  return { difficulty: getSettings().difficulty, seed: seed && /^\d+$/.test(seed) ? Number(seed) : null, scenario };
+}
 
 export function App() {
-  const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty | null>(null);
+  const [setup, setSetup] = useState<RunSetup | null>(readUrlSetup);
 
-  if (!selectedDifficulty) {
-    return <TitleScreen onStart={setSelectedDifficulty} />;
+  if (!setup) {
+    return <TitleScreen onStart={(difficulty, seed) => setSetup({ difficulty, seed, scenario: null })} />;
   }
 
   return (
     <ExplorationScreen
-      key={selectedDifficulty}
-      initialDifficulty={selectedDifficulty}
-      onReturnToTitle={() => setSelectedDifficulty(null)}
+      initialDifficulty={setup.difficulty}
+      initialSeed={setup.seed}
+      scenario={setup.scenario}
+      onReturnToTitle={() => setSetup(null)}
     />
   );
 }

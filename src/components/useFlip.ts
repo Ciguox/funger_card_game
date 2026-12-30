@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
+import { motionMs } from "./motion";
 
 /**
  * Recoloca con animación (FLIP) los elementos con `data-flip-id` de un contenedor cuando entra o sale alguno:
@@ -16,14 +17,14 @@ export function useFlip(containerRef: RefObject<HTMLElement | null>, duration = 
       return [element.dataset.flipId!, { x: rect.left - origin.left, y: rect.top - origin.top }];
     }));
     const changed = next.size !== previous.current.size || [...next.keys()].some((id) => !previous.current.has(id));
-    if (changed) {
+    if (changed && motionMs(duration) > 0) {
       for (const element of elements) {
         const before = previous.current.get(element.dataset.flipId!);
         const after = next.get(element.dataset.flipId!)!;
         if (!before || (Math.abs(before.x - after.x) < 1 && Math.abs(before.y - after.y) < 1)) continue;
         element.animate?.(
           [{ transform: `translate(${before.x - after.x}px, ${before.y - after.y}px)` }, { transform: "translate(0, 0)" }],
-          { duration, easing: "cubic-bezier(.2, .8, .2, 1)" },
+          { duration: motionMs(duration), easing: "cubic-bezier(.2, .8, .2, 1)" },
         );
       }
     }

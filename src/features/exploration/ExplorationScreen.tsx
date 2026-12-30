@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { motionMs } from "../../components/motion";
+import { applyScenario, type DebugScenario } from "../../game/debug/debug";
+import { useSettings } from "../../persistence/settings";
+import { recordDefeats } from "../../persistence/bestiary";
+import { BESTIARY_ENEMY_IDS } from "../../game/content/enemies";
+import { DebugPanel } from "../debug/DebugPanel";
 import { CombatScreen } from "../combat/CombatScreen";
 import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharacterCard";
 import { useStatusTransitions } from "../../components/statusEffects";
@@ -12,7 +18,7 @@ import { MAX_INVENTORY_SIZE } from "../../game/content/items";
 import { getRoomIcon, getRoomTypeName } from "../../game/generation/map";
 import { calculateScore } from "../../game/run/score";
 import { useFlip } from "../../components/useFlip";
-import type { CardInstance, CharacterState, Difficulty, PendingRoomInteraction, RecruitRequirement, RoomNode, RunState } from "../../game/model/types";
+import type { CardInstance, CharacterState, Difficulty, EnemyState, PendingRoomInteraction, RecruitRequirement, RoomNode, RunState } from "../../game/model/types";
 import {
   createInitialRun,
   enterRoom,
@@ -42,11 +48,19 @@ import { t } from "../../i18n";
 
 interface ExplorationScreenProps {
   initialDifficulty: Difficulty;
+  /** null: semilla aleatoria. */
+  initialSeed?: number | null;
+  /** Escenario de depuración con el que empieza la partida. */
+  scenario?: DebugScenario | null;
   onReturnToTitle: () => void;
 }
 
-export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: ExplorationScreenProps) {
-  const [run, setRun] = useState<RunState>(() => ({ ...createInitialRun(), difficulty: initialDifficulty }));
+export function ExplorationScreen({ initialDifficulty, initialSeed = null, scenario = null, onReturnToTitle }: ExplorationScreenProps) {
+  const [run, setRun] = useState<RunState>(() => {
+    const created = { ...createInitialRun(initialSeed ?? undefined), difficulty: initialDifficulty };
+    return scenario ? applyScenario(created, scenario) : created;
+  });
+  const { devMode } = useSettings();
   const [openRoomModalId, setOpenRoomModalId] = useState<string | null>(null);
   const [mapOverviewOpen, setMapOverviewOpen] = useState(false);
   const [showNextRoomContent, setShowNextRoomContent] = useState(true);
@@ -138,8 +152,10 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
     setOpenRoomModalId(next.status === "combat" ? null : roomId);
   }
 
-  function onCombatFinished(result: "victory" | "defeat", party: CharacterState[], seed: number, roundsCompleted: number, bossDefeated: boolean) {
+  function onCombatFinished(result: "victory" | "defeat", party: CharacterState[], seed: number, roundsCompleted: number, bossDefeated: boolean, enemies: EnemyState[]) {
     setRun((current) => finishRoomCombat(current, result, party, seed, roundsCompleted, bossDefeated));
+    // Solo las partidas reales desbloquean y cuentan entradas del bestiario.
+    recordDefeats(enemies.filter((enemy) => enemy.defeated && BESTIARY_ENEMY_IDS.includes(enemy.definitionId)).map((enemy) => enemy.definitionId));
     // Si el combate deja otro evento en la sala (equipo, un personaje que se une…), se atiende en su modal.
     if (currentRoom && result === "victory" && !bossDefeated && combatReward(currentRoom.event)) setOpenRoomModalId(currentRoom.id);
   }
@@ -185,7 +201,7 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
   /** Reinicia tras la animación de descenso (.descent-restart). */
   function restartDescent() {
     setRestarting(true);
-    window.setTimeout(onReturnToTitle, RESTART_ANIMATION_MS);
+    window.setTimeout(onReturnToTitle, motionMs(RESTART_ANIMATION_MS));
   }
 
   function canReceiveSelectedConsumable(character: CharacterState, definition = selectedConsumableDefinition) {
@@ -194,6 +210,7 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
 
   return (
     <main className={`app-shell exploration-screen ${restarting ? "descent-restart" : ""}`}>
+      {devMode && !isCombatStatus && !finished && <DebugPanel run={run} onChange={setRun} />}
       {!isCombatStatus && <section className="intro-panel exploration-intro">
         <div>
           <p className="eyebrow">{t.exploration.dungeonFloors(run.dungeon.floors.length)}</p>
@@ -321,7 +338,7 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
         <div className="map-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMapOverviewOpen(false); }}>
           <section className="map-modal" role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
             <div className="map-modal-heading"><div><span className="eyebrow">{t.exploration.mapOverviewEyebrow}</span><h2 id="map-modal-title">{t.exploration.mapOverview}</h2></div><button className="room-modal-close" aria-label={t.common.close} onClick={() => setMapOverviewOpen(false)}>×</button></div>
-            <div className="map-debug-controls"><button className="map-open-button" onClick={() => setRevealAllMapRooms((show) => !show)}>{revealAllMapRooms ? t.exploration.hideRooms : t.exploration.showRooms}</button></div>
+            {devMode && <div className="map-debug-controls"><button className="map-open-button" onClick={() => setRevealAllMapRooms((show) => !show)}>{revealAllMapRooms ? t.exploration.hideRooms : t.exploration.showRooms}</button></div>}
             <DungeonOverviewMap run={run} revealAllRooms={revealAllMapRooms} />
           </section>
         </div>
@@ -353,7 +370,7 @@ function ScorePanel({ run, restarting, onRestart }: { run: RunState; restarting:
         <li className="score-total"><span className="score-operator">=</span><span>{texts.final}</span><span /><strong>{score.total}</strong></li>
       </ol>
       <p className="score-formula">{`(${score.terms.map((term) => term.value).join(" + ")}) × ${multiplier} = ${score.total}`}</p>
-      <p className="score-stats">{texts.stats(run.deathCount, run.fledCount, room ? texts.depth(room.floor + 1, room.type === "stairs" ? null : room.layer + 1) : texts.entrance)}</p>
+      <p className="score-stats">{texts.stats(run.deathCount, run.fledCount, room ? texts.depth(room.floor + 1, room.type === "stairs" ? null : room.layer + 1) : texts.entrance, run.dungeon.seed)}</p>
       <button className="restart-button new-run-button" disabled={restarting} onClick={onRestart}>{t.exploration.startAnother}</button>
     </section>
   );

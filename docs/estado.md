@@ -12,7 +12,7 @@ Este es el único documento que recoge el avance. Al terminar una tarea, actuali
 3. **Exploración — completada.** Mapa reproducible de cinco pisos con la progresión de regiones (Prisiones, Cavernas o Espesura, Minas o Espesura, Laboratorio y El núcleo), cada uno con 4–6 capas de 1–4 salas; conexiones entre capas y pisos; máximo de 1/2/3 enemigos, requisito de reclutamiento de 1/2/3 puntos y comida escalada hasta el tercer piso; party persistente y desgaste de hambre y cordura cada dos salas. Vista horizontal de destinos y modal para las salas sin combate.
 4. **Sistemas de partida — implementada.** Despensas escaladas por piso, botín ponderado asignable durante el combate, Daga, eventos de susurros y alijo, reclutamiento con consumibles del inventario o de cualquier integrante, inventario general, equipamiento con límites de mazo y copias, huida por cordura, carne por inanición, jefe perseguidor y selección de dificultad.
 5. **Presentación — parcial.** Los colores por región son provisionales: cambian el degradado del fondo y el tono de la interfaz (los de Prisiones son los originales). Falta la exploración en primera persona, las ilustraciones por capas, las transiciones, «Mirar atrás», el acabado del inventario y la coreografía completa de las ilusiones de [interfaz/combate.md](interfaz/combate.md#ilusiones) (ahora los paneles solo aparecen desde el centro y se reparten).
-6. **Guardado local y balance — parcial.** La puntuación se calcula y se muestra como operación en la pantalla final. Falta registrarla con la ruta (y su animación por los nodos recorridos), el guardado local versionado y el ajuste de balance. Integrar servicio y cuentas solo cuando se inicie esa etapa ([tecnico/backend.md](tecnico/backend.md)).
+6. **Guardado local y balance — parcial.** La puntuación se calcula y se muestra como operación en la pantalla final. El menú de ajustes del título (velocidad de animación, semilla y dificultad recordada) se guarda en el navegador, y el modo desarrollador ofrece el panel de depuración, los escenarios por URL y pruebas de componentes de los flujos principales ([tecnico/herramientas.md](tecnico/herramientas.md)). El título también ofrece el bestiario, con sus entradas desbloqueables y el contador de derrotas guardados en el navegador, y el simulador de combate ([interfaz/bestiario-simulador.md](interfaz/bestiario-simulador.md)). Falta registrarla con la ruta (y su animación por los nodos recorridos), el guardado local versionado y el ajuste de balance. Integrar servicio y cuentas solo cuando se inicie esa etapa ([tecnico/backend.md](tecnico/backend.md)).
 
 El mapa y la partida actual solo viven en memoria; no hay guardado ni reanudación.
 
@@ -47,7 +47,9 @@ El mapa y la partida actual solo viven en memoria; no hay guardado ni reanudaci�
 
 Cambios decididos que el código aún no refleja. Al implementar uno, quítalo de esta lista.
 
-Ninguna por ahora.
+1. **Tiradas visibles** ([interfaz/combate.md](interfaz/combate.md#mano)): las tiradas de dado y los fallos se resuelven en el motor, pero la interfaz no las muestra con animaciones propias, cuya forma está «Por definir».
+2. **Simulador de balance** ([tecnico/herramientas.md](tecnico/herramientas.md#herramientas-de-balance-previstas)): el bot de reglas sencillas, el resumen de métricas y los valores ajustables agrupados en `content/tuning.ts`.
+3. **Telemetría local** ([tecnico/herramientas.md](tecnico/herramientas.md#herramientas-de-balance-previstas)): el resumen de cada partida real guardado en el navegador y su exportación en JSON.
 
 ## Decisiones pendientes
 

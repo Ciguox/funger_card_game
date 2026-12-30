@@ -45,7 +45,7 @@ Los nombres son una guía, no una obligación de crear todos esos archivos desde
 - **Generación:** recibe una semilla y produce un mapa y encuentros reproducibles. Guarda la semilla y el recorrido para mostrar la ruta final.
 - **Estado de interfaz:** conserva el estado de la partida y el estado temporal de pantalla (modal abierto, carta seleccionada, animación). La selección visual no debe modificar reglas hasta que el jugador confirme una acción válida.
 - **Presentación:** representa el estado y envía comandos al motor. No calcula daño, robo, azar, costes ni efectos de hambre o cordura por su cuenta.
-- **Persistencia:** serializa una versión explícita del estado de partida y de los resultados. Al cargar, valida y migra datos de versiones anteriores; las definiciones del catálogo se referencian por ID, no copiando componentes visuales al guardado.
+- **Persistencia:** `persistence/store.ts` guarda un valor en `localStorage` bajo una clave versionada y lo valida al leerlo; lo usan los ajustes (`settings.ts`) y el bestiario (`bestiary.ts`). Serializa una versión explícita del estado de partida y de los resultados. Al cargar, valida y migra datos de versiones anteriores; las definiciones del catálogo se referencian por ID, no copiando componentes visuales al guardado.
 
 ## Cómo añadir un enemigo
 
@@ -54,6 +54,8 @@ Los enemigos son datos; el motor (`engine/combat.ts`) no conoce ningún enemigo 
 1. **Acciones** (`content/enemyActions.ts`): si la acción no existe, añádela a `ENEMY_ACTIONS` con su icono y su efecto. Los efectos disponibles son `attack` (daño, y opcionalmente probabilidad de fallo, sangrado o condición), `chance` (una tirada que elige entre dos efectos), `destroyOwnPart`, `stealCard`, `sanityAll` (cordura a todo el grupo) y `nothing`. Añade su id a `EnemyActionId` en `model/types.ts` y su nombre en `enemyIntents` de `i18n/es.ts`. La descripción del tooltip se genera a partir del efecto; los textos propios del registro (`hit`, `miss`, `idle`, `selfHarm`) son opcionales. Solo un comportamiento nuevo, no cubierto por esos efectos, necesita un caso nuevo en `applyEnemyEffect`.
 2. **Ficha** (`content/enemies.ts`): añade una entrada a `ENEMY_DEFINITIONS` con su categoría, la vida de cada parte, las acciones con su peso, la acción de Ira (`rageAction`, opcional) y el botín con sus pesos (`lootPool`, opcional). Los pesos son relativos: 33/33/33/1 equivale a 33%, 33%, 33% y 1%. Una parte con vida 0 no existe: no se muestra ni se puede apuntar, y sin cabeza el enemigo solo cae por el torso. Opcionales: `rageOnPartLoss` (entra en Ira al perder una parte), `structure` (no actúa ni cuenta para ganar, como los pilares) y `onDefeat` (al caer, daña una parte de otra ficha y puede confundirla y enfurecerla, como la Purga).
 3. **Encuentros** (`content/events.ts`): añade el enemigo a los `encounters` del evento de combate donde aparece, con su peso. Si un evento tiene un solo enemigo posible no se gasta tirada para elegirlo, de modo que las semillas existentes siguen dando las mismas partidas.
+
+El bestiario incluye cualquier ficha que no sea una estructura (`BESTIARY_ENEMY_IDS`), sin más pasos.
 
 El jefe perseguidor es una ficha más (`PURSUER_BOSS_ID`); `run/run.ts` lo prepara a partir de ella: `getBossEncounter` para la irrupción y `getBossRoomEncounter` para su sala, con los dos pilares.
 

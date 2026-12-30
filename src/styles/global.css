@@ -810,3 +810,118 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .title-fade, .title-content { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 }
+
+/* Ajustes del título (docs/interfaz/ajustes.md) */
+.title-settings-button { margin: 12px auto 0; padding: 7px 14px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; font: 11px ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+.title-settings-button:hover { border-color: var(--gold); color: var(--gold); }
+.title-modal { position: relative; display: grid; width: min(520px, 100%); max-height: calc(100vh - 36px); overflow-y: auto; gap: 18px; padding: 26px; border: 1px solid oklch(from #66543b l c calc(h + var(--ui-hue))); background: var(--panel); box-shadow: 0 24px 70px #000a; text-align: left; animation: dungeon-panel-enter 220ms cubic-bezier(.2, .75, .25, 1) both; }
+/* Los modales anchos (bestiario y simulador) tienen el mismo alto fijo; el contenido que no cabe se desplaza. */
+.title-modal.wide { width: min(1120px, 100%); height: min(790px, calc(100vh - 36px)); align-content: start; }
+.title-modal.wide:has(.bestiary-layout) { grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden; }
+.title-modal-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; padding-right: 44px; }
+.title-modal-note { margin: -8px 0 0; color: var(--muted); font-size: 12px; }
+.title-modal h2 { margin: 6px 0 0; font: 700 23px Georgia, serif; }
+.title-modal fieldset { margin: 0; padding: 0; border: 0; }
+.title-modal legend, .title-settings-field > span { margin-bottom: 8px; color: var(--gold); font: 500 11px ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+.title-settings-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.title-settings-options label { padding: 7px 12px; border: 1px solid var(--line); color: var(--muted); cursor: pointer; font-size: 12px; }
+.title-settings-options label.selected { border-color: var(--gold); color: #ead9b7; }
+.title-settings-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.title-settings-options label:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+.title-settings-field { display: grid; gap: 6px; }
+.title-settings-field input { padding: 8px 10px; border: 1px solid var(--line); background: #0e0c0b; color: #eee8dd; font: 13px ui-monospace, monospace; }
+.title-modal small { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.title-settings-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.toggle-switch { position: relative; flex: 0 0 auto; width: 46px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: #0e0c0b; cursor: pointer; transition: background .18s, border-color .18s; }
+.toggle-switch span { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .18s, background .18s; }
+.toggle-switch[aria-checked="true"] { border-color: var(--gold); background: oklch(from #5a4426 l c calc(h + var(--ui-hue))); }
+.toggle-switch[aria-checked="true"] span { background: #ffe9b8; transform: translateX(22px); }
+.toggle-switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.title-settings-toggle span { display: grid; gap: 3px; font-size: 13px; }
+
+/* Modo desarrollador (docs/tecnico/herramientas.md) */
+.debug-panel { position: fixed; z-index: 60; bottom: 14px; left: 14px; max-width: min(380px, calc(100vw - 28px)); font-size: 12px; }
+.debug-toggle, .debug-combat-bar button, .debug-body button, .debug-body select, .debug-body input { padding: 5px 9px; border: 1px dashed #7aa37a; background: #101a10; color: #b9e0b9; cursor: pointer; font: 11px ui-monospace, monospace; }
+.debug-body { display: grid; max-height: min(70vh, 640px); gap: 8px; overflow-y: auto; margin-top: 8px; padding: 12px; border: 1px dashed #7aa37a; background: #0c120ced; color: #d5e8d5; }
+.debug-body h3 { margin: 6px 0 0; color: #9fd09f; font: 600 11px ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.debug-seed, .debug-row, .debug-resources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.debug-member { display: grid; gap: 6px; padding: 6px 0; border-top: 1px solid #2b3d2b; }
+.debug-resources label { display: grid; gap: 2px; }
+.debug-resources input { width: 64px; }
+.debug-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.debug-chips button[aria-pressed="true"] { border-style: solid; background: #2c4a2c; color: #fff; }
+.debug-combat-bar { position: fixed; z-index: 60; bottom: 14px; left: 14px; display: flex; gap: 6px; }
+
+/* Velocidad de animación «Sin animaciones»; «Rápida» se aplica desde components/motion.ts */
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
+
+/* Menú del título, bestiario y simulador (docs/interfaz/bestiario-simulador.md) */
+.title-menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.title-menu .title-settings-button { margin: 0; }
+.bestiary-entry { display: grid; align-content: start; gap: 6px; padding: 18px; border: 1px solid oklch(from #5b4b37 l c calc(h + var(--ui-hue))); background: var(--panel); }
+.bestiary-entry h2 { margin: 0; font: 700 22px Georgia, serif; }
+.bestiary-entry h3 { margin: 10px 0 2px; color: var(--gold); font: 500 10px ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; }
+.bestiary-entry p { margin: 0; font-size: 12px; line-height: 1.5; }
+.bestiary-defeats { color: #e8cb87; font: 600 12px ui-monospace, monospace; }
+.bestiary-parts { display: flex; gap: 8px; margin: 0; }
+.bestiary-parts div { flex: 1; padding: 6px 8px; border: 1px solid var(--line); }
+.bestiary-parts dt { color: var(--muted); font-size: 10px; }
+.bestiary-parts dd { margin: 2px 0 0; font: 600 15px ui-monospace, monospace; }
+.bestiary-actions { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bestiary-actions li { display: grid; grid-template-columns: 22px 1fr auto; gap: 2px 8px; align-items: baseline; font-size: 12px; }
+.bestiary-actions em { color: var(--gold); font: normal 11px ui-monospace, monospace; }
+.bestiary-actions small { grid-column: 2 / -1; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.bestiary-rage strong { color: #e07a6c; }
+.bestiary-loot { color: var(--muted); }
+.bestiary-entry.locked { place-items: center; align-content: center; text-align: center; border-style: dashed; color: var(--muted); }
+.bestiary-silhouette { display: grid; width: 84px; height: 84px; place-items: center; border-radius: 50%; background: radial-gradient(circle, #2a241f, #0d0b0a); color: #4a4034; font: 700 42px Georgia, serif; }
+.simulator-section { display: grid; gap: 12px; padding: 18px; }
+.simulator-section h2 { margin: 0; font: 700 20px Georgia, serif; }
+.simulator-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.simulator-member { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); }
+.simulator-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.simulator-row select, .simulator-resource input { padding: 6px 8px; border: 1px solid var(--line); background: #0e0c0b; color: #eee8dd; font: 12px ui-monospace, monospace; }
+.simulator-row select { flex: 1; }
+.simulator-resource { display: grid; gap: 3px; color: var(--muted); font-size: 11px; }
+.simulator-resource input { width: 70px; }
+.simulator-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.simulator-chips button { padding: 4px 8px; border: 1px solid var(--line); background: #0e0c0b; color: #d8cfc2; cursor: pointer; font-size: 11px; }
+.simulator-chips button:hover { border-color: #b4564a; color: #f0b3a8; }
+.simulator-note { margin: 0; color: var(--gold); font-size: 12px; }
+.simulator-footer { display: grid; justify-items: center; gap: 4px; }
+.simulator-footer p { margin: 0; color: var(--muted); font-size: 12px; }
+.simulator-footer .title-start-button:disabled { cursor: not-allowed; filter: grayscale(.8) brightness(.7); transform: none; }
+.simulator-battle { position: fixed; z-index: 70; inset: 0; overflow-y: auto; background: color-mix(in srgb, #171411, var(--region-glow) var(--surface-mix)); }
+.bestiary-layout { display: grid; grid-template-columns: minmax(170px, 220px) minmax(0, 560px); justify-content: center; gap: 18px; min-height: 0; }
+.bestiary-list { display: grid; align-content: start; gap: 6px; min-height: 0; overflow-y: auto; }
+.bestiary-list button { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); background: #0e0c0b; color: #d8cfc2; cursor: pointer; font: 600 14px Georgia, serif; text-align: left; }
+.bestiary-list button small { color: var(--gold); font: 11px ui-monospace, monospace; }
+.bestiary-list button:hover { border-color: oklch(from #8d7046 l c calc(h + var(--ui-hue))); }
+.bestiary-list button[aria-pressed="true"] { border-color: var(--gold); background: oklch(from #2c2318 l c calc(h + var(--ui-hue))); color: #ead9b7; }
+.bestiary-card { min-height: 0; perspective: 1400px; cursor: pointer; }
+.bestiary-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+/* --turn acumula medias vueltas, para que el giro vaya siempre en sentido horario visto desde arriba. */
+.bestiary-card-inner { display: grid; height: 100%; grid-template-rows: 100%; transform: rotateY(var(--turn, 0deg)); transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3, .7, .2, 1); }
+.bestiary-card-front, .bestiary-card-back { position: relative; grid-area: 1 / 1; min-height: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.bestiary-card-front { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.bestiary-card-back { padding: 0; }
+.bestiary-card-scroll { display: grid; align-content: start; gap: 6px; height: 100%; overflow-y: auto; padding: 18px 18px 38px; }
+/* Esquina doblada: indica que la carta se puede girar; se levanta un poco más al pasar el ratón. */
+.bestiary-card-front::after, .bestiary-card-back::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 26px; height: 26px; background: linear-gradient(to top left, var(--panel) 50%, #0c0a08 50%, oklch(from #7a6040 l c calc(h + var(--ui-hue))) 56%, oklch(from #3b2e1f l c calc(h + var(--ui-hue))) 100%); pointer-events: none; transition: width .25s ease, height .25s ease; }
+.bestiary-card:hover .bestiary-card-front::after, .bestiary-card:hover .bestiary-card-back::after, .bestiary-card:focus-visible .bestiary-card-front::after, .bestiary-card:focus-visible .bestiary-card-back::after { width: 32px; height: 32px; }
+/* Inclinación leve al pasar el ratón, en el sentido del giro, como si se asomara la otra cara (solo con ratón). */
+@media (hover: hover) {
+  .bestiary-card:hover .bestiary-card-inner { transform: rotateY(calc(var(--turn, 0deg) - 6deg)); }
+}
+.bestiary-card-back { transform: rotateY(180deg); }
+.bestiary-card:hover .bestiary-entry { border-color: oklch(from #8d7046 l c calc(h + var(--ui-hue))); }
+.bestiary-figure { display: grid; grid-template-columns: 1fr auto; align-items: stretch; gap: 14px; min-height: 0; margin: 8px 0; padding: 16px; border: 1px solid var(--line); background: radial-gradient(ellipse at 40% 50%, oklch(from #3a2c1c l c calc(h + var(--ui-hue))), #0e0c0b 70%); }
+/* La ilustración ocupa todo el hueco libre y el emoji se escala a él (unidades de contenedor). */
+.bestiary-illustration { display: grid; place-items: center; min-height: 0; container-type: size; filter: drop-shadow(0 12px 22px #000c); }
+.bestiary-illustration span { font-size: min(82cqh, 78cqw); line-height: 1; }
+.bestiary-figure-parts { display: grid; grid-template-rows: repeat(3, 1fr); margin: 0; padding: 0; list-style: none; }
+.bestiary-figure-part { display: grid; align-content: center; gap: 2px; padding-left: 12px; border-left: 1px dashed oklch(from #8d7046 l c calc(h + var(--ui-hue))); }
+.bestiary-figure-part.head { grid-row: 1; }.bestiary-figure-part.torso { grid-row: 2; }.bestiary-figure-part.legs { grid-row: 3; }
+.bestiary-figure-part span { color: var(--muted); font-size: 11px; }
+.bestiary-figure-part strong { color: #ead9b7; font: 600 18px ui-monospace, monospace; }
+@media (max-width: 720px) { .bestiary-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }.bestiary-list { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
