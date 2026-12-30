@@ -9,10 +9,13 @@ import {
   getBossRoundLimit,
   getExplorationConsumables,
   getInventoryEquipError,
+  getRecruitError,
   getRecruitmentCost,
   getRoomEncounter,
+  resolveRoomInteraction,
   useExplorationConsumable,
 } from "./run";
+import { CHARACTER_DEFINITIONS } from "../content/characters";
 
 function inventoryCard(definitionId: string, instanceId = `inventory-${definitionId}`): CardInstance {
   return { instanceId, definitionId, ownerId: "inventory" };
@@ -91,6 +94,85 @@ describe("generación y avance de partida", () => {
     expect(getBossRoundLimit("easy")).toBe(120);
     expect(getBossRoundLimit("medium")).toBe(60);
     expect(getBossRoundLimit("hard")).toBe(40);
+  });
+});
+
+/** Partida situada en la primera sala de reclutamiento que genere alguna semilla, con su diálogo abierto. */
+function runInRecruitment(characterId = "ally"): RunState {
+  for (let seed = 1; ; seed += 1) {
+    const run = createInitialRun(seed);
+    const room = run.dungeon.floors[0].layers.flat().find((candidate) => candidate.type === "recruitment");
+    if (room) return { ...run, currentRoomId: room.id, characterEncounters: { [characterId]: 1 }, pendingRoomInteraction: { roomId: room.id, kind: "recruitment", characterId, nodeId: "start" } };
+  }
+}
+
+describe("personajes reclutables", () => {
+  it("la sala de reclutamiento presenta a un personaje y cuenta el encuentro", () => {
+    for (let seed = 1; seed < 200; seed += 1) {
+      const run = createInitialRun(seed);
+      const roomId = getAvailableRoomIds(run).find((id) => run.dungeon.floors[0].layers[0].some((room) => room.id === id && room.type === "recruitment"));
+      if (!roomId) continue;
+      const next = enterRoom(run, roomId);
+      expect(next.pendingRoomInteraction).toEqual({ roomId, kind: "recruitment", characterId: "ally", nodeId: "start" });
+      expect(next.characterEncounters).toEqual({ ally: 1 });
+      expect(next.seed).toBe(run.seed);
+      return;
+    }
+    throw new Error("Ninguna semilla genera una sala de reclutamiento en la primera capa");
+  });
+
+  it("recorre el diálogo y recluta al aliado entregando un consumible", () => {
+    const run = runInRecruitment();
+    const asked = resolveRoomInteraction(run, { kind: "dialogue", optionIndex: 1 });
+    expect(asked.run.pendingRoomInteraction).toMatchObject({ nodeId: "story" });
+    expect(asked.run.party).toHaveLength(1);
+
+    const potato = asked.run.party[0].deck.find((card) => card.definitionId === "potato")!;
+    expect(resolveRoomInteraction(asked.run, { kind: "dialogue", optionIndex: 0 }).succeeded).toBe(false);
+    const recruited = resolveRoomInteraction(asked.run, { kind: "dialogue", optionIndex: 0, paymentCardIds: [potato.instanceId] });
+
+    expect(recruited.succeeded).toBe(true);
+    expect(recruited.run.party).toHaveLength(2);
+    expect(recruited.run.party[1].deck.map((card) => card.definitionId)).toEqual(["short_sword", "short_sword", "short_sword", "basic_block", "basic_block", "basic_block"]);
+    expect(recruited.run.party[0].deck.some((card) => card.instanceId === potato.instanceId)).toBe(false);
+    expect(recruited.run.pendingRoomInteraction).toMatchObject({ nodeId: null });
+    expect(recruited.message).toContain("se ha unido");
+  });
+
+  it("marcharse termina la conversación sin reclutar", () => {
+    const run = runInRecruitment();
+    const left = resolveRoomInteraction(run, { kind: "dialogue", optionIndex: 2 });
+    expect(left.run.party).toHaveLength(1);
+    expect(left.run.pendingRoomInteraction).toMatchObject({ nodeId: null });
+    expect(left.message).toBe(CHARACTER_DEFINITIONS.ally.rejectedText);
+  });
+
+  it("aplica requisitos propios e intercambios según la respuesta elegida", () => {
+    CHARACTER_DEFINITIONS.trader = {
+      id: "trader", name: "Mercader", story: "", recruitedText: "", rejectedText: "", startingDeck: [], weight: 1,
+      requirements: [{ kind: "encounters", count: 2 }, { kind: "giveCard", definitionId: "beer" }],
+      dialogue: { start: { text: "", options: [
+        { text: "", recruit: true },
+        { text: "", effects: [{ kind: "give", definitionId: "dagger" }], next: "start" },
+        { text: "", effects: [{ kind: "steal", count: 1 }] },
+      ] } },
+    };
+    try {
+      const run = runInRecruitment("trader");
+      const beer = run.party[0].deck.find((card) => card.definitionId === "beer")!.instanceId;
+      expect(getRecruitError(run, "trader", [beer])).not.toBeNull();
+      expect(getRecruitError({ ...run, characterEncounters: { trader: 2 } }, "trader", [beer])).toBeNull();
+
+      const gift = resolveRoomInteraction(run, { kind: "dialogue", optionIndex: 1 });
+      expect(gift.run.inventory.map((card) => card.definitionId)).toEqual(["dagger"]);
+      expect(gift.run.pendingRoomInteraction).toMatchObject({ nodeId: "start" });
+
+      const theft = resolveRoomInteraction(run, { kind: "dialogue", optionIndex: 2 });
+      expect(theft.run.party[0].deck).toHaveLength(run.party[0].deck.length - 1);
+      expect(theft.run.seed).not.toBe(run.seed);
+    } finally {
+      delete CHARACTER_DEFINITIONS.trader;
+    }
   });
 });
 

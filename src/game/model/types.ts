@@ -135,7 +135,9 @@ export interface DungeonMap {
 
 export type PendingRoomInteraction =
   | { roomId: string; kind: "pantry"; choices: ConsumableId[] }
-  | { roomId: string; kind: "dagger" | "recruitment" | "empty" | "stairs" }
+  | { roomId: string; kind: "dagger" | "empty" | "stairs" }
+  /** `nodeId` es el punto actual del diálogo; null cuando la conversación ya terminó. */
+  | { roomId: string; kind: "recruitment"; characterId: string; nodeId: string | null }
   | { roomId: string; kind: "whispers"; revealedRoomIds: string[] }
   | { roomId: string; kind: "stash"; choices: [ConsumableId, ConsumableId] };
 
@@ -153,7 +155,56 @@ export interface RunState {
   bossPursuitRounds: number;
   difficulty: Difficulty;
   fledCount: number;
+  /** Veces que se ha presentado cada personaje reclutable sin unirse, por id de ficha. */
+  characterEncounters: Record<string, number>;
+  recruitedCharacterIds: string[];
   status: "exploring" | "combat" | "boss_combat" | "boss_reached" | "victory" | "defeat";
+}
+
+/** Condiciones para reclutar. Las de entrega consumen la carta elegida; las demás solo se comprueban. */
+export type RecruitRequirement =
+  /** Un consumible de hambre o cordura; sin `amount`, el mínimo por piso (requisito por defecto). */
+  | { kind: "giveRestore"; amount?: number }
+  | { kind: "giveCard"; definitionId: string }
+  /** Piso con índice desde 0. */
+  | { kind: "floor"; floor: number }
+  /** Encuentros con el personaje, contando el actual. */
+  | { kind: "encounters"; count: number };
+
+/** Intercambios que provoca una respuesta del diálogo. */
+export type DialogueEffect =
+  | { kind: "give"; definitionId: string }
+  | { kind: "steal"; count: number };
+
+export interface DialogueOption {
+  text: string;
+  effects?: DialogueEffect[];
+  /** Nodo siguiente; sin él, la respuesta termina la conversación. */
+  next?: string;
+  /** La respuesta intenta reclutar: exige los requisitos y, si se cumplen, el personaje se une. */
+  recruit?: boolean;
+}
+
+export interface DialogueNode {
+  text: string;
+  options: DialogueOption[];
+}
+
+export interface CharacterDefinition {
+  id: string;
+  name: string;
+  story: string;
+  /** Diálogo al encontrarlo; empieza en el nodo `start`. */
+  dialogue: Record<string, DialogueNode>;
+  recruitedText: string;
+  rejectedText: string;
+  startingDeck: string[];
+  /** Sin requisitos propios usa el requisito por defecto. */
+  requirements?: RecruitRequirement[];
+  /** Peso base en la elección de la sala de reclutamiento. */
+  weight: number;
+  /** Puede volver a aparecer después de unirse (solo el aliado genérico del MVP). */
+  repeatable?: boolean;
 }
 
 export interface CombatSetupCharacter {

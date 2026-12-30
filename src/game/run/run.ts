@@ -1,13 +1,14 @@
 import { getEnemyDefinition, PURSUER_BOSS_ID } from "../content/enemies";
 import { ROOM_ENCOUNTERS } from "../content/encounters";
 import { getCardDefinition } from "../content/cards";
+import { CHARACTER_DEFINITIONS, DEFAULT_RECRUIT_REQUIREMENTS, ENCOUNTER_WEIGHT_BONUS, getCharacterDefinition } from "../content/characters";
 import { CONSUMABLE_IDS, EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_INVENTORY_SIZE, PANTRY_CHOICES, PANTRY_DRINK_CHOICES, PANTRY_EXTRA_ITEMS, PANTRY_REMEDY_CHOICES } from "../content/items";
 import { nextRandom, pickWeighted } from "../engine/random";
 import { applyRestoreCard, canRestoreCharacter, getUselessRestoreMessage, NO_DEFENSE } from "../engine/combat";
 import { tickBleedAndPoison } from "../engine/statusEffects";
 import { generateDungeon, getRoomTypeName } from "../generation/map";
 import { t } from "../../i18n";
-import type { CardInstance, CharacterState, CombatSetupEnemy, ConsumableId, Difficulty, PendingRoomInteraction, RoomNode, RoomType, RunState } from "../model/types";
+import type { CardInstance, CharacterDefinition, CharacterState, CombatSetupEnemy, ConsumableId, DialogueEffect, Difficulty, PendingRoomInteraction, RecruitRequirement, RoomNode, RoomType, RunState } from "../model/types";
 import { createStarterCharacter } from "./createDemoCombat";
 
 /** Una sala es de combate si tiene encuentros definidos (content/encounters.ts). */
@@ -48,6 +49,8 @@ export function createInitialRun(seed = Date.now() >>> 0): RunState {
     bossPursuitRounds: 0,
     difficulty: "medium",
     fledCount: 0,
+    characterEncounters: {},
+    recruitedCharacterIds: [],
     status: "exploring",
   };
 }
@@ -89,11 +92,13 @@ export function enterRoom(run: RunState, roomId: string): RunState {
   });
   const isCombat = COMBAT_ROOM_TYPES.has(room.type);
   const pending = isCombat ? { interaction: null, seed: run.seed } : getRoomInteraction(run, room);
+  const met = pending.interaction?.kind === "recruitment" ? pending.interaction.characterId : null;
 
   return {
     ...run,
     party,
     fledCount,
+    characterEncounters: met ? { ...run.characterEncounters, [met]: (run.characterEncounters[met] ?? 0) + 1 } : run.characterEncounters,
     seed: pending.seed,
     pendingRoomInteraction: pending.interaction,
     currentRoomId: roomId,
@@ -121,7 +126,11 @@ function getRoomInteraction(run: RunState, room: RoomNode): { interaction: Pendi
     return { interaction: { roomId: room.id, kind: "pantry", choices }, seed };
   }
   if (room.type === "cell_dagger") return { interaction: { roomId: room.id, kind: "dagger" }, seed: run.seed };
-  if (room.type === "recruitment") return { interaction: { roomId: room.id, kind: "recruitment" }, seed: run.seed };
+  if (room.type === "recruitment") {
+    const picked = pickRecruitableCharacter(run, run.seed);
+    if (!picked.characterId) return { interaction: { roomId: room.id, kind: "empty" }, seed: picked.seed };
+    return { interaction: { roomId: room.id, kind: "recruitment", characterId: picked.characterId, nodeId: "start" }, seed: picked.seed };
+  }
   if (room.type === "stairs") return { interaction: { roomId: room.id, kind: "stairs" }, seed: run.seed };
   if (room.type !== "hall_empty") return { interaction: { roomId: room.id, kind: "empty" }, seed: run.seed };
 
@@ -151,7 +160,8 @@ function getRoomInteraction(run: RunState, room: RoomNode): { interaction: Pendi
 export type RoomInteractionAction =
   | { kind: "claim"; itemId: ConsumableId }
   | { kind: "claim_pantry" }
-  | { kind: "recruit"; inventoryCardId: string }
+  /** `paymentCardIds`: una carta por cada requisito de entrega, en el orden de la ficha. */
+  | { kind: "dialogue"; optionIndex: number; paymentCardIds?: string[] }
   | { kind: "whisper"; characterId: string }
   | { kind: "ignore" }
   | { kind: "dismiss" };
@@ -162,14 +172,141 @@ export interface RoomInteractionResult {
   succeeded: boolean;
 }
 
-export function getRecruitmentCandidates(run: RunState): CardInstance[] {
-  const room = getRoom(run, run.pendingRoomInteraction?.roomId ?? null);
-  if (!room || run.pendingRoomInteraction?.kind !== "recruitment" || run.party.length >= 4) return [];
-  const cost = getRecruitmentCost(room.floor);
+/** Elige el personaje de la sala de reclutamiento; solo gasta tirada si hay más de un candidato. */
+function pickRecruitableCharacter(run: RunState, seed: number): { characterId: string | null; seed: number } {
+  const pool = Object.values(CHARACTER_DEFINITIONS)
+    .filter((character) => character.repeatable || !run.recruitedCharacterIds.includes(character.id))
+    .map((character) => ({ id: character.id, weight: character.weight + (run.characterEncounters[character.id] ?? 0) * ENCOUNTER_WEIGHT_BONUS }));
+  if (pool.length <= 1) return { characterId: pool[0]?.id ?? null, seed };
+  const roll = nextRandom(seed);
+  return { characterId: pickWeighted(pool, roll.value).id, seed: roll.seed };
+}
+
+export function getRecruitRequirements(character: CharacterDefinition): readonly RecruitRequirement[] {
+  return character.requirements ?? DEFAULT_RECRUIT_REQUIREMENTS;
+}
+
+export function isPaymentRequirement(requirement: RecruitRequirement): requirement is Extract<RecruitRequirement, { kind: "giveRestore" | "giveCard" }> {
+  return requirement.kind === "giveRestore" || requirement.kind === "giveCard";
+}
+
+/** Cartas del inventario o de los mazos que sirven para pagar un requisito de entrega. */
+export function getRequirementCandidates(run: RunState, requirement: RecruitRequirement, floor: number): CardInstance[] {
+  if (!isPaymentRequirement(requirement)) return [];
   return [...run.inventory, ...run.party.flatMap((member) => member.deck)].filter((card) => {
+    if (requirement.kind === "giveCard") return card.definitionId === requirement.definitionId;
     const definition = getCardDefinition(card.definitionId);
-    return definition.kind === "restore" && definition.consumable && (definition.resource === "hunger" || definition.resource === "sanity") && (definition.amount ?? 0) >= cost;
+    const amount = requirement.amount ?? getRecruitmentCost(floor);
+    return definition.kind === "restore" && definition.consumable && (definition.resource === "hunger" || definition.resource === "sanity") && (definition.amount ?? 0) >= amount;
   });
+}
+
+/** Motivo por el que no se puede reclutar con esas cartas, o null si se puede. */
+export function getRecruitError(run: RunState, characterId: string, paymentCardIds: readonly string[]): string | null {
+  const pending = run.pendingRoomInteraction;
+  const room = getRoom(run, pending?.roomId ?? null);
+  if (pending?.kind !== "recruitment" || pending.characterId !== characterId || !room) return t.runMessages.noDialogue;
+  if (run.party.length >= 4) return t.exploration.roomContents.noPartySpace;
+  const requirements = getRecruitRequirements(getCharacterDefinition(characterId));
+  const encounters = run.characterEncounters[characterId] ?? 0;
+  if (requirements.some((requirement) => requirement.kind === "floor" ? requirement.floor !== room.floor : requirement.kind === "encounters" && encounters < requirement.count)) {
+    return t.runMessages.recruitRequirementsUnmet;
+  }
+  const payments = requirements.filter(isPaymentRequirement);
+  const valid = payments.length === paymentCardIds.length
+    && new Set(paymentCardIds).size === paymentCardIds.length
+    && payments.every((requirement, index) => getRequirementCandidates(run, requirement, room.floor).some((card) => card.instanceId === paymentCardIds[index]));
+  return valid ? null : t.runMessages.cannotRecruitWithItem;
+}
+
+function removeCards(run: RunState, cardIds: readonly string[]): RunState {
+  const keep = (card: CardInstance) => !cardIds.includes(card.instanceId);
+  return {
+    ...run,
+    inventory: run.inventory.filter(keep),
+    party: run.party.map((member) => ({ ...member, deck: member.deck.filter(keep), drawPile: member.drawPile.filter(keep), discardPile: member.discardPile.filter(keep) })),
+  };
+}
+
+function createRecruitedCharacter(character: CharacterDefinition, id: string): CharacterState {
+  const copies: Record<string, number> = {};
+  const deck = character.startingDeck.map((definitionId) => {
+    copies[definitionId] = (copies[definitionId] ?? -1) + 1;
+    return { instanceId: `${id}-${definitionId}-${copies[definitionId]}`, definitionId, ownerId: id };
+  });
+  return {
+    id,
+    name: character.name,
+    alive: true,
+    health: { current: 10, max: 10 },
+    hunger: { current: 10, max: 10 },
+    sanity: { current: 10, max: 10 },
+    deck,
+    drawPile: [...deck],
+    discardPile: [],
+    defense: NO_DEFENSE,
+    bleed: 0,
+    conditions: [],
+    nextHandReduction: 0,
+    sanityZeroRooms: 0,
+    deathCause: null,
+  };
+}
+
+/** Aplica los intercambios de una respuesta: el personaje da cartas al inventario o roba cartas al azar del grupo. */
+export function applyDialogueEffects(run: RunState, character: CharacterDefinition, effects: readonly DialogueEffect[], cardKey: string): { run: RunState; messages: string[] } {
+  let next = run;
+  const messages: string[] = [];
+  effects.forEach((effect, effectIndex) => {
+    if (effect.kind === "give") {
+      const card = getCardDefinition(effect.definitionId);
+      if (next.inventory.length >= MAX_INVENTORY_SIZE) {
+        messages.push(t.runMessages.characterGivesNoSpace(character.name, card.name));
+        return;
+      }
+      next = { ...next, inventory: [...next.inventory, makeInventoryCard(cardKey, effect.definitionId, effectIndex)] };
+      messages.push(t.runMessages.characterGives(character.name, card.name));
+      return;
+    }
+    for (let stolen = 0; stolen < effect.count; stolen += 1) {
+      const pool = [...next.inventory, ...next.party.flatMap((member) => member.deck)];
+      if (pool.length === 0) return;
+      const roll = nextRandom(next.seed);
+      const card = pool[Math.floor(roll.value * pool.length)];
+      next = { ...removeCards(next, [card.instanceId]), seed: roll.seed };
+      messages.push(t.runMessages.characterSteals(character.name, getCardDefinition(card.definitionId).name));
+    }
+  });
+  return { run: next, messages };
+}
+
+function chooseDialogueOption(run: RunState, optionIndex: number, paymentCardIds: readonly string[]): RoomInteractionResult {
+  const pending = run.pendingRoomInteraction;
+  if (pending?.kind !== "recruitment" || !pending.nodeId) return { run, message: t.runMessages.noDialogue, succeeded: false };
+  const character = getCharacterDefinition(pending.characterId);
+  const option = character.dialogue[pending.nodeId]?.options[optionIndex];
+  if (!option) return { run, message: t.runMessages.interactionFailed, succeeded: false };
+
+  let next = run;
+  const messages: string[] = [];
+  if (option.recruit) {
+    const error = getRecruitError(run, character.id, paymentCardIds);
+    if (error) return { run, message: error, succeeded: false };
+    const recruited = createRecruitedCharacter(character, `${character.id}-${pending.roomId}`);
+    next = removeCards(next, paymentCardIds);
+    const { [character.id]: _met, ...characterEncounters } = next.characterEncounters;
+    next = { ...next, party: [...next.party, recruited], characterEncounters, recruitedCharacterIds: [...next.recruitedCharacterIds, character.id] };
+    messages.push(character.recruitedText, t.runMessages.allyJoined(recruited.name));
+  }
+  const exchange = applyDialogueEffects(next, character, option.effects ?? [], `${pending.roomId}-${pending.nodeId}-${optionIndex}`);
+  next = exchange.run;
+  messages.push(...exchange.messages);
+  if (!option.recruit && !option.next) messages.push(character.rejectedText);
+  return {
+    run: { ...next, pendingRoomInteraction: { ...pending, nodeId: option.recruit ? null : option.next ?? null } },
+    message: messages.join(" "),
+    succeeded: true,
+  };
 }
 
 export function getExplorationConsumables(run: RunState): CardInstance[] {
@@ -228,46 +365,7 @@ export function resolveRoomInteraction(run: RunState, action: RoomInteractionAct
     return { run: { ...run, inventory: [...run.inventory, ...cards], pendingRoomInteraction: null }, message: t.runMessages.storedProvisions(cards.length), succeeded: true };
   }
 
-  if (action.kind === "recruit") {
-    const candidate = getRecruitmentCandidates(run).find((card) => card.instanceId === action.inventoryCardId);
-    const room = getRoom(run, pending.roomId);
-    if (!candidate || pending.kind !== "recruitment" || !room) return { run, message: t.runMessages.cannotRecruitWithItem, succeeded: false };
-    const allyId = `ally-${room.id}`;
-    const starter = createStarterCharacter(allyId, t.app.ally);
-    const allyDeck = starter.deck.filter((card) => card.definitionId === "short_sword" || card.definitionId === "basic_block");
-    const ally: CharacterState = {
-      id: starter.id,
-      name: starter.name,
-      alive: true,
-      health: { current: 10, max: 10 },
-      hunger: { current: 10, max: 10 },
-      sanity: { current: 10, max: 10 },
-      deck: allyDeck,
-      drawPile: [...allyDeck],
-      discardPile: [],
-      defense: NO_DEFENSE,
-      bleed: 0,
-      conditions: [],
-      nextHandReduction: 0,
-      sanityZeroRooms: 0,
-      deathCause: null,
-    };
-    return {
-      run: {
-        ...run,
-        inventory: run.inventory.filter((card) => card.instanceId !== candidate.instanceId),
-        party: run.party.map((member) => ({
-          ...member,
-          deck: member.deck.filter((card) => card.instanceId !== candidate.instanceId),
-          drawPile: member.drawPile.filter((card) => card.instanceId !== candidate.instanceId),
-          discardPile: member.discardPile.filter((card) => card.instanceId !== candidate.instanceId),
-        })).concat(ally),
-        pendingRoomInteraction: null,
-      },
-      message: t.runMessages.allyJoined(ally.name),
-      succeeded: true,
-    };
-  }
+  if (action.kind === "dialogue") return chooseDialogueOption(run, action.optionIndex, action.paymentCardIds ?? []);
 
   if (action.kind === "whisper") {
     if (pending.kind !== "whispers") return { run, message: t.runMessages.noWhispers, succeeded: false };
@@ -286,7 +384,7 @@ export function resolveRoomInteraction(run: RunState, action: RoomInteractionAct
   return { run, message: t.runMessages.interactionFailed, succeeded: false };
 }
 
-function makeInventoryCard(roomId: string, definitionId: ConsumableId, index = 0): CardInstance {
+function makeInventoryCard(roomId: string, definitionId: string, index = 0): CardInstance {
   return { instanceId: `room-${roomId}-${definitionId}-${index}`, definitionId, ownerId: "inventory" };
 }
 

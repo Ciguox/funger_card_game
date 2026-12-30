@@ -57,6 +57,14 @@ Los enemigos son datos; el motor (`engine/combat.ts`) no conoce ningún enemigo 
 
 El jefe perseguidor es una ficha más (`PURSUER_BOSS_ID`); `run/run.ts` lo prepara a partir de ella.
 
+## Cómo añadir un personaje reclutable
+
+1. **Textos** (`i18n/es.ts`, bloque `characters`): nombre, historia, cada línea y respuesta del diálogo, y las frases al reclutarlo y al rechazarlo.
+2. **Ficha** (`content/characters.ts`): añade una entrada a `CHARACTER_DEFINITIONS` con su mazo inicial (ids de carta, con repeticiones), su peso y su diálogo. El diálogo es un mapa de nodos que empieza en `start`; cada respuesta puede llevar `effects` (`give` entrega una carta al inventario, `steal` roba cartas al azar del grupo), `next` (nodo siguiente) o `recruit: true` (intenta reclutarlo). Una respuesta sin `next` ni `recruit` termina la conversación y cuenta como rechazo.
+3. **Requisitos** (`requirements`, opcional; sin él se usa el requisito por defecto): `giveRestore` (consumible de hambre o cordura; sin `amount`, el mínimo por piso), `giveCard` (una carta concreta), `floor` (piso, desde 0) y `encounters` (veces encontrado, contando la actual). Los de entrega consumen la carta que elige el jugador; los demás solo se comprueban.
+
+La sala de reclutamiento elige entre los personajes que aún no se han unido (o tienen `repeatable`), con peso `weight` + `ENCOUNTER_WEIGHT_BONUS` por encuentro anterior. Con un solo candidato no se gasta tirada.
+
 ## Flujo de una acción de combate
 
 1. La interfaz envía un comando con la carta, el personaje que la juega y el objetivo elegido.

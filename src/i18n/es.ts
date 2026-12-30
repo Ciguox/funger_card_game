@@ -90,6 +90,22 @@ export const es = {
     defeated: "Derrotado",
     categories: { undead: "No muerto", human: "Humano", pursuer: "Perseguidor" } satisfies Record<EnemyCategory, string>,
   },
+  /** Identidad y diálogos de los personajes reclutables (content/characters.ts). Provisional hasta definir el catálogo. */
+  characters: {
+    ally: {
+      name: "Aliado",
+      story: "Un superviviente que lleva días encerrado en la celda, esperando a que alguien abra la puerta.",
+      dialogue: {
+        start: "«¿Hay alguien ahí? Sácame de aquí y lucharé a vuestro lado. Pero necesito algo que llevarme a la boca.»",
+        story: "«Bajé buscando a mi hermano. Los guardias me encerraron y no he vuelto a verlo. Ya no me quedan fuerzas.»",
+        offer: "Ofrecerle algo a cambio de que se una",
+        ask: "Preguntarle qué hace aquí",
+        leave: "Marcharse",
+      },
+      recruited: "«Gracias. No os fallaré.»",
+      rejected: "«Entonces dejadme en paz.»",
+    },
+  },
   bodyParts: {
     head: "Cabeza",
     torso: "Torso",
@@ -165,7 +181,7 @@ export const es = {
       hall_empty: "El pasillo está vacío. Puedes continuar hacia una de las salas conectadas.",
       pantry: "Has encontrado una despensa con comida y bebida aleatorias para el piso actual.",
       cell_dagger: "La celda contiene una Daga que puedes guardar en el inventario.",
-      recruitment: "Hay un posible aliado en la celda. Puedes reclutarlo a cambio de un consumible adecuado.",
+      recruitment: "Hay alguien encerrado en la celda. Habla con él: quizá se una a la party.",
       stairs: "Las escaleras descienden al siguiente piso.",
     } satisfies Record<RoomType, string>,
     categories: {
@@ -209,7 +225,12 @@ export const es = {
     hideRooms: "Ocultar salas",
     showRooms: "Mostrar salas",
     floorLayer: (floor: number, layer: number) => `Piso ${floor} · Capa ${layer}`,
-    recruitmentRequirement: (cost: number) => `Requisito de este piso: ${cost} puntos de hambre o cordura.`,
+    recruitRequirements: {
+      giveRestore: (amount: number) => `Entregar un consumible que recupere al menos ${amount} ${amount === 1 ? "punto" : "puntos"} de hambre o cordura, del inventario o del mazo de cualquier integrante.`,
+      giveCard: (card: string) => `Entregar ${card}, del inventario o del mazo de cualquier integrante.`,
+      floor: (floor: number) => `Encontrarlo en el piso ${floor}.`,
+      encounters: (count: number, current: number) => `Encontrarlo ${count} veces (llevas ${current}).`,
+    },
     defeat: "La expedición termina aquí.",
     victory: "Has derrotado al jefe.",
     chooseStart: "Elige por dónde empezar.",
@@ -248,12 +269,10 @@ export const es = {
       foundObject: "Objeto encontrado",
       dagger: "Daga",
       daggerDescription: "Ataque consumible de 5 de daño.",
-      fullParty: "Party completa",
       noPartySpace: "No hay espacio para otro aliado.",
-      recruitment: "Reclutamiento",
-      recruitmentDetails: (cost: number) => `Entrega un consumible equipado por cualquier integrante o guardado en el inventario. Requisito: ${cost} puntos.`,
-      noRecruitmentItem: "No tienes un consumible adecuado.",
-      giveItem: (item: string, owner: string) => `Entregar ${item} · ${owner}`,
+      recruitmentRequirements: "Para reclutarlo",
+      noRecruitmentItem: "No tienes una carta adecuada.",
+      giveItem: (item: string, owner: string) => `${item} · ${owner}`,
       whispers: "Susurros",
       whisperDetails: "Un integrante puede gastar 1 de cordura para revelar la siguiente capa.",
       sanity: (current: number) => `Cordura: ${current} → ${current - 1}`,
@@ -389,7 +408,12 @@ export const es = {
     insufficientInventorySpace: "No hay espacio suficiente en el inventario para recoger todo el contenido.",
     storedProvisions: (count: number) => `Has guardado ${count} provisiones.`,
     cannotRecruitWithItem: "No puedes usar ese objeto para reclutar.",
+    recruitRequirementsUnmet: "Todavía no cumples sus condiciones.",
+    noDialogue: "No hay conversación en curso.",
     allyJoined: (name: string) => `${name} se ha unido a la party.`,
+    characterGives: (name: string, card: string) => `${name} te entrega ${card}.`,
+    characterGivesNoSpace: (name: string, card: string) => `${name} te ofrece ${card}, pero no te cabe en el inventario.`,
+    characterSteals: (name: string, card: string) => `${name} te roba ${card}.`,
     noWhispers: "No hay susurros en esta sala.",
     chooseSaneMember: "Elige un integrante vivo con cordura.",
     whispersReveal: "Los susurros revelan las salas conectadas.",
@@ -407,11 +431,11 @@ export const es = {
   },
   app: {
     explorer: "Explorador",
-    ally: "Aliado",
   },
   errors: {
     missingCardDefinition: (id: string) => `No existe la definición de carta: ${id}`,
     missingEnemyDefinition: (id: string) => `No existe la definición de enemigo: ${id}`,
+    missingCharacterDefinition: (id: string) => `No existe la definición de personaje: ${id}`,
   },
 } as const;
 

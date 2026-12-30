@@ -4,19 +4,23 @@ import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharac
 import { useStatusTransitions } from "../../components/statusEffects";
 import { InventoryModal } from "../inventory/InventoryModal";
 import { getCardDefinition } from "../../game/content/cards";
+import { getCharacterDefinition } from "../../game/content/characters";
 import { canRestoreCharacter } from "../../game/engine/combat";
 import { GameCardFace } from "../../components/GameCardFace";
 import { MAX_INVENTORY_SIZE } from "../../game/content/items";
 import { getRoomIcon, getRoomTypeName } from "../../game/generation/map";
-import type { CardInstance, CharacterState, Difficulty, RoomNode, RunState } from "../../game/model/types";
+import type { CardInstance, CharacterState, Difficulty, PendingRoomInteraction, RecruitRequirement, RoomNode, RunState } from "../../game/model/types";
 import {
   createInitialRun,
   enterRoom,
   finishRoomCombat,
   getAvailableRoomIds,
   getBossRoundLimit,
-  getRecruitmentCandidates,
+  getRecruitError,
   getRecruitmentCost,
+  getRecruitRequirements,
+  getRequirementCandidates,
+  isPaymentRequirement,
   getRoom,
   getRoomDescription,
   getRoomEncounter,
@@ -137,8 +141,10 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
   function interactWithRoom(action: RoomInteractionAction) {
     const result = resolveRoomInteraction(run, action);
     setRun(result.run);
-    setRoomInteractionMessage(result.succeeded ? "" : result.message);
-    if (result.succeeded) setOpenRoomModalId(null);
+    // Un diálogo deja la sala abierta para mostrar la respuesta del personaje hasta volver al mapa.
+    const closes = result.succeeded && !result.run.pendingRoomInteraction;
+    setRoomInteractionMessage(closes ? "" : result.message);
+    if (closes) setOpenRoomModalId(null);
   }
 
   function useSelectedConsumable(characterId: string, cardId = selectedConsumableId) {
@@ -275,7 +281,6 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
               <span className="eyebrow">{t.exploration.floor(modalRoom.floor + 1)} · {t.exploration.layerNumber(modalRoom.layer + 1)} · {t.exploration.roomNumber(modalRoom.position + 1)}</span>
               <h2 id="room-modal-title">{getRoomTypeName(modalRoom.type)}</h2>
               <p>{getRoomDescription(modalRoom.type)}</p>
-              {modalRoom.type === "recruitment" && <p className="recruitment-cost-note">{t.exploration.recruitmentRequirement(getRecruitmentCost(modalRoom.floor))}</p>}
               {shouldDecay && <p className="decay-note">{t.exploration.resourcesWear}</p>}
               <RoomInteractionPanel run={run} onAction={interactWithRoom} />
               {roomInteractionMessage && <p className="room-interaction-message">{roomInteractionMessage}</p>}
@@ -325,11 +330,7 @@ function RoomInteractionPanel({ run, onAction }: { run: RunState; onAction: (act
   if (interaction.kind === "dagger") {
     return <div className="room-interaction-options"><h3>{t.exploration.roomContents.foundObject}</h3><button onClick={() => onAction({ kind: "claim", itemId: "dagger" })}><strong>{t.cards.dagger.name}</strong><small>{t.exploration.roomContents.daggerDescription}</small></button></div>;
   }
-  if (interaction.kind === "recruitment") {
-    const candidates = getRecruitmentCandidates(run);
-    if (run.party.length >= 4) return <div className="room-interaction-options"><h3>{t.exploration.roomContents.fullParty}</h3><p>{t.exploration.roomContents.noPartySpace}</p></div>;
-    return <div className="room-interaction-options"><h3>{t.exploration.roomContents.recruitment}</h3><p>{t.exploration.roomContents.recruitmentDetails(getRecruitmentCost(getRoom(run, interaction.roomId)?.floor ?? 0))}</p>{candidates.length === 0 ? <p>{t.exploration.roomContents.noRecruitmentItem}</p> : candidates.map((card) => { const ownerName = run.party.find((member) => member.id === card.ownerId)?.name ?? t.common.inventory; return <button key={card.instanceId} onClick={() => onAction({ kind: "recruit", inventoryCardId: card.instanceId })}><strong>{t.exploration.roomContents.giveItem(getCardDefinition(card.definitionId).name, ownerName)}</strong><small>{getCardDefinition(card.definitionId).description}</small></button>; })}</div>;
-  }
+  if (interaction.kind === "recruitment") return <RecruitmentDialogue key={`${interaction.roomId}-${interaction.nodeId}`} run={run} interaction={interaction} onAction={onAction} />;
   if (interaction.kind === "whispers") {
     return <div className="room-interaction-options"><h3>{t.exploration.roomContents.whispers}</h3><p>{t.exploration.roomContents.whisperDetails}</p>{run.party.filter((character) => character.alive && character.sanity.current > 0).map((character) => <button key={character.id} onClick={() => onAction({ kind: "whisper", characterId: character.id })}><strong>{character.name}</strong><small>{t.exploration.roomContents.sanity(character.sanity.current)}</small></button>)}<button className="room-option-secondary" onClick={() => onAction({ kind: "ignore" })}>{t.exploration.roomContents.ignoreWhispers}</button></div>;
   }
@@ -337,6 +338,47 @@ function RoomInteractionPanel({ run, onAction }: { run: RunState; onAction: (act
     return <div className="room-interaction-options"><h3>{t.exploration.roomContents.abandonedStash}</h3><p>{t.exploration.roomContents.chooseConsumable}</p>{interaction.choices.map((itemId, index) => <button key={`${itemId}-${index}`} onClick={() => onAction({ kind: "claim", itemId })}><strong>{getCardDefinition(itemId).name}</strong><small>{getCardDefinition(itemId).description}</small></button>)}</div>;
   }
   return null;
+}
+
+function RecruitmentDialogue({ run, interaction, onAction }: { run: RunState; interaction: Extract<PendingRoomInteraction, { kind: "recruitment" }>; onAction: (action: RoomInteractionAction) => void }) {
+  const character = getCharacterDefinition(interaction.characterId);
+  const floor = getRoom(run, interaction.roomId)?.floor ?? 0;
+  const payments = getRecruitRequirements(character).filter(isPaymentRequirement);
+  const [selection, setSelection] = useState<(string | undefined)[]>(() => payments.map((requirement) => getRequirementCandidates(run, requirement, floor)[0]?.instanceId));
+  const node = interaction.nodeId ? character.dialogue[interaction.nodeId] : null;
+  if (!node) return <div className="room-interaction-options"><h3>{character.name}</h3></div>;
+  const paymentCardIds = selection.filter((id): id is string => Boolean(id));
+  const recruitError = getRecruitError(run, character.id, paymentCardIds);
+  return (
+    <div className="room-interaction-options">
+      <h3>{character.name}</h3>
+      <p><em>{character.story}</em></p>
+      <p>{node.text}</p>
+      {node.options.some((option) => option.recruit) && <>
+        <h3>{t.exploration.roomContents.recruitmentRequirements}</h3>
+        {getRecruitRequirements(character).map((requirement, index) => <p key={index} className="recruitment-cost-note">{describeRequirement(run, character.id, requirement, floor)}</p>)}
+        {payments.map((requirement, index) => {
+          const candidates = getRequirementCandidates(run, requirement, floor);
+          if (candidates.length === 0) return <p key={index}>{t.exploration.roomContents.noRecruitmentItem}</p>;
+          return candidates.map((card) => {
+            const ownerName = run.party.find((member) => member.id === card.ownerId)?.name ?? t.common.inventory;
+            return <button key={`${index}-${card.instanceId}`} className="recruit-payment" aria-pressed={selection[index] === card.instanceId} onClick={() => setSelection((current) => current.map((id, slot) => slot === index ? card.instanceId : id))}><strong>{t.exploration.roomContents.giveItem(getCardDefinition(card.definitionId).name, ownerName)}</strong><small>{getCardDefinition(card.definitionId).description}</small></button>;
+          });
+        })}
+      </>}
+      {node.options.map((option, optionIndex) => <button key={optionIndex} disabled={option.recruit && recruitError !== null} title={option.recruit ? recruitError ?? undefined : undefined} onClick={() => onAction({ kind: "dialogue", optionIndex, paymentCardIds })}><strong>{option.text}</strong></button>)}
+    </div>
+  );
+}
+
+function describeRequirement(run: RunState, characterId: string, requirement: RecruitRequirement, floor: number): string {
+  const texts = t.exploration.recruitRequirements;
+  switch (requirement.kind) {
+    case "giveRestore": return texts.giveRestore(requirement.amount ?? getRecruitmentCost(floor));
+    case "giveCard": return texts.giveCard(getCardDefinition(requirement.definitionId).name);
+    case "floor": return texts.floor(requirement.floor + 1);
+    case "encounters": return texts.encounters(requirement.count, run.characterEncounters[characterId] ?? 0);
+  }
 }
 
 function LocalRouteChoices({ run, availableIds, showContent, onChooseRoom, onReachBoss }: { run: RunState; availableIds: Set<string>; showContent: boolean; onChooseRoom: (roomId: string) => void; onReachBoss: () => void }) {

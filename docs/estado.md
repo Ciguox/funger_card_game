@@ -19,7 +19,7 @@ El mapa y la partida actual solo viven en memoria; no hay guardado ni reanudaci�
 ## Alcance confirmado para el MVP
 
 - Un personaje jugable: el primero de los cuatro personajes iniciales previstos.
-- Un personaje reclutable que es una copia del inicial: tres cartas de espada corta y tres de bloqueo, sin consumibles. El catálogo completo de [diseno/personajes.md](diseno/personajes.md) puede entrar después.
+- Un personaje reclutable que es una copia del inicial: tres cartas de espada corta y tres de bloqueo, sin consumibles. El sistema de personajes de [diseno/personajes.md](diseno/personajes.md) (fichas, conversación, requisitos, encuentros e intercambios) ya está implementado y este aliado es la única ficha del catálogo, con historia y diálogo provisionales; el resto del catálogo puede entrar después.
 - Los dos enemigos definidos: zombi y guardia.
 - El jefe perseguidor. Mientras no se defina su ficha propia ([diseno/jefe.md](diseno/jefe.md)), reutiliza al guardia con los puntos de vida de cada parte triplicados.
 - Una sala de cada uno de los siete tipos, Armería incluida.
@@ -39,22 +39,22 @@ El mapa y la partida actual solo viven en memoria; no hay guardado ni reanudaci�
 4. **Jefe:** límites de 120, 60 y 40 rondas por partida.
 5. **Pesos de sala y botín:** tablas de [diseno/mazmorra.md](diseno/mazmorra.md).
 6. **Vendas** ([diseno/efectos-de-estado.md](diseno/efectos-de-estado.md)): eliminan todas las acumulaciones de sangrado mientras se define si deben quitar solo algunas.
-7. **Objetivos de balance:** una partida debería durar de 30 a 45 minutos, con tasas de victoria aproximadas del 60% en fácil, 30% en medio y 10% en difícil. Los demás valores se ajustan para acercarse a estos objetivos.
+7. **Personajes reclutables** ([diseno/personajes.md](diseno/personajes.md)): +1 de peso por encuentro sin reclutar; el aliado genérico puede reclutarse varias veces por partida.
+8. **Objetivos de balance:** una partida debería durar de 30 a 45 minutos, con tasas de victoria aproximadas del 60% en fácil, 30% en medio y 10% en difícil. Los demás valores se ajustan para acercarse a estos objetivos.
 
 ## Diferencias entre diseño y código
 
 Cambios decididos que el código aún no refleja. Al implementar uno, quítalo de esta lista.
 
 1. **Jefe perseguidor** ([diseno/jefe.md](diseno/jefe.md)): el contador por partida, la victoria al derrotar al jefe, los límites de 120/60/40 y la definición única del jefe en el avance de partida ya están implementados. El jefe ya tiene ficha propia (`pursuer_boss` en `src/game/content/enemies.ts`), pero con valores provisionales: las partes 15/120/30, las acciones del guardia y ningún botín. Faltan sus partes y acciones definitivas y los altares de su sala; ambos dependen de los puntos «Por definir» de ese documento.
-2. **Personajes reclutables** ([diseno/personajes.md](diseno/personajes.md)): catálogo de personajes con identidad, requisitos, encuentros e intercambios.
-3. **Ilusiones** ([diseno/combate.md](diseno/combate.md#ilusiones)): no están implementadas, tampoco las que generan los personajes sin cordura.
-4. **Armería** ([diseno/mazmorra.md](diseno/mazmorra.md)): nuevo tipo de sala con sus tres variantes y los pesos de sala actualizados.
-5. **Puntuación** ([diseno/puntuacion.md](diseno/puntuacion.md)): no está implementada.
+2. **Ilusiones** ([diseno/combate.md](diseno/combate.md#ilusiones)): no están implementadas, tampoco las que generan los personajes sin cordura.
+3. **Armería** ([diseno/mazmorra.md](diseno/mazmorra.md)): nuevo tipo de sala con sus tres variantes y los pesos de sala actualizados.
+4. **Puntuación** ([diseno/puntuacion.md](diseno/puntuacion.md)): no está implementada.
 
 ## Decisiones pendientes
 
 - **Armería:** reparto entre sus tres variantes y si su combate da equipo como botín ([diseno/mazmorra.md](diseno/mazmorra.md)).
-- **Personajes reclutables, efectos de estado y jefe:** los puntos marcados «Por definir» en [diseno/personajes.md](diseno/personajes.md), [diseno/efectos-de-estado.md](diseno/efectos-de-estado.md) y [diseno/jefe.md](diseno/jefe.md).
+- **Personajes reclutables, efectos de estado y jefe:** los puntos marcados «Por definir» en [diseno/personajes.md](diseno/personajes.md), [diseno/efectos-de-estado.md](diseno/efectos-de-estado.md) y [diseno/jefe.md](diseno/jefe.md). En personajes falta también confirmar las interpretaciones de [decisiones/2026-12-30-personajes-reclutables.md](decisiones/2026-12-30-personajes-reclutables.md).
 - **Fuentes de los nuevos efectos de estado:** Confuso, Huesos rotos, Envenenado, Gangrena, Ceguera, Quemadura y Paralizado ya funcionan en el motor y se muestran en la interfaz, pero ningún enemigo, evento ni carta los aplica todavía. Falta también confirmar las interpretaciones de [decisiones/2026-12-30-efectos-de-estado.md](decisiones/2026-12-30-efectos-de-estado.md).
 - **Backend:** las decisiones de [tecnico/backend.md](tecnico/backend.md#decisiones-pendientes).
 - **Título del juego:** por definir.
