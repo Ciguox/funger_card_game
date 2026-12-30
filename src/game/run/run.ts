@@ -2,7 +2,7 @@ import { getEnemyDefinition, PURSUER_BOSS_ID } from "../content/enemies";
 import { getEventEffect } from "../content/events";
 import { isCombatEvent } from "../content/rooms";
 import { getCardDefinition } from "../content/cards";
-import { CHARACTER_DEFINITIONS, DEFAULT_RECRUIT_REQUIREMENTS, ENCOUNTER_WEIGHT_BONUS, getCharacterDefinition } from "../content/characters";
+import { BETRAYAL_DELAY, BETRAYAL_SANITY_COST, CHARACTER_DEFINITIONS, DEFAULT_RECRUIT_REQUIREMENTS, ENCOUNTER_WEIGHT_BONUS, getCharacterDefinition } from "../content/characters";
 import { EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_INVENTORY_SIZE } from "../content/items";
 import { nextRandom, pickWeighted, shuffleWithSeed } from "../engine/random";
 import { applyRestoreCard, canRestoreCharacter, getUselessRestoreMessage, NO_DEFENSE } from "../engine/combat";
@@ -49,6 +49,7 @@ export function createInitialRun(seed = Date.now() >>> 0): RunState {
     fledCount: 0,
     characterEncounters: {},
     recruitedCharacterIds: [],
+    betrayedCharacterIds: [],
     status: "exploring",
   };
 }
@@ -140,6 +141,7 @@ function getEventInteraction(run: RunState, room: RoomNode, event: EventId): { i
     if (!picked.characterId) return { interaction: { roomId, kind: "empty" }, seed: picked.seed };
     return { interaction: { roomId, kind: "recruitment", characterId: picked.characterId, nodeId: "start" }, seed: picked.seed };
   }
+  if (effect.kind === "altar") return { interaction: { roomId, kind: "altar", sacrificed: 0 }, seed: run.seed };
   if (effect.kind === "whispers") {
     const nextLayer = run.dungeon.floors[room.floor]?.layers[room.layer + 1];
     const revealedRoomIds = nextLayer
@@ -156,6 +158,8 @@ export type RoomInteractionAction =
   /** `paymentCardIds`: una carta por cada requisito de entrega, en el orden de la ficha. */
   | { kind: "dialogue"; optionIndex: number; paymentCardIds?: string[] }
   | { kind: "whisper"; characterId: string }
+  | { kind: "sacrifice"; cardId: string }
+  | { kind: "betray" }
   | { kind: "ignore" }
   | { kind: "dismiss" };
 
@@ -168,7 +172,7 @@ export interface RoomInteractionResult {
 /** Elige el personaje de un evento de reclutamiento entre los suyos; solo gasta tirada si hay más de un candidato. */
 function pickRecruitableCharacter(run: RunState, seed: number, allowed: readonly string[]): { characterId: string | null; seed: number } {
   const pool = Object.values(CHARACTER_DEFINITIONS)
-    .filter((character) => allowed.includes(character.id) && (character.repeatable || !run.recruitedCharacterIds.includes(character.id)))
+    .filter((character) => allowed.includes(character.id) && !run.betrayedCharacterIds.includes(character.id) && (character.repeatable || !run.recruitedCharacterIds.includes(character.id)))
     .map((character) => ({ id: character.id, weight: character.weight + (run.characterEncounters[character.id] ?? 0) * ENCOUNTER_WEIGHT_BONUS }));
   if (pool.length <= 1) return { characterId: pool[0]?.id ?? null, seed };
   const roll = nextRandom(seed);
@@ -356,6 +360,8 @@ export function resolveRoomInteraction(run: RunState, action: RoomInteractionAct
   }
 
   if (action.kind === "dialogue") return chooseDialogueOption(run, action.optionIndex, action.paymentCardIds ?? []);
+  if (action.kind === "sacrifice") return sacrificeCard(run, action.cardId);
+  if (action.kind === "betray") return betrayCharacter(run);
 
   if (action.kind === "whisper") {
     if (pending.kind !== "whispers") return { run, message: t.runMessages.noWhispers, succeeded: false };
@@ -372,6 +378,55 @@ export function resolveRoomInteraction(run: RunState, action: RoomInteractionAct
   }
 
   return { run, message: t.runMessages.interactionFailed, succeeded: false };
+}
+
+/** Cartas que se pueden sacrificar en un altar: las del inventario y las de los mazos de los integrantes vivos. */
+export function getSacrificeCandidates(run: RunState): CardInstance[] {
+  return [...run.inventory, ...run.party.filter((member) => member.alive).flatMap((member) => member.deck)];
+}
+
+/** Rondas que retrasa al jefe sacrificar esa carta en el altar. */
+export function getSacrificeDelay(definitionId: string): number {
+  const effect = getEventEffect("altar");
+  if (effect.kind !== "altar") return 0;
+  return definitionId in EQUIPMENT_COPY_LIMITS ? effect.equipmentDelay : effect.cardDelay;
+}
+
+/** El jefe retrocede esas rondas; el contador no baja de 0. */
+function delayBoss(run: RunState, rounds: number): RunState {
+  return { ...run, bossPursuitRounds: Math.max(0, run.bossPursuitRounds - rounds) };
+}
+
+function sacrificeCard(run: RunState, cardId: string): RoomInteractionResult {
+  const pending = run.pendingRoomInteraction;
+  const effect = getEventEffect("altar");
+  if (pending?.kind !== "altar" || effect.kind !== "altar") return { run, message: t.runMessages.interactionFailed, succeeded: false };
+  const card = getSacrificeCandidates(run).find((candidate) => candidate.instanceId === cardId);
+  if (!card) return { run, message: t.runMessages.itemUnavailable, succeeded: false };
+  const delay = getSacrificeDelay(card.definitionId);
+  const sacrificed = pending.sacrificed + 1;
+  const next = delayBoss(removeCards(run, [cardId]), delay);
+  return {
+    run: { ...next, pendingRoomInteraction: sacrificed >= effect.maxCards ? null : { ...pending, sacrificed } },
+    message: t.runMessages.sacrificed(getCardDefinition(card.definitionId).name, delay),
+    succeeded: true,
+  };
+}
+
+/** Deja al personaje del diálogo abierto para el jefe: lo retrasa a cambio de cordura, y el personaje no vuelve a aparecer. */
+function betrayCharacter(run: RunState): RoomInteractionResult {
+  const pending = run.pendingRoomInteraction;
+  if (pending?.kind !== "recruitment" || !pending.nodeId) return { run, message: t.runMessages.noDialogue, succeeded: false };
+  const character = getCharacterDefinition(pending.characterId);
+  const { [character.id]: _met, ...characterEncounters } = run.characterEncounters;
+  const party = run.party.map((member) => member.alive
+    ? { ...member, sanity: { ...member.sanity, current: Math.max(0, member.sanity.current - BETRAYAL_SANITY_COST) } }
+    : member);
+  return {
+    run: { ...delayBoss(run, BETRAYAL_DELAY), party, characterEncounters, betrayedCharacterIds: [...run.betrayedCharacterIds, character.id], pendingRoomInteraction: { ...pending, nodeId: null } },
+    message: t.runMessages.betrayed(character.name, BETRAYAL_DELAY),
+    succeeded: true,
+  };
 }
 
 function makeInventoryCard(roomId: string, definitionId: string, index = 0): CardInstance {

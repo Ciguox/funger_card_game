@@ -15,7 +15,7 @@ export type RoomType =
   | "stairs";
 /** Eventos: lo que ocurre dentro de una sección (content/events.ts). */
 export type EventId =
-  | "nothing" | "whispers" | "stash" | "descent"
+  | "nothing" | "whispers" | "stash" | "descent" | "altar"
   | "prisons_zombies" | "prisons_guards" | "prisons_dagger" | "prisons_prisoner" | "prisons_pantry"
   | "armory_equipment" | "armory_guards" | "armory_reward" | "armory_hidden"
   | "thicket_beasts" | "thicket_bushes" | "thicket_hunter" | "thicket_lake" | "thicket_green_herb"
@@ -172,6 +172,8 @@ export type EventEffect =
   | { kind: "food"; pool: ConsumableId[]; extra: number }
   /** Objetos: se ofrecen `offered` distintos de la lista para elegir uno. */
   | { kind: "item"; pool: string[]; offered: number }
+  /** Sacrificar cartas para retrasar al jefe: rondas por carta (más si es equipo), hasta `maxCards`. */
+  | { kind: "altar"; maxCards: number; cardDelay: number; equipmentDelay: number }
   /** Un personaje reclutable, elegido entre los de la lista. */
   | { kind: "recruit"; characters: string[] }
   | { kind: "whispers" }
@@ -204,7 +206,8 @@ export type PendingRoomInteraction =
   | { roomId: string; kind: "item"; event: EventId; choices: string[] }
   /** `nodeId` es el punto actual del diálogo; null cuando la conversación ya terminó. */
   | { roomId: string; kind: "recruitment"; characterId: string; nodeId: string | null }
-  | { roomId: string; kind: "whispers"; revealedRoomIds: string[] };
+  | { roomId: string; kind: "whispers"; revealedRoomIds: string[] }
+  | { roomId: string; kind: "altar"; sacrificed: number };
 
 export interface RunState {
   seed: number;
@@ -223,6 +226,8 @@ export interface RunState {
   /** Veces que se ha presentado cada personaje reclutable sin unirse, por id de ficha. */
   characterEncounters: Record<string, number>;
   recruitedCharacterIds: string[];
+  /** Personajes traicionados (devorados por el jefe): no vuelven a aparecer. */
+  betrayedCharacterIds: string[];
   status: "exploring" | "combat" | "boss_combat" | "boss_reached" | "victory" | "defeat";
 }
 

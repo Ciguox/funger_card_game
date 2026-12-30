@@ -4,7 +4,7 @@ import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharac
 import { useStatusTransitions } from "../../components/statusEffects";
 import { InventoryModal } from "../inventory/InventoryModal";
 import { getCardDefinition } from "../../game/content/cards";
-import { getCharacterDefinition } from "../../game/content/characters";
+import { BETRAYAL_DELAY, getCharacterDefinition } from "../../game/content/characters";
 import { EVENT_DEFINITIONS, getEventEffect } from "../../game/content/events";
 import { canRestoreCharacter } from "../../game/engine/combat";
 import { GameCardFace } from "../../components/GameCardFace";
@@ -24,6 +24,8 @@ import {
   isPaymentRequirement,
   getRoom,
   getRoomDescription,
+  getSacrificeCandidates,
+  getSacrificeDelay,
   getRoomEncounter,
   getExplorationConsumables,
   getBossEncounter,
@@ -67,7 +69,8 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
   const isBossFight = run.status === "boss_combat";
   const encounter = isBossFight ? { enemies: getBossEncounter(), nextSeed: run.seed }
     : currentRoom && run.status === "combat" ? getRoomEncounter(currentRoom.event, currentRoom.floor, run.seed) : null;
-  const activeRegion = run.dungeon.floors[activeFloorIndex].region;
+  // Las Escaleras ya muestran los colores del piso al que bajan.
+  const activeRegion = run.dungeon.floors[currentRoom?.type === "stairs" ? activeFloorIndex + 1 : activeFloorIndex].region;
   const emptyPartySlots = Math.max(0, 4 - run.party.length);
   const explorationConsumables = getExplorationConsumables(run);
   const selectedConsumable = explorationConsumables.find((card) => card.instanceId === selectedConsumableId) ?? null;
@@ -83,10 +86,10 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
     : cardWidth;
   const cardOverlap = Math.max(0, cardWidth - cardStep);
 
-  // El fondo de la página depende de la región del piso actual (estilos body[data-region]).
+  // El fondo de la página depende de la región del piso actual (estilos :root[data-region]).
   useEffect(() => {
-    document.body.dataset.region = activeRegion;
-    return () => { delete document.body.dataset.region; };
+    document.documentElement.dataset.region = activeRegion;
+    return () => { delete document.documentElement.dataset.region; };
   }, [activeRegion]);
 
   useEffect(() => {
@@ -342,6 +345,14 @@ function RoomInteractionPanel({ run, onAction }: { run: RunState; onAction: (act
   if (interaction.kind === "whispers") {
     return <div className="room-interaction-options"><h3>{t.events.whispers.name}</h3><p>{t.exploration.roomContents.whisperDetails}</p>{run.party.filter((character) => character.alive && character.sanity.current > 0).map((character) => <button key={character.id} onClick={() => onAction({ kind: "whisper", characterId: character.id })}><strong>{character.name}</strong><small>{t.exploration.roomContents.sanity(character.sanity.current)}</small></button>)}<button className="room-option-secondary" onClick={() => onAction({ kind: "ignore" })}>{t.exploration.roomContents.ignoreWhispers}</button></div>;
   }
+  if (interaction.kind === "altar") {
+    const effect = getEventEffect("altar");
+    const remaining = effect.kind === "altar" ? effect.maxCards - interaction.sacrificed : 0;
+    return <div className="room-interaction-options"><h3>{t.events.altar.name}</h3><p>{t.exploration.roomContents.altarDetails(remaining)}</p>{getSacrificeCandidates(run).map((card) => {
+      const ownerName = run.party.find((member) => member.id === card.ownerId)?.name ?? t.common.inventory;
+      return <button key={card.instanceId} onClick={() => onAction({ kind: "sacrifice", cardId: card.instanceId })}><strong>{t.exploration.roomContents.sacrifice(getCardDefinition(card.definitionId).name, ownerName, getSacrificeDelay(card.definitionId))}</strong><small>{getCardDefinition(card.definitionId).description}</small></button>;
+    })}<button className="room-option-secondary" onClick={() => onAction({ kind: "dismiss" })}>{t.exploration.roomContents.leaveAltar}</button></div>;
+  }
   if (interaction.kind === "item") {
     return <div className="room-interaction-options"><h3>{t.events[interaction.event].name}</h3><p>{interaction.choices.length > 1 ? t.exploration.roomContents.chooseItem : t.exploration.roomContents.storedInInventory}</p>{interaction.choices.map((itemId, index) => <button key={`${itemId}-${index}`} onClick={() => onAction({ kind: "claim", itemId })}><strong>{getCardDefinition(itemId).name}</strong><small>{getCardDefinition(itemId).description}</small></button>)}</div>;
   }
@@ -375,6 +386,7 @@ function RecruitmentDialogue({ run, interaction, onAction }: { run: RunState; in
         })}
       </>}
       {node.options.map((option, optionIndex) => <button key={optionIndex} disabled={option.recruit && recruitError !== null} title={option.recruit ? recruitError ?? undefined : undefined} onClick={() => onAction({ kind: "dialogue", optionIndex, paymentCardIds })}><strong>{option.text}</strong></button>)}
+      <button className="room-option-secondary" onClick={() => onAction({ kind: "betray" })}><strong>{t.exploration.roomContents.betray(BETRAYAL_DELAY)}</strong></button>
     </div>
   );
 }

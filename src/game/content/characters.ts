@@ -7,6 +7,10 @@ export const DEFAULT_RECRUIT_REQUIREMENTS = [{ kind: "giveRestore" }] as const s
 /** Aumento de peso por cada encuentro anterior sin reclutarlo. Provisional. */
 export const ENCOUNTER_WEIGHT_BONUS = 1;
 
+/** Traicionar a un personaje reclutable para que el jefe lo devore: rondas que se retrasa el jefe y cordura que pierde cada integrante. Provisional. */
+export const BETRAYAL_DELAY = 10;
+export const BETRAYAL_SANITY_COST = 1;
+
 const ally = t.characters.ally;
 
 /** Catálogo de personajes reclutables. Cómo añadir uno: docs/tecnico/arquitectura.md. */

@@ -70,7 +70,7 @@ Una sala es una **sección** (`RoomType`, el lugar) con un **evento** (`EventId`
 
 1. **Tipo y nombre**: añade su id a `RegionId` (`model/types.ts`) y su nombre a `regions` (`i18n/es.ts`).
 2. **Contenido** (`content/rooms.ts` y `content/events.ts`): sus secciones, con la región en `regions`, y sus eventos. Necesita al menos un evento de combate con enemigos; `rooms.test.ts` lo comprueba.
-3. **Fondo** (`styles/global.css`): una regla `body[data-region="<id>"]` con sus colores.
+3. **Colores** (`styles/global.css`): una regla `:root[data-region="<id>"]` con su fondo (`--region-glow`, `--region-top`) y el giro de tono de la interfaz (`--ui-hue`, un número de grados sin unidad: con `deg` el color relativo es inválido y se pinta transparente). Los colores cálidos de la hoja se escriben como `oklch(from #hex l c calc(h + var(--ui-hue)))`, así que Prisiones (giro 0) conserva los originales; un color nuevo que deba seguir a la región usa esa misma forma. Las superficies oscuras (fondos de paneles, tarjetas y botones) se escriben como `color-mix(in srgb, <color>, var(--region-glow) var(--surface-mix))`: `--surface-mix` es `0%` en Prisiones y `30%` en las demás.
 4. **Progresión** (`content/regions.ts`): añádela a las opciones de algún piso en `FLOOR_REGIONS`; cada entrada de la lista es un piso. Un piso con varias opciones gasta una tirada para sortear la suya, así que cambiar la lista altera los mapas de cada semilla.
 
 ## Cómo añadir un personaje reclutable

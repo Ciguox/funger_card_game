@@ -10,7 +10,7 @@ export const ROOM_DEFINITIONS: Record<RoomType, RoomDefinition> = {
   // Prisiones: mismas probabilidades que las siete salas anteriores.
   prisons_corridor: {
     type: "prisons_corridor", weight: 35, icon: "🚪", regions: ["prisons"],
-    events: [{ event: "prisons_zombies", weight: 50 }, { event: "nothing", weight: 10 }, { event: "whispers", weight: 5 }, { event: "stash", weight: 5 }],
+    events: [{ event: "prisons_zombies", weight: 50 }, { event: "nothing", weight: 10 }, { event: "whispers", weight: 5 }, { event: "stash", weight: 5 }, { event: "altar", weight: 5 }],
   },
   prisons_cell: {
     type: "prisons_cell", weight: 40, icon: "⛓️", regions: ["prisons"],
@@ -29,13 +29,13 @@ export const ROOM_DEFINITIONS: Record<RoomType, RoomDefinition> = {
   },
   thicket_trail: {
     type: "thicket_trail", weight: 40, icon: "🍃", regions: ["thicket"],
-    events: [{ event: "nothing", weight: 45 }, { event: "thicket_beasts", weight: 45 }, { event: "thicket_green_herb", weight: 10 }],
+    events: [{ event: "nothing", weight: 45 }, { event: "thicket_beasts", weight: 45 }, { event: "thicket_green_herb", weight: 10 }, { event: "altar", weight: 5 }],
   },
 
   // Cavernas.
   caverns_grotto: {
     type: "caverns_grotto", weight: 35, icon: "🕳️", regions: ["caverns"],
-    events: [{ event: "caverns_urns", weight: 40 }, { event: "whispers", weight: 30 }, { event: "stash", weight: 30 }],
+    events: [{ event: "caverns_urns", weight: 40 }, { event: "whispers", weight: 30 }, { event: "stash", weight: 30 }, { event: "altar", weight: 10 }],
   },
   caverns_corridor: {
     type: "caverns_corridor", weight: 45, icon: "🚪", regions: ["caverns"],
@@ -49,7 +49,7 @@ export const ROOM_DEFINITIONS: Record<RoomType, RoomDefinition> = {
   // Minas.
   mines_gallery: {
     type: "mines_gallery", weight: 60, icon: "⛏️", regions: ["mines"],
-    events: [{ event: "mines_monsters", weight: 60 }, { event: "whispers", weight: 20 }, { event: "stash", weight: 20 }],
+    events: [{ event: "mines_monsters", weight: 60 }, { event: "whispers", weight: 20 }, { event: "stash", weight: 20 }, { event: "altar", weight: 10 }],
   },
   mines_quarters: {
     type: "mines_quarters", weight: 40, icon: "🛏️", regions: ["mines"],
@@ -59,7 +59,7 @@ export const ROOM_DEFINITIONS: Record<RoomType, RoomDefinition> = {
   // Laboratorio.
   laboratory_rooms: {
     type: "laboratory_rooms", weight: 55, icon: "🧪", regions: ["laboratory"],
-    events: [{ event: "laboratory_supplies", weight: 35 }, { event: "laboratory_doctor", weight: 15 }, { event: "stash", weight: 25 }, { event: "laboratory_experiments", weight: 25 }],
+    events: [{ event: "laboratory_supplies", weight: 35 }, { event: "laboratory_doctor", weight: 15 }, { event: "stash", weight: 25 }, { event: "laboratory_experiments", weight: 25 }, { event: "altar", weight: 10 }],
   },
   laboratory_corridor: {
     type: "laboratory_corridor", weight: 45, icon: "🚪", regions: ["laboratory"],
@@ -69,7 +69,7 @@ export const ROOM_DEFINITIONS: Record<RoomType, RoomDefinition> = {
   // El núcleo.
   core_chamber: {
     type: "core_chamber", weight: 45, icon: "🔆", regions: ["core"],
-    events: [{ event: "core_offerings", weight: 35 }, { event: "core_hero", weight: 15 }, { event: "whispers", weight: 20 }, { event: "stash", weight: 15 }, { event: "core_guardians", weight: 15 }],
+    events: [{ event: "core_offerings", weight: 35 }, { event: "core_hero", weight: 15 }, { event: "whispers", weight: 20 }, { event: "stash", weight: 15 }, { event: "core_guardians", weight: 15 }, { event: "altar", weight: 10 }],
   },
   core_descent: {
     type: "core_descent", weight: 55, icon: "🔥", regions: ["core"],

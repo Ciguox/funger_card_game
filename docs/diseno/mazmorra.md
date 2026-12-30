@@ -14,6 +14,7 @@ La presentación de la exploración está en [../interfaz/exploracion.md](../int
   - **Objeto:** se ofrecen uno o varios objetos de una lista y el jugador se lleva uno.
   - **Reclutamiento:** uno de los personajes del evento ([personajes.md](personajes.md)).
   - **Susurros:** gastar 1 punto de cordura de un personaje para revelar la capa siguiente, o ignorarlos.
+  - **Altar:** sacrificar cartas para retrasar al jefe ([jefe.md](jefe.md)).
   - **Nada.**
 - **Escaleras:** sala de transición entre pisos, en todas las regiones.
 - Después de cada combate o evento, el jugador puede saquear la sala o al enemigo. Las recompensas pueden incluir cartas y objetos.
@@ -37,19 +38,19 @@ Cada piso pertenece a una **región**, que decide qué secciones pueden aparecer
 
 - Donde hay dos opciones, se sortea una con la misma probabilidad y la semilla de la partida. La Espesura puede salir en los pisos 2 y 3 de la misma partida.
 - Cada sección indica en qué regiones puede aparecer. Las Escaleras existen en todas.
-- Mientras no haya arte, cada región cambia el color del fondo: Prisiones conserva el ámbar de antorcha; Cavernas, azul pizarra; Espesura, verde musgo; Minas, cobre; Laboratorio, verde químico, y El núcleo, carmesí (Provisional).
+- Mientras no haya arte, cada región cambia el color del fondo y lleva los tonos cálidos de la interfaz (dorados, bordes y paneles) hacia su color: Prisiones conserva el ámbar de antorcha; Cavernas, azul pizarra; Espesura, verde musgo; Minas, cobre; Laboratorio, verde químico, y El núcleo, carmesí. Los colores de hambre, vida, cordura y peligro no cambian. Los colores de la región siguiente se aplican ya en las Escaleras que bajan a ella (Provisional).
 
 **Por definir:** los enemigos propios de cada región salvo Prisiones; mientras tanto, sus combates usan zombis y guardias.
 
 ## Secciones y eventos por región
 
-Los pesos son provisionales: el de la sección decide cuánto sale en el piso, y los de sus eventos, qué hay dentro. Los porcentajes de Prisiones reproducen el reparto de salas anterior.
+Los pesos son provisionales: el de la sección decide cuánto sale en el piso, y los de sus eventos, qué hay dentro. Los pesos de Prisiones reproducen el reparto de salas anterior, más el Altar.
 
 ### Prisiones (activa)
 
 | Sección | Peso | Eventos |
 | --- | ---: | --- |
-| Pasillo | 35 | Zombis (combate) 50 · Nada 10 · Susurros 5 · Alijo abandonado 5 |
+| Pasillo | 35 | Zombis (combate) 50 · Nada 10 · Susurros 5 · Alijo abandonado 5 · Altar 5 |
 | Celda | 40 | Guardias (combate) 20 · Daga 10 · Prisionero (reclutamiento) 10 |
 | Despensa | 15 | Provisiones |
 | Armería | 10 | Equipo 50 · Guardias 30 · Alguien escondido (reclutamiento) 20 |
@@ -62,15 +63,15 @@ Los pesos son provisionales: el de la sección decide cuánto sale en el piso, y
 | Región | Sección | Peso | Eventos |
 | --- | --- | ---: | --- |
 | Espesura | Claro | 60 | Arbustos comestibles (comida) 30 · Lago natural (agua y comida) 30 · Cazador atrapado (reclutamiento) 15 · Bestias (combate) 10 |
-| Espesura | Sendero | 40 | Nada 45 · Bestias 45 · Hierba verde 10 |
-| Cavernas | Gruta | 35 | Urnas sospechosas (comida, como las despensas) 40 · Susurros 30 · Alijo 30 |
+| Espesura | Sendero | 40 | Nada 45 · Bestias 45 · Hierba verde 10 · Altar 5 |
+| Cavernas | Gruta | 35 | Urnas sospechosas (comida, como las despensas) 40 · Susurros 30 · Alijo 30 · Altar 10 |
 | Cavernas | Pasillo | 45 | Criaturas (combate) 80 · Nada 20 |
 | Cavernas | Cavidad | 20 | Habitante (reclutamiento) 70 · Criaturas 30 |
-| Minas | Galería | 60 | Monstruos (combate) 60 · Susurros 20 · Alijo 20 |
+| Minas | Galería | 60 | Monstruos (combate) 60 · Susurros 20 · Alijo 20 · Altar 10 |
 | Minas | Cuartos | 40 | Raciones (comida) 50 · Caballero acorralado 25 · Monstruos 25 |
-| Laboratorio | Salas | 55 | Suministros (remedios) 35 · Alijo 25 · Experimentos (combate) 25 · Doctor (reclutamiento) 15 |
+| Laboratorio | Salas | 55 | Suministros (remedios) 35 · Alijo 25 · Experimentos (combate) 25 · Doctor (reclutamiento) 15 · Altar 10 |
 | Laboratorio | Pasillos | 45 | Experimentos 75 · Susurros 25 |
-| El núcleo | Cámara | 45 | Ofrendas (comida) 35 · Susurros 20 · Héroe (reclutamiento) 15 · Alijo 15 · Guardianes (combate) 15 |
+| El núcleo | Cámara | 45 | Ofrendas (comida) 35 · Susurros 20 · Héroe (reclutamiento) 15 · Alijo 15 · Guardianes (combate) 15 · Altar 10 |
 | El núcleo | Descenso | 55 | Guardianes 70 · Susurros 15 · Alijo 15 |
 
 - **Caballero acorralado:** un combate contra monstruos; si se gana, el Caballero se une sin pedir nada.

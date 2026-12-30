@@ -213,6 +213,51 @@ describe("armería", () => {
   });
 });
 
+describe("retrasar al jefe", () => {
+  /** Partida situada en la primera sala con altar que genere alguna semilla, con el jefe a 20 rondas. */
+  function runAtAltar(): RunState {
+    for (let seed = 1; ; seed += 1) {
+      const run = createInitialRun(seed);
+      const room = run.dungeon.floors.flatMap((floor) => floor.layers.flat()).find((candidate) => candidate.event === "altar");
+      if (room) return { ...run, currentRoomId: room.id, bossPursuitRounds: 20, pendingRoomInteraction: { roomId: room.id, kind: "altar", sacrificed: 0 } };
+    }
+  }
+
+  it("el altar retrasa al jefe por cada carta sacrificada, más con el equipo, hasta tres cartas", () => {
+    const run = runAtAltar();
+    const [sword, potato, beer] = ["short_sword", "potato", "beer"].map((id) => run.party[0].deck.find((card) => card.definitionId === id)!.instanceId);
+    const first = resolveRoomInteraction(run, { kind: "sacrifice", cardId: sword });
+    expect(first.run.bossPursuitRounds).toBe(14);
+    expect(first.run.party[0].deck.some((card) => card.instanceId === sword)).toBe(false);
+    const second = resolveRoomInteraction(first.run, { kind: "sacrifice", cardId: potato });
+    expect(second.run.bossPursuitRounds).toBe(11);
+    expect(second.run.pendingRoomInteraction).toMatchObject({ kind: "altar", sacrificed: 2 });
+    const third = resolveRoomInteraction(second.run, { kind: "sacrifice", cardId: beer });
+    expect(third.run.bossPursuitRounds).toBe(8);
+    expect(third.run.pendingRoomInteraction).toBeNull();
+    expect(resolveRoomInteraction({ ...run, bossPursuitRounds: 2 }, { kind: "sacrifice", cardId: sword }).run.bossPursuitRounds).toBe(0);
+  });
+
+  it("traicionar a un personaje retrasa al jefe, cuesta cordura y el personaje no vuelve a aparecer", () => {
+    const run = { ...runInRecruitment(), bossPursuitRounds: 30 };
+    const betrayed = resolveRoomInteraction(run, { kind: "betray" });
+    expect(betrayed.succeeded).toBe(true);
+    expect(betrayed.run.bossPursuitRounds).toBe(20);
+    expect(betrayed.run.party[0].sanity.current).toBe(run.party[0].sanity.current - 1);
+    expect(betrayed.run.betrayedCharacterIds).toEqual(["ally"]);
+    expect(betrayed.run.pendingRoomInteraction).toMatchObject({ nodeId: null });
+    expect(resolveRoomInteraction(betrayed.run, { kind: "betray" }).succeeded).toBe(false);
+
+    for (let seed = 1; ; seed += 1) {
+      const fresh = createInitialRun(seed);
+      const prisoner = fresh.dungeon.floors[0].layers[0].find((candidate) => candidate.event === "prisons_prisoner");
+      if (!prisoner) continue;
+      expect(enterRoom({ ...fresh, betrayedCharacterIds: ["ally"] }, prisoner.id).pendingRoomInteraction).toEqual({ roomId: prisoner.id, kind: "empty" });
+      break;
+    }
+  });
+});
+
 describe("consumibles y límites de inventario", () => {
   it("expone solo cartas consumibles de recuperación, no ataques ni equipo", () => {
     const run: RunState = {
