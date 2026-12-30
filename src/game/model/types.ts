@@ -3,7 +3,7 @@ export type BodyPartName = "head" | "torso" | "legs";
 export type CombatPhase = "player" | "enemy" | "victory" | "defeat";
 export type Difficulty = "easy" | "medium" | "hard";
 export type ConsumableId = "beer" | "wine" | "whisky" | "potato" | "meat" | "stew" | "bandage" | "dagger" | "antidote" | "green_herb" | "water";
-export type EnemyActionId = "zombie_attack" | "lament" | "tear" | "slash" | "smash" | "bribe" | "wrath" | "panic";
+export type EnemyActionId = "zombie_attack" | "lament" | "tear" | "slash" | "smash" | "bribe" | "wrath" | "hesitate";
 export type RoomType = "hall_combat" | "hall_empty" | "pantry" | "cell_combat" | "cell_dagger" | "recruitment" | "stairs";
 
 export interface ResourceBar {
@@ -181,6 +181,45 @@ export interface CombatSetupEnemy {
 
 export interface WeightedLootEntry {
   definitionId: string;
+  weight: number;
+}
+
+export type EnemyCategory = "undead" | "human" | "pursuer";
+
+/** Comportamientos que el motor sabe ejecutar; cada acción enemiga combina uno con sus parámetros. */
+export type EnemyActionEffect =
+  | { kind: "attack"; damage: number; missChance?: number; bleed?: number; condition?: ConditionId }
+  | { kind: "chance"; chance: number; then: EnemyActionEffect; else: EnemyActionEffect }
+  | { kind: "destroyOwnPart"; part: BodyPartName }
+  | { kind: "stealCard"; max: number; onEmpty?: "rage" }
+  | { kind: "nothing" };
+
+export interface EnemyActionDefinition {
+  icon: string;
+  effect: EnemyActionEffect;
+  /** La acción termina la Ira del enemigo antes de resolverse. */
+  endsRage?: boolean;
+}
+
+export interface WeightedEnemyAction {
+  action: EnemyActionId;
+  weight: number;
+}
+
+export interface EnemyDefinition {
+  id: string;
+  name: string;
+  category: EnemyCategory;
+  parts: Record<BodyPartName, number>;
+  /** Acciones que elige en cada fase enemiga, con su peso relativo. */
+  actions: WeightedEnemyAction[];
+  /** Acción forzada mientras está en Ira. */
+  rageAction?: EnemyActionId;
+  lootPool?: WeightedLootEntry[];
+}
+
+export interface WeightedEncounter {
+  enemy: string;
   weight: number;
 }
 

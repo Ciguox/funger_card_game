@@ -1,7 +1,6 @@
 import type { CharacterState, ConditionId, CurableEffectId, StatusEffect, StatusEffectId } from "../model/types";
 
 export const SANITY_STATES = ["despair", "madness", "panic"] as const satisfies readonly StatusEffectId[];
-export const TEAR_BLEED_STACKS = 2;
 export const POISON_DAMAGE = 2;
 export const GANGRENE_MAX_HEALTH_LOSS = 3;
 /** Estados que terminan al acabar el combate. */

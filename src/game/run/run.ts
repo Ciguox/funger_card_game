@@ -1,7 +1,8 @@
-import { ENEMY_DEFINITIONS } from "../content/enemies";
+import { getEnemyDefinition, PURSUER_BOSS_ID } from "../content/enemies";
+import { ROOM_ENCOUNTERS } from "../content/encounters";
 import { getCardDefinition } from "../content/cards";
 import { CONSUMABLE_IDS, EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_INVENTORY_SIZE, PANTRY_CHOICES, PANTRY_DRINK_CHOICES, PANTRY_EXTRA_ITEMS, PANTRY_REMEDY_CHOICES } from "../content/items";
-import { nextRandom } from "../engine/random";
+import { nextRandom, pickWeighted } from "../engine/random";
 import { applyRestoreCard, canRestoreCharacter, getUselessRestoreMessage, NO_DEFENSE } from "../engine/combat";
 import { tickBleedAndPoison } from "../engine/statusEffects";
 import { generateDungeon, getRoomTypeName } from "../generation/map";
@@ -9,7 +10,8 @@ import { t } from "../../i18n";
 import type { CardInstance, CharacterState, CombatSetupEnemy, ConsumableId, Difficulty, PendingRoomInteraction, RoomNode, RoomType, RunState } from "../model/types";
 import { createStarterCharacter } from "./createDemoCombat";
 
-const COMBAT_ROOM_TYPES = new Set<RoomType>(["hall_combat", "cell_combat"]);
+/** Una sala es de combate si tiene encuentros definidos (content/encounters.ts). */
+const COMBAT_ROOM_TYPES = new Set(Object.keys(ROOM_ENCOUNTERS) as RoomType[]);
 
 export function createInitialRun(seed = Date.now() >>> 0): RunState {
   const mapResult = generateDungeon(seed || 1);
@@ -429,8 +431,8 @@ export function reachBoss(run: RunState): RunState {
 }
 
 export function getBossEncounter(): CombatSetupEnemy[] {
-  const guard = ENEMY_DEFINITIONS.guard;
-  return [{ id: "pursuer-boss", definitionId: guard.id, name: t.enemies.pursuerBoss, parts: { head: 15, torso: 120, legs: 30 } }];
+  const boss = getEnemyDefinition(PURSUER_BOSS_ID);
+  return [{ id: "pursuer-boss", definitionId: boss.id, name: boss.name, parts: { ...boss.parts } }];
 }
 
 export function roomNeedsCombat(type: RoomType): boolean {
@@ -438,9 +440,18 @@ export function roomNeedsCombat(type: RoomType): boolean {
 }
 
 export function getRoomEncounter(type: RoomType, floor: number, initialSeed: number): { enemies: CombatSetupEnemy[]; nextSeed: number } {
-  if (!COMBAT_ROOM_TYPES.has(type)) return { enemies: [], nextSeed: initialSeed >>> 0 };
-  const encounterType = type === "hall_combat" ? ENEMY_DEFINITIONS.zombie : ENEMY_DEFINITIONS.guard;
-  const random = nextRandom(initialSeed >>> 0);
+  const pool = ROOM_ENCOUNTERS[type];
+  if (!pool || pool.length === 0) return { enemies: [], nextSeed: initialSeed >>> 0 };
+  let seed = initialSeed >>> 0;
+  let picked = pool[0];
+  // Solo se tira para elegir el enemigo si la sala admite varios, para no alterar las semillas existentes.
+  if (pool.length > 1) {
+    const enemyRoll = nextRandom(seed);
+    seed = enemyRoll.seed;
+    picked = pickWeighted(pool, enemyRoll.value);
+  }
+  const encounterType = getEnemyDefinition(picked.enemy);
+  const random = nextRandom(seed);
   const enemyCount = 1 + Math.floor(random.value * Math.min(3, floor + 1));
   const enemies = Array.from({ length: enemyCount }, (_, index) => ({
     id: `floor-${floor + 1}-${encounterType.id}-${index + 1}`,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyEnemyDamage, discardUnassignedLoot, endPlayerPhase, NO_DEFENSE, playCard, resolveEnemyPhase, startCombat } from "./combat";
+import { ENEMY_DEFINITIONS } from "../content/enemies";
+import { applyEnemyDamage, discardUnassignedLoot, endPlayerPhase, getLootRecipientError, NO_DEFENSE, playCard, resolveEnemyPhase, startCombat } from "./combat";
 import type { CardInstance, CombatSetupCharacter, CombatSetupEnemy, CombatState } from "../model/types";
 
 function makeCard(definitionId: string): CardInstance {
@@ -114,6 +115,22 @@ describe("estados en combate", () => {
     const { card, state } = createCombat("short_sword", { conditions: ["confused"] });
     expect(playCard(state, card.instanceId, "enemy", "torso").succeeded).toBe(false);
     expect(endPlayerPhase(state).state.party[0].conditions).toEqual([]);
+  });
+});
+
+describe("botín de equipo", () => {
+  it("el guardia puede soltar Espada larga y Escudo", () => {
+    const pool = ENEMY_DEFINITIONS.guard.lootPool ?? [];
+    expect(pool).toContainEqual({ definitionId: "long_sword", weight: 1 });
+    expect(pool).toContainEqual({ definitionId: "shield", weight: 1 });
+  });
+
+  it("no deja asignar una pieza de equipo por encima de su límite de copias", () => {
+    const shields = Array.from({ length: 4 }, (_, index) => ({ instanceId: `shield-${index}`, definitionId: "shield", ownerId: "hero" }));
+    const { state } = createCombat("short_sword", { deck: [makeCard("short_sword"), ...shields] });
+
+    expect(getLootRecipientError(state, "hero", "shield")).not.toBeNull();
+    expect(getLootRecipientError(state, "hero", "long_sword")).toBeNull();
   });
 });
 

@@ -17,6 +17,13 @@ export function shuffleWithSeed<T>(items: readonly T[], initialSeed: number): { 
   return { items: shuffled, seed };
 }
 
+/** Elige un elemento según su peso relativo con un valor aleatorio en [0, 1). */
+export function pickWeighted<T extends { weight: number }>(items: readonly T[], value: number): T {
+  const total = items.reduce((sum, item) => sum + item.weight, 0);
+  let remaining = value * total;
+  return items.find((item) => (remaining -= item.weight) < 0) ?? items[items.length - 1];
+}
+
 export function rollD20(seed: number): { seed: number; roll: number } {
   const random = nextRandom(seed);
   return { seed: random.seed, roll: Math.floor(random.value * 20) + 1 };

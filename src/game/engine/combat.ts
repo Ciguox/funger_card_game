@@ -1,6 +1,7 @@
 import { getCardDefinition } from "../content/cards";
-import { ENEMY_DEFINITIONS } from "../content/enemies";
-import { MAX_DECK_SIZE } from "../content/items";
+import { ENEMY_ACTIONS, describeEnemyEffect } from "../content/enemyActions";
+import { ENEMY_DEFINITIONS, getEnemyDefinition } from "../content/enemies";
+import { EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE } from "../content/items";
 import { t } from "../../i18n";
 import type {
   ActionResult,
@@ -13,28 +14,18 @@ import type {
   CombatSetupEnemy,
   CombatState,
   DefenseEffect,
+  EnemyActionEffect,
   EnemyActionId,
   EnemyIntent,
   EnemyState,
   ResourceKind,
 } from "../model/types";
-import { nextRandom, rollD20, shuffleWithSeed } from "./random";
-import { CARD_LOCK_CONDITIONS, COMBAT_ONLY_CONDITIONS, cureEffect, hasCondition, hasCurableEffect, TEAR_BLEED_STACKS, tickBleedAndPoison } from "./statusEffects";
+import { nextRandom, pickWeighted, rollD20, shuffleWithSeed } from "./random";
+import { applyCondition, CARD_LOCK_CONDITIONS, COMBAT_ONLY_CONDITIONS, cureEffect, hasCondition, hasCurableEffect, tickBleedAndPoison } from "./statusEffects";
 
 const HAND_SIZE_PER_CHARACTER = 3;
 export const UNASSIGNED_LOOT_OWNER_ID = "unassigned-loot";
 export const NO_DEFENSE: ActiveDefense = { armor: 0, charges: 0, percentage: 0 };
-
-const INTENT_INFO: Record<EnemyActionId, Omit<EnemyIntent, "action" | "targetCharacterId">> = {
-  zombie_attack: { icon: "⚔️", ...t.enemyIntents.zombie_attack },
-  lament: { icon: "💀", ...t.enemyIntents.lament },
-  tear: { icon: "🩸", ...t.enemyIntents.tear },
-  slash: { icon: "🗡️", ...t.enemyIntents.slash },
-  smash: { icon: "💥", ...t.enemyIntents.smash },
-  bribe: { icon: "🃏", ...t.enemyIntents.bribe },
-  wrath: { icon: "🔥", ...t.enemyIntents.wrath },
-  panic: { icon: "…", ...t.enemyIntents.panic },
-};
 
 function makeEnemy(setup: CombatSetupEnemy): EnemyState {
   return {
@@ -132,7 +123,8 @@ function finishIfNeeded(state: CombatState): CombatState {
 }
 
 function makeIntent(action: EnemyActionId, targetCharacterId: string): EnemyIntent {
-  return { action, targetCharacterId, ...INTENT_INFO[action] };
+  const definition = ENEMY_ACTIONS[action];
+  return { action, targetCharacterId, icon: definition.icon, label: t.enemyIntents[action].label, description: describeEnemyEffect(definition.effect) };
 }
 
 function prepareEnemyIntents(state: CombatState): CombatState {
@@ -143,18 +135,14 @@ function prepareEnemyIntents(state: CombatState): CombatState {
   const enemies = state.enemies.map((enemy) => {
     if (enemy.defeated) return { ...enemy, intent: null };
 
+    const definition = getEnemyDefinition(enemy.definitionId);
     let action: EnemyActionId;
-    if (enemy.definitionId === "guard" && enemy.rage) {
-      action = "wrath";
+    if (enemy.rage && definition.rageAction) {
+      action = definition.rageAction;
     } else {
       const actionRoll = nextRandom(seed);
       seed = actionRoll.seed;
-      const roll = Math.floor(actionRoll.value * 100);
-      if (enemy.definitionId === "zombie") {
-        action = roll < 33 ? "zombie_attack" : roll < 66 ? "lament" : roll < 99 ? "tear" : "panic";
-      } else {
-        action = roll < 33 ? "slash" : roll < 66 ? "smash" : roll < 99 ? "bribe" : "panic";
-      }
+      action = pickWeighted(definition.actions, actionRoll.value).action;
     }
 
     const targetRoll = nextRandom(seed);
@@ -332,11 +320,7 @@ export function playCard(
       if (totalWeight <= 0) continue;
       const lootRoll = nextRandom(seed);
       seed = lootRoll.seed;
-      let weightedChoice = lootRoll.value * totalWeight;
-      const selectedLoot = pool.find((entry) => {
-        weightedChoice -= entry.weight;
-        return weightedChoice < 0;
-      }) ?? pool[pool.length - 1];
+      const selectedLoot = pickWeighted(pool, lootRoll.value);
       const lootCard: CardInstance = { instanceId: `loot-${defeatedEnemy.id}-${state.round}-${seed}`, definitionId: selectedLoot.definitionId, ownerId: UNASSIGNED_LOOT_OWNER_ID };
       newLoot.push(lootCard);
       pendingLoot.push({ cardInstanceId: lootCard.instanceId, enemyName: defeatedEnemy.name });
@@ -398,7 +382,7 @@ export function assignLootCard(state: CombatState, cardInstanceId: string, chara
   const isPendingLoot = state.pendingLoot.some((loot) => loot.cardInstanceId === cardInstanceId);
   const card = isPendingLoot ? state.hand.find((item) => item.instanceId === cardInstanceId && item.ownerId === UNASSIGNED_LOOT_OWNER_ID) : undefined;
   if (!card) return fail(state, t.combat.messages.staleLoot);
-  const recipientError = getLootRecipientError(state, characterId);
+  const recipientError = getLootRecipientError(state, characterId, card.definitionId);
   if (recipientError) return fail(state, recipientError);
   const character = state.party.find((member) => member.id === characterId)!;
   const ownedCard = { ...card, ownerId: character.id };
@@ -412,11 +396,16 @@ export function assignLootCard(state: CombatState, cardInstanceId: string, chara
   return { state: nextState, message: t.combat.messages.cardReceived(character.name, getCardDefinition(card.definitionId).name), succeeded: true };
 }
 
-export function getLootRecipientError(state: CombatState, characterId: string): string | null {
+/** Con definitionId comprueba también el límite de copias del equipo, que el botín puede incluir. */
+export function getLootRecipientError(state: CombatState, characterId: string, definitionId?: string): string | null {
   if (state.phase !== "player") return t.combat.messages.lootPlayerPhaseOnly;
   const character = state.party.find((member) => member.id === characterId && member.alive);
   if (!character) return t.combat.messages.chooseLivingMember;
   if (character.deck.length >= MAX_DECK_SIZE) return t.combat.messages.deckFull(character.name);
+  const copyLimit = definitionId ? EQUIPMENT_COPY_LIMITS[definitionId] : undefined;
+  if (copyLimit !== undefined && character.deck.filter((card) => card.definitionId === definitionId).length >= copyLimit) {
+    return t.runMessages.equipmentCopyLimit(getCardDefinition(definitionId!).name, copyLimit);
+  }
   return null;
 }
 
@@ -457,63 +446,61 @@ export function applyEnemyDamage(state: CombatState, characterId: string, rawDam
   return { state: nextState, message, succeeded: true };
 }
 
-function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyIntent): CombatState {
-  let nextState = state;
-  let enemy = nextState.enemies.find((item) => item.id === enemyId);
-  if (!enemy || enemy.defeated) return nextState;
-  let target = nextState.party.find((member) => member.id === intent.targetCharacterId && member.alive);
-  if (!target) target = nextState.party.find((member) => member.alive);
-  if (!target && intent.action !== "smash" && intent.action !== "panic" && intent.action !== "lament") {
-    return finishCombat(nextState, "defeat");
-  }
+interface EnemyActionContext {
+  enemyId: string;
+  enemyName: string;
+  action: EnemyActionId;
+  label: string;
+  target: CharacterState | undefined;
+}
 
-  switch (intent.action) {
-    case "zombie_attack":
-    case "slash": {
-      const amount = intent.action === "slash" ? 4 : 2;
-      const result = hurtCharacter(nextState, target!.id, amount);
-      const message = t.combat.messages.enemyAttack(enemy.name, intent.label, target!.name, result.damage);
-      nextState = { ...result.state, log: [...result.state.log, message] };
-      break;
+/** Los efectos que actúan sobre un integrante necesitan uno vivo; si no queda ninguno, el combate está perdido. */
+function needsTarget(effect: EnemyActionEffect): boolean {
+  return effect.kind === "attack" || effect.kind === "stealCard";
+}
+
+function withLog(state: CombatState, message: string): CombatState {
+  return { ...state, log: [...state.log, message] };
+}
+
+/** Ejecuta un efecto de acción enemiga. Cada acción puede sustituir los textos del registro en i18n (enemyIntents). */
+function applyEnemyEffect(state: CombatState, context: EnemyActionContext, effect: EnemyActionEffect): CombatState {
+  const texts = t.enemyIntents[context.action];
+  const { enemyId, enemyName, target } = context;
+  switch (effect.kind) {
+    case "nothing":
+      return withLog(state, texts.idle?.(enemyName) ?? t.combat.messages.enemyIdle(enemyName));
+    case "chance": {
+      const roll = nextRandom(state.seed);
+      return applyEnemyEffect({ ...state, seed: roll.seed }, context, roll.value < effect.chance ? effect.then : effect.else);
     }
-    case "tear": {
-      const result = hurtCharacter(nextState, target!.id, 2);
-      const party = result.state.party.map((member) => member.id === target!.id ? { ...member, bleed: member.bleed + TEAR_BLEED_STACKS } : member);
-      nextState = { ...result.state, party, log: [...result.state.log, t.combat.messages.enemyTear(enemy.name, target!.name, result.damage)] };
-      break;
+    case "destroyOwnPart": {
+      const enemies = state.enemies.map((item) => item.id === enemyId
+        ? { ...item, parts: { ...item.parts, [effect.part]: { ...item.parts[effect.part], current: 0 } } }
+        : item);
+      return withLog({ ...state, enemies }, texts.selfHarm?.(enemyName) ?? t.combat.messages.enemyDestroysOwnPart(enemyName, context.label, t.bodyParts[effect.part]));
     }
-    case "lament":
-      nextState = { ...nextState, log: [...nextState.log, t.combat.messages.enemyLament(enemy.name)] };
-      break;
-    case "panic":
-      nextState = { ...nextState, log: [...nextState.log, t.combat.messages.enemyPanic(enemy.name)] };
-      break;
-    case "smash": {
-      const random = nextRandom(nextState.seed);
-      nextState = { ...nextState, seed: random.seed };
-      if (random.value < 0.5) {
-        const result = hurtCharacter(nextState, target!.id, 6);
-        nextState = { ...result.state, log: [...result.state.log, t.combat.messages.enemyAttack(enemy.name, intent.label, target!.name, result.damage)] };
-      } else {
-        nextState = {
-          ...nextState,
-          enemies: nextState.enemies.map((item) => item.id === enemyId
-            ? { ...item, parts: { ...item.parts, legs: { ...item.parts.legs, current: 0 } } }
-            : item),
-          log: [...nextState.log, t.combat.messages.enemySmashSelf(enemy.name)],
-        };
+    case "attack": {
+      let nextState = state;
+      if (effect.missChance !== undefined) {
+        const roll = nextRandom(nextState.seed);
+        nextState = { ...nextState, seed: roll.seed };
+        if (roll.value < effect.missChance) return withLog(nextState, texts.miss?.(enemyName) ?? t.combat.messages.enemyMiss(enemyName, context.label));
       }
-      break;
+      const result = hurtCharacter(nextState, target!.id, effect.damage);
+      const party = result.state.party.map((member) => {
+        if (member.id !== target!.id) return member;
+        const bled = effect.bleed ? { ...member, bleed: member.bleed + effect.bleed } : member;
+        return effect.condition ? applyCondition(bled, effect.condition) : bled;
+      });
+      return withLog({ ...result.state, party }, texts.hit?.(enemyName, target!.name, result.damage) ?? t.combat.messages.enemyAttack(enemyName, context.label, target!.name, result.damage));
     }
-    case "bribe": {
-      enemy = nextState.enemies.find((item) => item.id === enemyId)!;
-      if (enemy.stealCount >= 3) {
-        nextState = { ...nextState, log: [...nextState.log, t.combat.messages.bribeLimit(enemy.name)] };
-        break;
-      }
-      const currentVictim = nextState.party.find((member) => member.id === target!.id)!;
+    case "stealCard": {
+      const enemy = state.enemies.find((item) => item.id === enemyId)!;
+      if (enemy.stealCount >= effect.max) return withLog(state, t.combat.messages.stealLimit(enemyName, context.label));
+      const currentVictim = state.party.find((member) => member.id === target!.id)!;
       let victim = { ...currentVictim, drawPile: [...currentVictim.drawPile], discardPile: [...currentVictim.discardPile] };
-      let seed = nextState.seed;
+      let seed = state.seed;
       if (victim.drawPile.length === 0 && victim.discardPile.length > 0) {
         const shuffled = shuffleWithSeed(victim.discardPile, seed);
         seed = shuffled.seed;
@@ -521,42 +508,35 @@ function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyInte
       }
       const stolen = victim.drawPile.pop();
       if (!stolen) {
-        nextState = {
-          ...nextState,
+        const enraged = effect.onEmpty === "rage";
+        return withLog({
+          ...state,
           seed,
-          enemies: nextState.enemies.map((item) => item.id === enemyId ? { ...item, rage: true } : item),
-          log: [...nextState.log, t.combat.messages.bribeEmpty(enemy.name)],
-        };
-        break;
+          enemies: enraged ? state.enemies.map((item) => item.id === enemyId ? { ...item, rage: true } : item) : state.enemies,
+        }, enraged ? t.combat.messages.stealEmptyRage(enemyName) : t.combat.messages.stealEmpty(enemyName));
       }
-      const party = nextState.party.map((member) => member.id === victim.id
+      const party = state.party.map((member) => member.id === victim.id
         ? { ...victim, nextHandReduction: Math.min(HAND_SIZE_PER_CHARACTER, victim.nextHandReduction + 1) }
         : member);
-      const enemies = nextState.enemies.map((item) => item.id === enemyId
+      const enemies = state.enemies.map((item) => item.id === enemyId
         ? { ...item, stealCount: item.stealCount + 1, stolenCards: [...item.stolenCards, stolen] }
         : item);
-      nextState = {
-        ...nextState,
-        seed,
-        party,
-        enemies,
-        log: [...nextState.log, t.combat.messages.bribeSuccess(enemy.name, getCardDefinition(stolen.definitionId).name, victim.name)],
-      };
-      break;
-    }
-    case "wrath": {
-      const random = nextRandom(nextState.seed);
-      nextState = { ...nextState, seed: random.seed };
-      nextState = { ...nextState, enemies: nextState.enemies.map((item) => item.id === enemyId ? { ...item, rage: false } : item) };
-      if (random.value < 0.5) {
-        nextState = { ...nextState, log: [...nextState.log, t.combat.messages.wrathMiss(enemy.name)] };
-      } else {
-        const result = hurtCharacter(nextState, target!.id, 8);
-        nextState = { ...result.state, log: [...result.state.log, t.combat.messages.wrathHit(enemy.name, target!.name, result.damage)] };
-      }
-      break;
+      return withLog({ ...state, seed, party, enemies }, t.combat.messages.stealSuccess(enemyName, context.label, getCardDefinition(stolen.definitionId).name, victim.name));
     }
   }
+}
+
+function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyIntent): CombatState {
+  let nextState = state;
+  const enemy = nextState.enemies.find((item) => item.id === enemyId);
+  if (!enemy || enemy.defeated) return nextState;
+  const action = ENEMY_ACTIONS[intent.action];
+  let target = nextState.party.find((member) => member.id === intent.targetCharacterId && member.alive);
+  if (!target) target = nextState.party.find((member) => member.alive);
+  if (!target && needsTarget(action.effect)) return finishCombat(nextState, "defeat");
+
+  if (action.endsRage) nextState = { ...nextState, enemies: nextState.enemies.map((item) => item.id === enemyId ? { ...item, rage: false } : item) };
+  nextState = applyEnemyEffect(nextState, { enemyId, enemyName: enemy.name, action: intent.action, label: intent.label, target }, action.effect);
 
   const currentEnemy = nextState.enemies.find((item) => item.id === enemyId);
   if (currentEnemy && !currentEnemy.rage) {

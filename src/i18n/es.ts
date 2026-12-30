@@ -1,4 +1,4 @@
-import type { BodyPartName, EnemyActionId, ResourceKind, RoomType, StatusEffectId } from "../game/model/types";
+import type { BodyPartName, EnemyActionId, EnemyCategory, ResourceKind, RoomType, StatusEffectId } from "../game/model/types";
 
 interface StatusEffectText {
   name: string;
@@ -8,6 +8,20 @@ interface StatusEffectText {
 
 /** Exige un texto por efecto y da a todas las descripciones la misma firma. */
 function statusTexts(texts: Record<StatusEffectId, StatusEffectText>): Record<StatusEffectId, StatusEffectText> {
+  return texts;
+}
+
+interface EnemyActionText {
+  label: string;
+  /** Textos opcionales del registro; si faltan, se usa el mensaje genérico del efecto. */
+  hit?: (enemy: string, target: string, damage: number) => string;
+  miss?: (enemy: string) => string;
+  idle?: (enemy: string) => string;
+  selfHarm?: (enemy: string) => string;
+}
+
+/** Exige un texto por acción enemiga y da a todos la misma forma. */
+function actionTexts(texts: Record<EnemyActionId, EnemyActionText>): Record<EnemyActionId, EnemyActionText> {
   return texts;
 }
 
@@ -74,7 +88,7 @@ export const es = {
     guard: "Guardia",
     pursuerBoss: "Jefe perseguidor",
     defeated: "Derrotado",
-    categories: { zombie: "No muerto", guard: "Humano" },
+    categories: { undead: "No muerto", human: "Humano", pursuer: "Perseguidor" } satisfies Record<EnemyCategory, string>,
   },
   bodyParts: {
     head: "Cabeza",
@@ -103,16 +117,29 @@ export const es = {
     allShort: "todas",
     tooltip: (effect: string, stacks: number | "all" | null) => stacks === null ? `Cura: ${effect}.` : `Cura: ${effect}, ${stacks === "all" ? "todas las acumulaciones" : `${stacks} acumulaciones`}.`,
   },
-  enemyIntents: {
-    zombie_attack: { label: "Ataque", description: "Inflige 2 de daño a un integrante." },
-    lament: { label: "Lamento", description: "No produce ningún efecto." },
-    tear: { label: "Desgarro", description: "Inflige 2 de daño y añade 2 acumulaciones de sangrado." },
-    slash: { label: "Tajo", description: "Inflige 4 de daño a un integrante." },
-    smash: { label: "Destrozo", description: "Tiene un 50% de atacar por 6 o destruir sus propias piernas." },
-    bribe: { label: "Soborno", description: "Roba una carta y reduce la siguiente mano del objetivo." },
-    wrath: { label: "Cólera", description: "Tiene un 50% de fallar; si acierta, inflige 8 de daño." },
-    panic: { label: "Pánico", description: "El enemigo no hace nada." },
-  } satisfies Record<EnemyActionId, { label: string; description: string }>,
+  /** Nombre de cada acción enemiga y, opcionalmente, textos propios para el registro de combate. */
+  enemyIntents: actionTexts({
+    zombie_attack: { label: "Ataque" },
+    lament: { label: "Lamento", idle: (enemy) => `${enemy} lanza un lamento. No ocurre nada.` },
+    tear: { label: "Desgarro", hit: (enemy, target, damage) => `${enemy} desgarra a ${target}: recibe ${damage} y empieza a sangrar.` },
+    slash: { label: "Tajo" },
+    smash: { label: "Destrozo", selfHarm: (enemy) => `${enemy} usa Destrozo y se destruye sus propias piernas.` },
+    bribe: { label: "Soborno" },
+    wrath: { label: "Cólera", hit: (enemy, target, damage) => `${enemy} desata Cólera: ${target} recibe ${damage} de daño.`, miss: (enemy) => `${enemy} desata Cólera, pero falla.` },
+    hesitate: { label: "Vacilación", idle: (enemy) => `${enemy} vacila y no hace nada.` },
+  }),
+  /** Piezas para describir las acciones enemigas a partir de sus parámetros (content/enemyActions.ts). */
+  enemyEffects: {
+    attack: (damage: number) => `Inflige ${damage} de daño a un integrante`,
+    bleed: (stacks: number) => `añade ${stacks} ${stacks === 1 ? "acumulación" : "acumulaciones"} de sangrado`,
+    condition: (effect: string) => `causa ${effect}`,
+    miss: (percent: number) => `tiene un ${percent}% de probabilidad de fallar`,
+    join: (parts: string[]) => `${parts.join("; ")}.`,
+    chance: (percent: number, then: string, otherwise: string) => `${percent}%: ${then.replace(/\.$/, "")}. Si no: ${otherwise}`,
+    destroyOwnPart: (part: string) => `Se destruye su propia parte: ${part.toLowerCase()}.`,
+    stealCard: (max: number, rage: boolean) => `Roba una carta del mazo del objetivo y reduce su siguiente mano (máximo ${max} por combate).${rage ? " Si no encuentra cartas, entra en Ira." : ""}`,
+    nothing: "No hace nada.",
+  },
   rooms: {
     names: {
       hall_combat: "Pasillo con combate",
@@ -318,15 +345,13 @@ export const es = {
       playerRestores: (actor: string, card: string, target: string) => `${actor} usa ${card} sobre ${target}.`,
       targetTakesDamage: (target: string, damage: number) => `${target} recibe ${damage} de daño.`,
       enemyAttack: (enemy: string, action: string, target: string, damage: number) => `${enemy} usa ${action}: ${target} recibe ${damage} de daño.`,
-      enemyTear: (enemy: string, target: string, damage: number) => `${enemy} desgarra a ${target}: recibe ${damage} y empieza a sangrar.`,
-      enemyLament: (enemy: string) => `${enemy} lanza un lamento. No ocurre nada.`,
-      enemyPanic: (enemy: string) => `${enemy} entra en pánico y no hace nada.`,
-      enemySmashSelf: (enemy: string) => `${enemy} usa Destrozo y se destruye sus propias piernas.`,
-      bribeLimit: (enemy: string) => `${enemy} intenta Soborno, pero ya robó el máximo de cartas.`,
-      bribeEmpty: (enemy: string) => `${enemy} no encuentra cartas para robar y entra en Ira.`,
-      bribeSuccess: (enemy: string, card: string, target: string) => `${enemy} usa Soborno: roba ${card} y reduce la próxima mano de ${target}.`,
-      wrathMiss: (enemy: string) => `${enemy} desata Cólera, pero falla.`,
-      wrathHit: (enemy: string, target: string, damage: number) => `${enemy} desata Cólera: ${target} recibe ${damage} de daño.`,
+      enemyIdle: (enemy: string) => `${enemy} no hace nada.`,
+      enemyMiss: (enemy: string, action: string) => `${enemy} usa ${action}, pero falla.`,
+      enemyDestroysOwnPart: (enemy: string, action: string, part: string) => `${enemy} usa ${action} y se destruye: ${part.toLowerCase()}.`,
+      stealLimit: (enemy: string, action: string) => `${enemy} intenta ${action}, pero ya robó el máximo de cartas.`,
+      stealEmpty: (enemy: string) => `${enemy} no encuentra cartas para robar.`,
+      stealEmptyRage: (enemy: string) => `${enemy} no encuentra cartas para robar y entra en Ira.`,
+      stealSuccess: (enemy: string, action: string, card: string, target: string) => `${enemy} usa ${action}: roba ${card} y reduce la próxima mano de ${target}.`,
       bleedDamage: (character: string, damage: number) => `${character} sufre ${damage} de daño por sangrado.`,
       poisonDamage: (character: string, damage: number) => `${character} sufre ${damage} de daño por veneno.`,
       burnDamage: (character: string, damage: number) => `${character} sufre ${damage} de daño por la quemadura.`,
@@ -386,6 +411,7 @@ export const es = {
   },
   errors: {
     missingCardDefinition: (id: string) => `No existe la definición de carta: ${id}`,
+    missingEnemyDefinition: (id: string) => `No existe la definición de enemigo: ${id}`,
   },
 } as const;
 

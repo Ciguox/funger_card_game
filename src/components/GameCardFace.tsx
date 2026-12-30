@@ -4,7 +4,7 @@ import { t } from "../i18n";
 import { getCardCures, STATUS_ICONS } from "./statusEffects";
 
 const ILLUSTRATIONS: Record<string, string> = {
-  short_sword: "🗡️", basic_block: "🛡️", beer: "🍺", wine: "🍷", whisky: "🥃",
+  short_sword: "🗡️", basic_block: "🛡️", long_sword: "⚔️", shield: "🔰", beer: "🍺", wine: "🍷", whisky: "🥃",
   potato: "🥔", meat: "🥩", stew: "🍲", bandage: "🩹", dagger: "🔪", antidote: "🧪", green_herb: "🌿", water: "💧",
 };
 

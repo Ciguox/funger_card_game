@@ -45,13 +45,11 @@ El mapa y la partida actual solo viven en memoria; no hay guardado ni reanudaci�
 
 Cambios decididos que el código aún no refleja. Al implementar uno, quítalo de esta lista.
 
-1. **Jefe perseguidor** ([diseno/jefe.md](diseno/jefe.md)): el contador por partida, la victoria al derrotar al jefe, los límites de 120/60/40 y la definición única del jefe en el avance de partida ya están implementados. Falta darle ficha propia en lugar del guardia con vida triplicada (15/120/30) y añadir los altares de su sala; ambos dependen de los puntos «Por definir» de ese documento.
-2. **Vacilación** ([diseno/combate.md](diseno/combate.md#turnos-y-acciones)): renombrar en la interfaz la acción enemiga que no hace nada (antes «Pánico»).
-3. **Personajes reclutables** ([diseno/personajes.md](diseno/personajes.md)): catálogo de personajes con identidad, requisitos, encuentros e intercambios.
-4. **Ilusiones** ([diseno/combate.md](diseno/combate.md#ilusiones)): no están implementadas, tampoco las que generan los personajes sin cordura.
-5. **Armería** ([diseno/mazmorra.md](diseno/mazmorra.md)): nuevo tipo de sala con sus tres variantes y los pesos de sala actualizados.
-6. **Botín del guardia** ([diseno/mazmorra.md](diseno/mazmorra.md#botín-enemigo)): añadir Espada larga y Escudo con peso 1.
-7. **Puntuación** ([diseno/puntuacion.md](diseno/puntuacion.md)): no está implementada.
+1. **Jefe perseguidor** ([diseno/jefe.md](diseno/jefe.md)): el contador por partida, la victoria al derrotar al jefe, los límites de 120/60/40 y la definición única del jefe en el avance de partida ya están implementados. El jefe ya tiene ficha propia (`pursuer_boss` en `src/game/content/enemies.ts`), pero con valores provisionales: las partes 15/120/30, las acciones del guardia y ningún botín. Faltan sus partes y acciones definitivas y los altares de su sala; ambos dependen de los puntos «Por definir» de ese documento.
+2. **Personajes reclutables** ([diseno/personajes.md](diseno/personajes.md)): catálogo de personajes con identidad, requisitos, encuentros e intercambios.
+3. **Ilusiones** ([diseno/combate.md](diseno/combate.md#ilusiones)): no están implementadas, tampoco las que generan los personajes sin cordura.
+4. **Armería** ([diseno/mazmorra.md](diseno/mazmorra.md)): nuevo tipo de sala con sus tres variantes y los pesos de sala actualizados.
+5. **Puntuación** ([diseno/puntuacion.md](diseno/puntuacion.md)): no está implementada.
 
 ## Decisiones pendientes
 

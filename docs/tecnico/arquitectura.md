@@ -47,6 +47,16 @@ Los nombres son una guía, no una obligación de crear todos esos archivos desde
 - **Presentación:** representa el estado y envía comandos al motor. No calcula daño, robo, azar, costes ni efectos de hambre o cordura por su cuenta.
 - **Persistencia:** serializa una versión explícita del estado de partida y de los resultados. Al cargar, valida y migra datos de versiones anteriores; las definiciones del catálogo se referencian por ID, no copiando componentes visuales al guardado.
 
+## Cómo añadir un enemigo
+
+Los enemigos son datos; el motor (`engine/combat.ts`) no conoce ningún enemigo por su nombre.
+
+1. **Acciones** (`content/enemyActions.ts`): si la acción no existe, añádela a `ENEMY_ACTIONS` con su icono y su efecto. Los efectos disponibles son `attack` (daño, y opcionalmente probabilidad de fallo, sangrado o condición), `chance` (una tirada que elige entre dos efectos), `destroyOwnPart`, `stealCard` y `nothing`. Añade su id a `EnemyActionId` en `model/types.ts` y su nombre en `enemyIntents` de `i18n/es.ts`. La descripción del tooltip se genera a partir del efecto; los textos propios del registro (`hit`, `miss`, `idle`, `selfHarm`) son opcionales. Solo un comportamiento nuevo, no cubierto por esos efectos, necesita un caso nuevo en `applyEnemyEffect`.
+2. **Ficha** (`content/enemies.ts`): añade una entrada a `ENEMY_DEFINITIONS` con su categoría, la vida de cada parte, las acciones con su peso, la acción de Ira (`rageAction`, opcional) y el botín con sus pesos (`lootPool`, opcional). Los pesos son relativos: 33/33/33/1 equivale a 33%, 33%, 33% y 1%.
+3. **Encuentros** (`content/encounters.ts`): añade el enemigo a la lista de la sala donde aparece, con su peso. Una sala con encuentros es una sala de combate. Si una sala tiene un solo enemigo posible no se gasta tirada para elegirlo, de modo que las semillas existentes siguen dando las mismas partidas.
+
+El jefe perseguidor es una ficha más (`PURSUER_BOSS_ID`); `run/run.ts` lo prepara a partir de ella.
+
 ## Flujo de una acción de combate
 
 1. La interfaz envía un comando con la carta, el personaje que la juega y el objetivo elegido.

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEventHandler, type Ref } from "react";
 import { getCardDefinition } from "../../game/content/cards";
+import { getEnemyDefinition } from "../../game/content/enemies";
 import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharacterCard";
 import { STATUS_ICONS, useStatusTransitions } from "../../components/statusEffects";
 import { GameCardFace } from "../../components/GameCardFace";
@@ -444,7 +445,7 @@ function LootChoiceModal({ game, inventoryCount, onChooseCharacter, onChooseInve
   if (!card) return null;
   const cardName = getCardDefinition(card.definitionId).name;
   const recipients = game.party.filter((character) => character.alive);
-  const noAvailableDestination = recipients.every((character) => getLootRecipientError(game, character.id) !== null) && inventoryCount >= MAX_INVENTORY_SIZE;
+  const noAvailableDestination = recipients.every((character) => getLootRecipientError(game, character.id, card.definitionId) !== null) && inventoryCount >= MAX_INVENTORY_SIZE;
   return (
     <div className="loot-choice-backdrop">
       <section className="loot-choice-modal" role="dialog" aria-modal="true" aria-labelledby="loot-choice-title">
@@ -452,7 +453,7 @@ function LootChoiceModal({ game, inventoryCount, onChooseCharacter, onChooseInve
         <h2 id="loot-choice-title">{t.combat.lootQuestion(pending.enemyName, cardName)}</h2>
         <article className="card-preview loot-choice-card"><GameCardFace card={card} ownerName={t.combat.rewardInventory} /></article>
         <div className="loot-recipient-options">
-          {recipients.map((character) => { const error = getLootRecipientError(game, character.id); return <button key={character.id} disabled={error !== null} title={error ?? undefined} onClick={() => onChooseCharacter(card.instanceId, character.id)}><strong>{character.name}</strong><small>{t.combat.deckCards(character.deck.length)}</small></button>; })}
+          {recipients.map((character) => { const error = getLootRecipientError(game, character.id, card.definitionId); return <button key={character.id} disabled={error !== null} title={error ?? undefined} onClick={() => onChooseCharacter(card.instanceId, character.id)}><strong>{character.name}</strong><small>{t.combat.deckCards(character.deck.length)}</small></button>; })}
           <button disabled={inventoryCount >= MAX_INVENTORY_SIZE} onClick={() => onChooseInventory(card.instanceId)}><strong>{t.combat.inventoryLabel}</strong><small>{t.combat.inventoryCount(inventoryCount)}</small></button>
         </div>
         {noAvailableDestination && <button className="loot-leave-button" onClick={() => onLeaveLoot(card.instanceId)}>{t.combat.leaveLootRoom}</button>}
@@ -521,7 +522,7 @@ function EnemyPanel({ enemy, visualEvent, selectedDefinition, draggingDefinition
       {visualEvent?.kind === "enemy-attack" && <ParticleBurst className="enemy-attack-burst" turn={(visualEvent.id * 53) % 360} />}
       {toast && <div key={toast.id} className="enemy-toast" role="status">{toast.message}</div>}
       <div className="enemy-panel-top">
-        <div><span className="eyebrow">{enemy.definitionId === "zombie" ? t.enemies.categories.zombie : t.enemies.categories.guard}</span><h2>{enemy.name}</h2></div>
+        <div><span className="eyebrow">{t.enemies.categories[getEnemyDefinition(enemy.definitionId).category]}</span><h2>{enemy.name}</h2></div>
         <div className="enemy-right">
           {intent && !enemy.defeated && <button className="intent-icon" type="button" aria-label={t.combat.intentAriaLabel(intent.label, intent.description)} data-tooltip={t.combat.intentAriaLabel(intent.label, intent.description)}><span className="intent-emoji" aria-hidden="true">{intent.icon}</span><span className="intent-label">{intent.label}</span></button>}
           {enemy.rage && <span className="rage-label">{t.combat.rage}</span>}
