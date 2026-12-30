@@ -176,6 +176,15 @@ describe("motor de combate", () => {
     expect(result.state.hand).toHaveLength(0);
   });
 
+  it("causa el daño completo con el ataque que gasta el último punto de hambre", () => {
+    const { card, state } = createCombat("short_sword", { hunger: 1, maxHunger: 10 });
+    const result = playCard(state, card.instanceId, "enemy", "torso");
+
+    expect(result.state.party[0].hunger.current).toBe(0);
+    expect(result.state.party[0].health).toEqual({ current: 10, max: 10 });
+    expect(result.state.enemies[0].parts.torso.current).toBe(2);
+  });
+
   it("reduce el daño al mínimo de hambre y puede matar de inanición al gastar vida máxima", () => {
     const { card, state } = createCombat("short_sword", {
       health: 1,

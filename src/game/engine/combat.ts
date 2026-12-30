@@ -265,6 +265,7 @@ export function playCard(
 
     let nextState = state;
     let nextActor = actor;
+    const starving = definition.hungerCost > 0 && actor.hunger.current === 0;
     if (definition.hungerCost > 0) {
       if (nextActor.hunger.current > 0) {
         nextActor = changeResource(nextActor, "hunger", -definition.hungerCost);
@@ -285,7 +286,7 @@ export function playCard(
 
     let hit = true;
     let damage = definition.damage;
-    if (nextActor.hunger.current === 0 && definition.hungerCost > 0) damage = Math.floor(damage / 2);
+    if (starving) damage = Math.floor(damage / 2);
     let seed = nextState.seed;
     if (targetPart === "head" && enemy.parts.legs.current > 0) {
       const result = rollD20(seed);
