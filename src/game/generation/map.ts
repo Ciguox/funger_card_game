@@ -1,6 +1,7 @@
-import type { DungeonFloor, DungeonMap, RegionId, RoomConnection, RoomNode, RoomType } from "../model/types";
+import type { DungeonFloor, DungeonMap, EventId, RegionId, RoomConnection, RoomNode, RoomType } from "../model/types";
+import { getEventEffect } from "../content/events";
 import { ACTIVE_REGIONS } from "../content/regions";
-import { getRegionRooms, isCombatRoom, ROOM_DEFINITIONS } from "../content/rooms";
+import { getRegionRooms, isCombatEvent, isFoodEvent, ROOM_DEFINITIONS } from "../content/rooms";
 import { nextRandom, pickWeighted } from "../engine/random";
 import { t } from "../../i18n";
 
@@ -23,13 +24,17 @@ function pickRegion(cursor: RandomCursor): RegionId {
 
 function makeLayer(floor: number, region: RegionId, layer: number, cursor: RandomCursor): RoomNode[] {
   const roomCount = 1 + Math.floor(roll(cursor) * 4);
-  return Array.from({ length: roomCount }, (_, position) => ({
-    id: `floor-${floor + 1}-layer-${layer + 1}-room-${position + 1}`,
-    type: pickWeighted(getRegionRooms(region), roll(cursor)).type,
-    floor,
-    layer,
-    position,
-  }));
+  return Array.from({ length: roomCount }, (_, position) => {
+    const section = pickWeighted(getRegionRooms(region), roll(cursor));
+    return {
+      id: `floor-${floor + 1}-layer-${layer + 1}-room-${position + 1}`,
+      type: section.type,
+      event: pickWeighted(section.events, roll(cursor)).event,
+      floor,
+      layer,
+      position,
+    };
+  });
 }
 
 function connectLayers(from: RoomNode[], to: RoomNode[], cursor: RandomCursor): RoomConnection[] {
@@ -55,34 +60,41 @@ function connectLayers(from: RoomNode[], to: RoomNode[], cursor: RandomCursor): 
   return connections;
 }
 
-/** Convierte la sala elegida en la primera sala de su región que cumpla la condición, si la región tiene alguna. */
-function replaceRoom(room: RoomNode, floors: DungeonFloor[], matches: (type: RoomType) => boolean): void {
-  const replacement = getRegionRooms(floors[room.floor].region).find((definition) => matches(definition.type));
-  if (replacement) room.type = replacement.type;
+/** Convierte la sala elegida en la primera sección de su región con un evento que cumpla la condición, con ese evento. */
+function replaceRoom(room: RoomNode, floors: DungeonFloor[], matches: (event: EventId) => boolean): void {
+  for (const section of getRegionRooms(floors[room.floor].region)) {
+    const event = section.events.find((candidate) => matches(candidate.event));
+    if (!event) continue;
+    room.type = section.type;
+    room.event = event.event;
+    return;
+  }
 }
 
+/** Garantiza al menos un combate y una comida en toda la mazmorra. */
 function ensureMinimumRooms(floors: DungeonFloor[], cursor: RandomCursor): void {
   const rooms = floors.flatMap((floor) => floor.layers.flat());
-  const givesFood = (type: RoomType) => ROOM_DEFINITIONS[type].givesFood === true;
-  if (!rooms.some((room) => isCombatRoom(room.type))) {
-    replaceRoom(rooms[Math.floor(roll(cursor) * rooms.length)], floors, isCombatRoom);
+  if (!rooms.some((room) => isCombatEvent(room.event))) {
+    replaceRoom(rooms[Math.floor(roll(cursor) * rooms.length)], floors, isCombatEvent);
   }
-  if (!rooms.some((room) => givesFood(room.type))) {
-    const candidates = rooms.filter((room) => !isCombatRoom(room.type));
+  if (!rooms.some((room) => isFoodEvent(room.event))) {
+    const candidates = rooms.filter((room) => !isCombatEvent(room.event));
     const choices = candidates.length > 0 ? candidates : rooms;
-    replaceRoom(choices[Math.floor(roll(cursor) * choices.length)], floors, givesFood);
+    replaceRoom(choices[Math.floor(roll(cursor) * choices.length)], floors, isFoodEvent);
   }
 }
 
-function avoidAdjacentRooms(floors: DungeonFloor[], connections: RoomConnection[], cursor: RandomCursor, transitionRooms: RoomNode[]): void {
+const isRecruitEvent = (event: EventId) => getEventEffect(event).kind === "recruit";
+
+/** Evita dos reclutamientos seguidos en una ruta: el segundo cambia a otro evento de su sección, si lo tiene. */
+function avoidAdjacentRecruitment(floors: DungeonFloor[], connections: RoomConnection[], cursor: RandomCursor, transitionRooms: RoomNode[]): void {
   const roomsById = new Map([...floors.flatMap((floor) => floor.layers.flat()), ...transitionRooms].map((room) => [room.id, room]));
   for (const connection of connections) {
     const from = roomsById.get(connection.from);
     const to = roomsById.get(connection.to);
-    if (from && to && from.type === to.type && ROOM_DEFINITIONS[to.type].avoidAdjacent) {
-      const alternatives = getRegionRooms(floors[to.floor].region).filter((definition) => !definition.avoidAdjacent);
-      to.type = alternatives[Math.floor(roll(cursor) * alternatives.length)].type;
-    }
+    if (!from || !to || !isRecruitEvent(from.event) || !isRecruitEvent(to.event)) continue;
+    const alternatives = ROOM_DEFINITIONS[to.type].events.filter((candidate) => !isRecruitEvent(candidate.event));
+    if (alternatives.length > 0) to.event = pickWeighted(alternatives, roll(cursor)).event;
   }
 }
 
@@ -107,13 +119,13 @@ export function generateDungeon(initialSeed: number): { dungeon: DungeonMap; nex
   for (let floorIndex = 0; floorIndex < floors.length - 1; floorIndex += 1) {
     const previousFloor = floors[floorIndex];
     const nextFloor = floors[floorIndex + 1];
-    const stairs: RoomNode = { id: `stairs-${floorIndex + 1}-${floorIndex + 2}`, type: "stairs", floor: floorIndex, layer: previousFloor.layers.length, position: 0 };
+    const stairs: RoomNode = { id: `stairs-${floorIndex + 1}-${floorIndex + 2}`, type: "stairs", event: "descent", floor: floorIndex, layer: previousFloor.layers.length, position: 0 };
     transitionRooms.push(stairs);
     connections.push(...connectLayers(previousFloor.layers[previousFloor.layers.length - 1], [stairs], cursor));
     connections.push(...connectLayers([stairs], nextFloor.layers[0], cursor));
   }
   ensureMinimumRooms(floors, cursor);
-  avoidAdjacentRooms(floors, connections, cursor, transitionRooms);
+  avoidAdjacentRecruitment(floors, connections, cursor, transitionRooms);
 
   const dungeon: DungeonMap = {
     seed: initialSeed >>> 0,
@@ -127,7 +139,7 @@ export function generateDungeon(initialSeed: number): { dungeon: DungeonMap; nex
 }
 
 export function getRoomTypeName(type: RoomType): string {
-  return t.rooms.names[type];
+  return t.rooms[type];
 }
 
 export function getRoomIcon(type: RoomType): string {

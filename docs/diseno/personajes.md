@@ -16,7 +16,7 @@ Cada personaje aparece una sola vez por partida después de unirse. Mientras no 
 
 Los cuatro personajes seleccionables al inicio también son reclutables durante la partida, cada uno con su propia historia, diálogos y requisitos. El personaje con el que se empieza no aparece como reclutable en esa misma partida.
 
-Cada sala de reclutamiento presenta a un personaje del catálogo, elegido de forma ponderada y reproducible con la semilla de la partida. Los personajes que no definen requisitos propios usan el requisito por defecto ([mazmorra.md](mazmorra.md#requisito-de-reclutamiento-por-defecto)).
+Cada evento de reclutamiento presenta a uno de sus personajes ([mazmorra.md](mazmorra.md#secciones-y-eventos-por-región)), elegido de forma ponderada y reproducible con la semilla de la partida. Los personajes que no definen requisitos propios usan el requisito por defecto ([mazmorra.md](mazmorra.md#requisito-de-reclutamiento-por-defecto)).
 
 El aliado se une con sus tres barras al máximo, y la party admite hasta cuatro integrantes ([supervivencia.md](supervivencia.md)).
 

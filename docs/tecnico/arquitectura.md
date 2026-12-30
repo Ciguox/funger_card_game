@@ -53,22 +53,24 @@ Los enemigos son datos; el motor (`engine/combat.ts`) no conoce ningún enemigo 
 
 1. **Acciones** (`content/enemyActions.ts`): si la acción no existe, añádela a `ENEMY_ACTIONS` con su icono y su efecto. Los efectos disponibles son `attack` (daño, y opcionalmente probabilidad de fallo, sangrado o condición), `chance` (una tirada que elige entre dos efectos), `destroyOwnPart`, `stealCard` y `nothing`. Añade su id a `EnemyActionId` en `model/types.ts` y su nombre en `enemyIntents` de `i18n/es.ts`. La descripción del tooltip se genera a partir del efecto; los textos propios del registro (`hit`, `miss`, `idle`, `selfHarm`) son opcionales. Solo un comportamiento nuevo, no cubierto por esos efectos, necesita un caso nuevo en `applyEnemyEffect`.
 2. **Ficha** (`content/enemies.ts`): añade una entrada a `ENEMY_DEFINITIONS` con su categoría, la vida de cada parte, las acciones con su peso, la acción de Ira (`rageAction`, opcional) y el botín con sus pesos (`lootPool`, opcional). Los pesos son relativos: 33/33/33/1 equivale a 33%, 33%, 33% y 1%.
-3. **Encuentros** (`content/rooms.ts`): añade el enemigo a los `encounters` de la sala donde aparece, en la región que corresponda, con su peso. Si una sala tiene un solo enemigo posible en esa región no se gasta tirada para elegirlo, de modo que las semillas existentes siguen dando las mismas partidas.
+3. **Encuentros** (`content/events.ts`): añade el enemigo a los `encounters` del evento de combate donde aparece, con su peso. Si un evento tiene un solo enemigo posible no se gasta tirada para elegirlo, de modo que las semillas existentes siguen dando las mismas partidas.
 
 El jefe perseguidor es una ficha más (`PURSUER_BOSS_ID`); `run/run.ts` lo prepara a partir de ella.
 
-## Cómo añadir una sala
+## Cómo añadir una sección o un evento
 
-1. **Tipo** (`model/types.ts`): añade su id a `RoomType`.
-2. **Ficha** (`content/rooms.ts`): añade una entrada a `ROOM_DEFINITIONS` con su peso de generación (0 si no se sortea), su icono, el icono de su tarjeta de ruta, las regiones donde aparece y, según lo que haga, `encounters` por región (la convierte en sala de combate), `givesFood` (cuenta para la garantía de comida) o `avoidAdjacent` (no aparece dos veces seguida). **Añádela al final:** el orden del catálogo es el del sorteo, y cambiarlo altera los mapas de cada semilla.
-3. **Textos** (`i18n/es.ts`, bloque `rooms`): una entrada en cada mapa (`names`, `shortNames`, `descriptions`, `categories` y `kinds`). Los mapas exigen todas las salas, así que `tsc` avisa si falta alguna.
-4. **Interacción**, solo si la sala ofrece algo fuera de combate: un `kind` en `PendingRoomInteraction`, su caso en `getRoomInteraction` y `resolveRoomInteraction` (`run/run.ts`) y su panel en `RoomInteractionPanel` (`features/exploration/ExplorationScreen.tsx`). Una sala sin caso propio se resuelve como vacía.
+Una sala es una **sección** (`RoomType`, el lugar) con un **evento** (`EventId`, lo que ocurre). Ambos se sortean al generar el mapa y quedan en `RoomNode.event`.
+
+1. **Evento** (`content/events.ts`): añade su id a `EventId` (`model/types.ts`) y una entrada a `EVENT_DEFINITIONS` con su icono y su efecto: `combat` (`encounters` con sus pesos y, opcional, `reward`: el evento que queda en la sala al vencer), `food` (`pool` de consumibles y `extra` sobre la cantidad de la despensa), `item` (`pool` y cuántos se ofrecen, `offered`), `recruit` (`characters` que pueden salir), `whispers` o `nothing`. Sus textos van en `events` (`i18n/es.ts`).
+2. **Sección** (`content/rooms.ts`): añade su id a `RoomType` y una entrada a `ROOM_DEFINITIONS` con su peso de generación (0 si no se sortea), su icono, las regiones donde aparece y sus `events` ponderados. Su nombre va en `rooms` (`i18n/es.ts`). **Añádela al final:** el orden del catálogo es el del sorteo, y cambiarlo altera los mapas de cada semilla.
+3. Los mapas de textos exigen todas las secciones y eventos, así que `tsc` avisa si falta alguno; `rooms.test.ts` comprueba que los eventos, personajes y recompensas referenciados existen.
+4. **Efecto nuevo**, solo si ninguno sirve: un `kind` en `EventEffect`, su caso en `getEventInteraction` y `resolveRoomInteraction` (`run/run.ts`) y su panel en `RoomInteractionPanel` (`features/exploration/ExplorationScreen.tsx`).
 
 ## Cómo añadir una región
 
 1. **Tipo y nombre**: añade su id a `RegionId` (`model/types.ts`) y su nombre a `regions` (`i18n/es.ts`).
 2. **Ficha** (`content/regions.ts`): añade una entrada con su peso de sorteo, inactiva (`active: false`).
-3. **Contenido** (`content/rooms.ts`): añade la región a las `regions` de sus salas y los `encounters` de esa región a sus salas de combate. Necesita al menos una sala de combate y una de comida; `rooms.test.ts` lo comprueba para las regiones activas.
+3. **Contenido** (`content/rooms.ts` y `content/events.ts`): sus secciones, con la región en `regions`, y sus eventos. Necesita al menos un evento de combate con enemigos y uno de comida; `rooms.test.ts` lo comprueba para las regiones activas.
 4. **Fondo** (`styles/global.css`): una regla `body[data-region="<id>"]` con sus colores.
 5. **Activarla**: `active: true`. Con más de una región activa, cada piso gasta una tirada para sortear la suya, así que los mapas de cada semilla cambian.
 
@@ -78,7 +80,7 @@ El jefe perseguidor es una ficha más (`PURSUER_BOSS_ID`); `run/run.ts` lo prepa
 2. **Ficha** (`content/characters.ts`): añade una entrada a `CHARACTER_DEFINITIONS` con su mazo inicial (ids de carta, con repeticiones), su peso y su diálogo. El diálogo es un mapa de nodos que empieza en `start`; cada respuesta puede llevar `effects` (`give` entrega una carta al inventario, `steal` roba cartas al azar del grupo), `next` (nodo siguiente) o `recruit: true` (intenta reclutarlo). Una respuesta sin `next` ni `recruit` termina la conversación y cuenta como rechazo.
 3. **Requisitos** (`requirements`, opcional; sin él se usa el requisito por defecto): `giveRestore` (consumible de hambre o cordura; sin `amount`, el mínimo por piso), `giveCard` (una carta concreta), `floor` (piso, desde 0) y `encounters` (veces encontrado, contando la actual). Los de entrega consumen la carta que elige el jugador; los demás solo se comprueban.
 
-La sala de reclutamiento elige entre los personajes que aún no se han unido (o tienen `repeatable`), con peso `weight` + `ENCOUNTER_WEIGHT_BONUS` por encuentro anterior. Con un solo candidato no se gasta tirada.
+Un evento de reclutamiento elige entre sus `characters` que aún no se han unido (o tienen `repeatable`), con peso `weight` + `ENCOUNTER_WEIGHT_BONUS` por encuentro anterior. Con un solo candidato no se gasta tirada.
 
 ## Flujo de una acción de combate
 

@@ -18,3 +18,5 @@ Las reglas vigentes están siempre en esos documentos; este registro solo explic
 - [2026-12-30 — Sistema de personajes reclutables](2026-12-30-personajes-reclutables.md)
 - [2026-12-30 — Ilusiones](2026-12-30-ilusiones.md)
 - [2026-12-30 — Catálogo de salas y regiones](2026-12-30-regiones.md)
+- [2026-12-30 — Armería](2026-12-30-armeria.md)
+- [2026-12-30 — Secciones y eventos](2026-12-30-eventos.md)

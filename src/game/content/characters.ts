@@ -39,7 +39,31 @@ export const CHARACTER_DEFINITIONS: Record<string, CharacterDefinition> = {
     weight: 1,
     repeatable: true,
   },
+  // Provisionales hasta definir su historia, diálogo, mazo y requisitos (diseno/personajes.md). Solo salen en sus regiones.
+  hunter: simpleCharacter("hunter"),
+  // Se une sin pedir nada después de defenderlo en las Minas.
+  knight: simpleCharacter("knight", []),
+  doctor: simpleCharacter("doctor"),
+  // Personaje no jugable: no estará entre los iniciales seleccionables.
+  hero: simpleCharacter("hero"),
 };
+
+/** Personaje con un diálogo de una sola línea: ofrecerle algo a cambio de unirse, o marcharse. */
+function simpleCharacter(id: keyof typeof t.characters.simple, requirements?: CharacterDefinition["requirements"]): CharacterDefinition {
+  const texts = t.characters.simple[id];
+  const { offer, leave } = t.characters.ally.dialogue;
+  return {
+    id,
+    name: texts.name,
+    story: texts.story,
+    dialogue: { start: { text: texts.start, options: [{ text: offer, recruit: true }, { text: leave }] } },
+    recruitedText: texts.recruited,
+    rejectedText: texts.rejected,
+    startingDeck: ["short_sword", "short_sword", "short_sword", "basic_block", "basic_block", "basic_block"],
+    requirements,
+    weight: 1,
+  };
+}
 
 export function getCharacterDefinition(id: string): CharacterDefinition {
   const definition = CHARACTER_DEFINITIONS[id];

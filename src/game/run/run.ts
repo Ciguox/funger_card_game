@@ -1,14 +1,15 @@
 import { getEnemyDefinition, PURSUER_BOSS_ID } from "../content/enemies";
-import { isCombatRoom, ROOM_DEFINITIONS } from "../content/rooms";
+import { getEventEffect } from "../content/events";
+import { isCombatEvent } from "../content/rooms";
 import { getCardDefinition } from "../content/cards";
 import { CHARACTER_DEFINITIONS, DEFAULT_RECRUIT_REQUIREMENTS, ENCOUNTER_WEIGHT_BONUS, getCharacterDefinition } from "../content/characters";
-import { CONSUMABLE_IDS, EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_INVENTORY_SIZE, PANTRY_CHOICES, PANTRY_DRINK_CHOICES, PANTRY_EXTRA_ITEMS, PANTRY_REMEDY_CHOICES } from "../content/items";
-import { nextRandom, pickWeighted } from "../engine/random";
+import { EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_INVENTORY_SIZE } from "../content/items";
+import { nextRandom, pickWeighted, shuffleWithSeed } from "../engine/random";
 import { applyRestoreCard, canRestoreCharacter, getUselessRestoreMessage, NO_DEFENSE } from "../engine/combat";
 import { tickBleedAndPoison } from "../engine/statusEffects";
 import { generateDungeon, getRoomTypeName } from "../generation/map";
 import { t } from "../../i18n";
-import type { CardInstance, CharacterDefinition, CharacterState, CombatSetupEnemy, ConsumableId, DialogueEffect, Difficulty, PendingRoomInteraction, RecruitRequirement, RegionId, RoomNode, RoomType, RunState } from "../model/types";
+import type { CardInstance, CharacterDefinition, CharacterState, CombatSetupEnemy, ConsumableId, DialogueEffect, Difficulty, EventId, PendingRoomInteraction, RecruitRequirement, RoomNode, RoomType, RunState } from "../model/types";
 import { createStarterCharacter } from "./createDemoCombat";
 
 export function createInitialRun(seed = Date.now() >>> 0): RunState {
@@ -87,15 +88,14 @@ export function enterRoom(run: RunState, roomId: string): RunState {
     }
     return [{ ...character, hunger: { ...character.hunger, current: hunger }, sanity: { ...character.sanity, current: sanity }, sanityZeroRooms }];
   });
-  const isCombat = isCombatRoom(room.type);
-  const pending = isCombat ? { interaction: null, seed: run.seed } : getRoomInteraction(run, room);
-  const met = pending.interaction?.kind === "recruitment" ? pending.interaction.characterId : null;
+  const isCombat = isCombatEvent(room.event);
+  const pending = isCombat ? { interaction: null, seed: run.seed } : getEventInteraction(run, room, room.event);
 
   return {
     ...run,
     party,
     fledCount,
-    characterEncounters: met ? { ...run.characterEncounters, [met]: (run.characterEncounters[met] ?? 0) + 1 } : run.characterEncounters,
+    characterEncounters: countEncounter(run, pending.interaction),
     seed: pending.seed,
     pendingRoomInteraction: pending.interaction,
     currentRoomId: roomId,
@@ -106,57 +106,52 @@ export function enterRoom(run: RunState, roomId: string): RunState {
   };
 }
 
-function getRoomInteraction(run: RunState, room: RoomNode): { interaction: PendingRoomInteraction; seed: number } {
-  if (room.type === "pantry") {
+/** Suma un encuentro al personaje que presenta la interacción, si es un reclutamiento. */
+function countEncounter(run: RunState, interaction: PendingRoomInteraction | null): Record<string, number> {
+  if (interaction?.kind !== "recruitment") return run.characterEncounters;
+  const id = interaction.characterId;
+  return { ...run.characterEncounters, [id]: (run.characterEncounters[id] ?? 0) + 1 };
+}
+
+/** Prepara lo que ofrece un evento sin combate; también se usa para la recompensa tras vencer un combate. */
+function getEventInteraction(run: RunState, room: RoomNode, event: EventId): { interaction: PendingRoomInteraction; seed: number } {
+  const effect = getEventEffect(event);
+  const roomId = room.id;
+  if (effect.kind === "food") {
     let seed = run.seed;
     const quantityRoll = nextRandom(seed);
     seed = quantityRoll.seed;
-    const floorMultiplier = room.floor + 1;
-    const quantity = (1 + Math.floor(quantityRoll.value * 2)) * floorMultiplier + PANTRY_EXTRA_ITEMS;
-    const pantryPool = [...PANTRY_CHOICES, ...PANTRY_DRINK_CHOICES, ...PANTRY_REMEDY_CHOICES];
+    const quantity = (1 + Math.floor(quantityRoll.value * 2)) * (room.floor + 1) + effect.extra;
     const choices: ConsumableId[] = [];
     for (let index = 0; index < quantity; index += 1) {
       const itemRoll = nextRandom(seed);
       seed = itemRoll.seed;
-      choices.push(pantryPool[Math.floor(itemRoll.value * pantryPool.length)]);
+      choices.push(effect.pool[Math.floor(itemRoll.value * effect.pool.length)]);
     }
-    return { interaction: { roomId: room.id, kind: "pantry", choices }, seed };
+    return { interaction: { roomId, kind: "food", event, choices }, seed };
   }
-  if (room.type === "cell_dagger") return { interaction: { roomId: room.id, kind: "dagger" }, seed: run.seed };
-  if (room.type === "recruitment") {
-    const picked = pickRecruitableCharacter(run, run.seed);
-    if (!picked.characterId) return { interaction: { roomId: room.id, kind: "empty" }, seed: picked.seed };
-    return { interaction: { roomId: room.id, kind: "recruitment", characterId: picked.characterId, nodeId: "start" }, seed: picked.seed };
+  if (effect.kind === "item") {
+    const shuffled = shuffleWithSeed(effect.pool, run.seed);
+    return { interaction: { roomId, kind: "item", event, choices: shuffled.items.slice(0, effect.offered) }, seed: shuffled.seed };
   }
-  if (room.type === "stairs") return { interaction: { roomId: room.id, kind: "stairs" }, seed: run.seed };
-  if (room.type !== "hall_empty") return { interaction: { roomId: room.id, kind: "empty" }, seed: run.seed };
-
-  const eventRoll = nextRandom(run.seed);
-  if (eventRoll.value < 0.5) return { interaction: { roomId: room.id, kind: "empty" }, seed: eventRoll.seed };
-  const typeRoll = nextRandom(eventRoll.seed);
-  if (typeRoll.value < 0.5) {
-    const floor = run.dungeon.floors[room.floor];
-    const nextLayer = floor?.layers[room.layer + 1];
+  if (effect.kind === "recruit") {
+    const picked = pickRecruitableCharacter(run, run.seed, effect.characters);
+    if (!picked.characterId) return { interaction: { roomId, kind: "empty" }, seed: picked.seed };
+    return { interaction: { roomId, kind: "recruitment", characterId: picked.characterId, nodeId: "start" }, seed: picked.seed };
+  }
+  if (effect.kind === "whispers") {
+    const nextLayer = run.dungeon.floors[room.floor]?.layers[room.layer + 1];
     const revealedRoomIds = nextLayer
       ? nextLayer.map((nextRoom) => nextRoom.id)
       : run.dungeon.transitionRooms.filter((nextRoom) => nextRoom.floor === room.floor && nextRoom.layer === room.layer + 1).map((nextRoom) => nextRoom.id);
-    return { interaction: { roomId: room.id, kind: "whispers", revealedRoomIds }, seed: typeRoll.seed };
+    return { interaction: { roomId, kind: "whispers", revealedRoomIds }, seed: run.seed };
   }
-
-  const firstRoll = nextRandom(typeRoll.seed);
-  const secondRoll = nextRandom(firstRoll.seed);
-  const firstIndex = Math.floor(firstRoll.value * CONSUMABLE_IDS.length);
-  let secondIndex = Math.floor(secondRoll.value * (CONSUMABLE_IDS.length - 1));
-  if (secondIndex >= firstIndex) secondIndex += 1;
-  return {
-    interaction: { roomId: room.id, kind: "stash", choices: [CONSUMABLE_IDS[firstIndex], CONSUMABLE_IDS[secondIndex]] },
-    seed: secondRoll.seed,
-  };
+  return { interaction: { roomId, kind: room.type === "stairs" ? "stairs" : "empty" }, seed: run.seed };
 }
 
 export type RoomInteractionAction =
-  | { kind: "claim"; itemId: ConsumableId }
-  | { kind: "claim_pantry" }
+  | { kind: "claim"; itemId: string }
+  | { kind: "claim_food" }
   /** `paymentCardIds`: una carta por cada requisito de entrega, en el orden de la ficha. */
   | { kind: "dialogue"; optionIndex: number; paymentCardIds?: string[] }
   | { kind: "whisper"; characterId: string }
@@ -169,10 +164,10 @@ export interface RoomInteractionResult {
   succeeded: boolean;
 }
 
-/** Elige el personaje de la sala de reclutamiento; solo gasta tirada si hay más de un candidato. */
-function pickRecruitableCharacter(run: RunState, seed: number): { characterId: string | null; seed: number } {
+/** Elige el personaje de un evento de reclutamiento entre los suyos; solo gasta tirada si hay más de un candidato. */
+function pickRecruitableCharacter(run: RunState, seed: number, allowed: readonly string[]): { characterId: string | null; seed: number } {
   const pool = Object.values(CHARACTER_DEFINITIONS)
-    .filter((character) => character.repeatable || !run.recruitedCharacterIds.includes(character.id))
+    .filter((character) => allowed.includes(character.id) && (character.repeatable || !run.recruitedCharacterIds.includes(character.id)))
     .map((character) => ({ id: character.id, weight: character.weight + (run.characterEncounters[character.id] ?? 0) * ENCOUNTER_WEIGHT_BONUS }));
   if (pool.length <= 1) return { characterId: pool[0]?.id ?? null, seed };
   const roll = nextRandom(seed);
@@ -341,10 +336,7 @@ export function resolveRoomInteraction(run: RunState, action: RoomInteractionAct
   }
 
   if (action.kind === "claim") {
-    const allowedItems: readonly ConsumableId[] = pending.kind === "pantry"
-      ? []
-      : pending.kind === "dagger" ? ["dagger"]
-      : pending.kind === "stash" ? pending.choices : [];
+    const allowedItems: readonly string[] = pending.kind === "item" ? pending.choices : [];
     if (!allowedItems.includes(action.itemId)) return { run, message: t.runMessages.itemUnavailable, succeeded: false };
     if (run.inventory.length >= MAX_INVENTORY_SIZE) return { run, message: t.runMessages.inventoryFull, succeeded: false };
     const card = makeInventoryCard(pending.roomId, action.itemId);
@@ -355,8 +347,8 @@ export function resolveRoomInteraction(run: RunState, action: RoomInteractionAct
     };
   }
 
-  if (action.kind === "claim_pantry") {
-    if (pending.kind !== "pantry") return { run, message: t.runMessages.noPendingFood, succeeded: false };
+  if (action.kind === "claim_food") {
+    if (pending.kind !== "food") return { run, message: t.runMessages.noPendingFood, succeeded: false };
     if (run.inventory.length + pending.choices.length > MAX_INVENTORY_SIZE) return { run, message: t.runMessages.insufficientInventorySpace, succeeded: false };
     const cards = pending.choices.map((itemId, index) => makeInventoryCard(pending.roomId, itemId, index));
     return { run: { ...run, inventory: [...run.inventory, ...cards], pendingRoomInteraction: null }, message: t.runMessages.storedProvisions(cards.length), succeeded: true };
@@ -503,10 +495,18 @@ export function finishRoomCombat(
   const completedRoomIds = result === "victory" && run.currentRoomId
     ? [...run.completedRoomIds, run.currentRoomId]
     : run.completedRoomIds;
+  // Un combate puede dejar otro evento en la sala al vencer (equipo garantizado, un personaje que se une…).
+  const room = getRoom(run, run.currentRoomId);
+  const effect = room ? getEventEffect(room.event) : null;
+  const reward = room && effect?.kind === "combat" && effect.reward && result === "victory" && !bossDefeated
+    ? getEventInteraction({ ...run, seed }, room, effect.reward)
+    : null;
   return {
     ...run,
-    seed,
+    seed: reward?.seed ?? seed,
     party,
+    pendingRoomInteraction: reward?.interaction ?? run.pendingRoomInteraction,
+    characterEncounters: countEncounter(run, reward?.interaction ?? null),
     bossPursuitRounds: run.bossPursuitRounds + roundsCompleted,
     completedRoomIds,
     status: result === "defeat" ? "defeat" : bossDefeated ? "victory" : "exploring",
@@ -530,21 +530,13 @@ export function getBossEncounter(): CombatSetupEnemy[] {
   return [{ id: "pursuer-boss", definitionId: boss.id, name: boss.name, parts: { ...boss.parts } }];
 }
 
-export function roomNeedsCombat(type: RoomType): boolean {
-  return isCombatRoom(type);
-}
-
-/** Región del piso de una sala; las Escaleras pertenecen al piso del que salen. */
-export function getRoomRegion(run: RunState, room: RoomNode): RegionId {
-  return run.dungeon.floors[room.floor].region;
-}
-
-export function getRoomEncounter(type: RoomType, floor: number, initialSeed: number, region: RegionId): { enemies: CombatSetupEnemy[]; nextSeed: number } {
-  const pool = ROOM_DEFINITIONS[type].encounters?.[region];
-  if (!pool || pool.length === 0) return { enemies: [], nextSeed: initialSeed >>> 0 };
+export function getRoomEncounter(event: EventId, floor: number, initialSeed: number): { enemies: CombatSetupEnemy[]; nextSeed: number } {
+  const effect = getEventEffect(event);
+  const pool = effect.kind === "combat" ? effect.encounters : [];
+  if (pool.length === 0) return { enemies: [], nextSeed: initialSeed >>> 0 };
   let seed = initialSeed >>> 0;
   let picked = pool[0];
-  // Solo se tira para elegir el enemigo si la sala admite varios, para no alterar las semillas existentes.
+  // Solo se tira para elegir el enemigo si el evento admite varios, para no alterar las semillas existentes.
   if (pool.length > 1) {
     const enemyRoll = nextRandom(seed);
     seed = enemyRoll.seed;
@@ -566,8 +558,9 @@ export function getRecruitmentCost(floor: number): number {
   return Math.min(3, Math.max(1, floor + 1));
 }
 
-export function getRoomDescription(type: RoomType): string {
-  return t.rooms.descriptions[type];
+/** Descripción de lo que hay en la sala: la de su evento. */
+export function getRoomDescription(room: RoomNode): string {
+  return t.events[room.event].description;
 }
 
 export function getRoomLabel(type: RoomType): string {

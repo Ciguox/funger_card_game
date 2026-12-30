@@ -2,19 +2,33 @@ import { describe, expect, it } from "vitest";
 import { generateDungeon } from "../generation/map";
 import { ENEMY_DEFINITIONS } from "./enemies";
 import { ACTIVE_REGIONS, REGION_DEFINITIONS } from "./regions";
-import { getRegionRooms, isCombatRoom, ROOM_DEFINITIONS } from "./rooms";
+import { getRegionRooms, isCombatEvent, isFoodEvent, ROOM_DEFINITIONS } from "./rooms";
+import { CHARACTER_DEFINITIONS } from "./characters";
+import { EVENT_DEFINITIONS, getEventEffect } from "./events";
 
-describe("catálogo de salas y regiones", () => {
-  it("cada región activa tiene salas de combate y de comida, y enemigos para cada sala de combate", () => {
+describe("catálogo de secciones, eventos y regiones", () => {
+  it("cada región activa tiene combate con enemigos y comida", () => {
     for (const region of ACTIVE_REGIONS) {
-      const rooms = getRegionRooms(region.id);
-      expect(rooms.some((room) => isCombatRoom(room.type))).toBe(true);
-      expect(rooms.some((room) => room.givesFood)).toBe(true);
-      for (const room of rooms.filter((candidate) => isCombatRoom(candidate.type))) {
-        const pool = room.encounters?.[region.id] ?? [];
-        expect(pool.length, `${room.type} en ${region.id}`).toBeGreaterThan(0);
+      const events = getRegionRooms(region.id).flatMap((room) => room.events.map(({ event }) => event));
+      expect(events.some(isCombatEvent), region.id).toBe(true);
+      expect(events.some(isFoodEvent), region.id).toBe(true);
+      for (const event of events.filter(isCombatEvent)) {
+        const effect = getEventEffect(event);
+        const pool = effect.kind === "combat" ? effect.encounters : [];
+        expect(pool.length, `${event} en ${region.id}`).toBeGreaterThan(0);
         for (const { enemy } of pool) expect(ENEMY_DEFINITIONS[enemy]).toBeDefined();
       }
+    }
+  });
+
+  it("los eventos de las secciones existen y sus personajes y recompensas también", () => {
+    for (const room of Object.values(ROOM_DEFINITIONS)) {
+      expect(room.events.length, room.type).toBeGreaterThan(0);
+      for (const { event } of room.events) expect(EVENT_DEFINITIONS[event], event).toBeDefined();
+    }
+    for (const { id, effect } of Object.values(EVENT_DEFINITIONS)) {
+      if (effect.kind === "recruit") for (const character of effect.characters) expect(CHARACTER_DEFINITIONS[character], id).toBeDefined();
+      if (effect.kind === "combat" && effect.reward) expect(EVENT_DEFINITIONS[effect.reward], id).toBeDefined();
     }
   });
 

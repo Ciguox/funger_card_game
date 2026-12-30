@@ -2,18 +2,20 @@
 
 La presentación de la exploración está en [../interfaz/exploracion.md](../interfaz/exploracion.md).
 
-## Salas
+## Salas: sección y evento
 
 - La mazmorra se representa como un mapa virtual de salas conectadas; el jugador elige entre las rutas disponibles.
-- Tipos de sala:
-  - **Pasillo con combate.**
-  - **Pasillo sin combate:** puede contener un evento ([Eventos](#eventos)).
-  - **Despensa:** sin combate; ofrece comida, bebida y remedios.
-  - **Celda con combate.**
-  - **Celda sin combate:** ofrece una Daga consumible.
-  - **Celda de reclutamiento:** contiene un personaje reclutable ([personajes.md](personajes.md)).
-  - **Armería:** ofrece una pieza de equipo, como la Espada larga o el Escudo; o bien tiene un combate, o bien un personaje reclutable.
-  - **Escaleras:** sala de transición entre pisos.
+- Cada sala tiene una **sección** (el lugar: Pasillo, Celda, Claro…) y un **evento** (lo que ocurre dentro: un combate, comida, un objeto, un personaje reclutable, susurros o nada). Ambos se sortean con la semilla al generar el mapa y quedan guardados en la sala.
+- La ruta muestra siempre la sección; el evento se ve al revelar la sala (al visitarla o con los Susurros).
+- Cada región tiene sus propias secciones. Una misma palabra puede repetirse en regiones distintas con eventos distintos: el Pasillo de Prisiones no es el de las Cavernas.
+- Los eventos se reutilizan entre secciones y regiones. Cada uno aplica uno de estos efectos:
+  - **Combate:** enemigos del evento; al vencer, puede dejar otro evento en la sala para atenderlo, como una pieza de equipo garantizada o un personaje que se une.
+  - **Comida:** provisiones aleatorias de una lista, con la cantidad de las [Despensas](#despensas) más un extra opcional.
+  - **Objeto:** se ofrecen uno o varios objetos de una lista y el jugador se lleva uno.
+  - **Reclutamiento:** uno de los personajes del evento ([personajes.md](personajes.md)).
+  - **Susurros:** gastar 1 punto de cordura de un personaje para revelar la capa siguiente, o ignorarlos.
+  - **Nada.**
+- **Escaleras:** sala de transición entre pisos, en todas las regiones.
 - Después de cada combate o evento, el jugador puede saquear la sala o al enemigo. Las recompensas pueden incluir cartas y objetos.
 - Entre salas, el jugador puede modificar los mazos y elegir los consumibles que lleva.
 
@@ -23,33 +25,55 @@ La mazmorra se compone de **tres pisos**. Cada piso tiene **cuatro a seis capas*
 
 ## Regiones
 
-Cada piso pertenece a una **región**, sorteada con la semilla de la partida: Prisiones, Espesura, Cavernas, Minas, Laboratorio o El núcleo. La región decide qué salas pueden aparecer en el piso, qué enemigos hay en sus combates y su fondo. Así cada partida puede recorrer lugares distintos, por ejemplo Prisiones → Minas → El núcleo.
+Cada piso pertenece a una **región**, sorteada con la semilla de la partida: Prisiones, Espesura, Cavernas, Minas, Laboratorio o El núcleo. La región decide qué secciones pueden aparecer en el piso (y con ellas qué eventos y enemigos) y su fondo. Así cada partida puede recorrer lugares distintos, por ejemplo Prisiones → Minas → El núcleo.
 
-- Cada sala indica en qué regiones puede aparecer, y cada sala de combate define sus enemigos para cada región. Las Escaleras existen en todas.
-- Una región solo entra en el sorteo cuando tiene salas y enemigos propios. Por ahora solo Prisiones tiene contenido: las salas y enemigos actuales son de Prisiones, y las otras cinco regiones no aparecen todavía.
+- Cada sección indica en qué regiones puede aparecer. Las Escaleras existen en todas.
+- Una región solo entra en el sorteo cuando tiene secciones y enemigos propios. Por ahora solo Prisiones está activa; las otras cinco tienen sus secciones y eventos descritos, pero no aparecen hasta tener enemigos.
 - Con varias regiones activas, cada una tiene el mismo peso en el sorteo y puede repetirse en pisos distintos (Provisional).
 
-**Por definir:** las salas, los enemigos y el fondo de Espesura, Cavernas, Minas, Laboratorio y El núcleo; si alguna región solo puede salir en ciertos pisos (por ejemplo, El núcleo en el último), y si se evita repetir región en pisos seguidos.
+**Por definir:** los enemigos y el fondo de Espesura, Cavernas, Minas, Laboratorio y El núcleo; si alguna región solo puede salir en ciertos pisos (por ejemplo, El núcleo en el último), y si se evita repetir región en pisos seguidos.
 
-## Pesos de sala
+## Secciones y eventos por región
 
-| Tipo de sala | Probabilidad inicial |
-| --- | ---: |
-| Pasillo con combate | 25% |
-| Pasillo sin combate | 10% |
-| Despensa | 15% |
-| Celda con combate | 20% |
-| Celda con Daga consumible | 10% |
-| Celda de reclutamiento | 10% |
-| Armería | 10% |
-| **Total** | **100%** |
+Los pesos son provisionales: el de la sección decide cuánto sale en el piso, y los de sus eventos, qué hay dentro. Los porcentajes de Prisiones reproducen el reparto de salas anterior.
 
-- Los porcentajes se aplican como pesos al generar las salas de los tres pisos y son provisionales. Son los de Prisiones; cada región tendrá su propia selección de salas.
-- Para evitar partidas sin combates ni comida, se garantiza al menos una sala de combate y una oportunidad de conseguir comida en toda la mazmorra. Esa garantía puede alterar los porcentajes efectivos.
-- Al añadir la Armería se restaron 5 puntos al pasillo sin combate y 5 a la celda con combate, para no reducir la comida.
+### Prisiones (activa)
+
+| Sección | Peso | Eventos |
+| --- | ---: | --- |
+| Pasillo | 35 | Zombis (combate) 50 · Nada 10 · Susurros 5 · Alijo abandonado 5 |
+| Celda | 40 | Guardias (combate) 20 · Daga 10 · Prisionero (reclutamiento) 10 |
+| Despensa | 15 | Provisiones |
+| Armería | 10 | Equipo 50 · Guardias 30 · Alguien escondido (reclutamiento) 20 |
+
+- **Alijo abandonado:** elegir uno de dos consumibles aleatorios, respetando el límite de 99 cartas del inventario.
+- **Armería:** el Equipo ofrece dos piezas distintas (ahora, Espada larga y Escudo) y el jugador elige una. Al vencer a los Guardias de la Armería, además del botín normal, queda en la sala una pieza garantizada (Espada larga o Escudo, al azar).
+
+### Regiones inactivas
+
+| Región | Sección | Peso | Eventos |
+| --- | --- | ---: | --- |
+| Espesura | Claro | 60 | Arbustos comestibles (comida) 30 · Lago natural (agua y comida) 30 · Cazador atrapado (reclutamiento) 15 · Bestias (combate) 10 |
+| Espesura | Sendero | 40 | Nada 45 · Bestias 45 · Hierba verde 10 |
+| Cavernas | Gruta | 35 | Urnas sospechosas (comida, como las despensas) 40 · Susurros 30 · Alijo 30 |
+| Cavernas | Pasillo | 45 | Criaturas (combate) 80 · Nada 20 |
+| Cavernas | Cavidad | 20 | Habitante (reclutamiento) 70 · Criaturas 30 |
+| Minas | Galería | 60 | Monstruos (combate) 60 · Susurros 20 · Alijo 20 |
+| Minas | Cuartos | 40 | Raciones (comida) 50 · Caballero acorralado 25 · Monstruos 25 |
+| Laboratorio | Salas | 55 | Suministros (remedios) 35 · Alijo 25 · Experimentos (combate) 25 · Doctor (reclutamiento) 15 |
+| Laboratorio | Pasillos | 45 | Experimentos 75 · Susurros 25 |
+| El núcleo | Cámara | 45 | Ofrendas (comida) 35 · Susurros 20 · Héroe (reclutamiento) 15 · Alijo 15 · Guardianes (combate) 15 |
+| El núcleo | Descenso | 55 | Guardianes 70 · Susurros 15 · Alijo 15 |
+
+- **Caballero acorralado:** un combate contra monstruos; si se gana, el Caballero se une sin pedir nada.
+- **El Héroe** es un personaje no jugable: no estará entre los personajes iniciales.
+
+**Por definir:** los enemigos de cada combate (Bestias, Criaturas, Monstruos, los que acorralan al Caballero, Experimentos y Guardianes); el personaje de la Cavidad (provisionalmente, el Aliado); la historia, el diálogo, el mazo y los requisitos del Cazador, el Caballero, el Doctor y el Héroe (ahora, fichas provisionales); y los pesos.
+
+### Garantías
+
+- Para evitar partidas sin combates ni comida, se garantiza al menos un evento de combate y uno de comida en toda la mazmorra. Esa garantía puede alterar los porcentajes efectivos.
 - En un mapa de prueba se incluirá al menos una sala de cada tipo para verificar todos los casos, aunque no todas las partidas generadas tengan que incluirlos.
-
-**Por definir:** el reparto de la Armería entre sus tres variantes (equipo, combate o personaje reclutable) y si el combate de la Armería da equipo como botín.
 
 ## Reglas de conexión
 
@@ -58,7 +82,7 @@ Cada piso pertenece a una **región**, sorteada con la semilla de la partida: Pr
 3. Entre cada par de pisos, insertar una sala de **Escaleras**: conectar la última capa de un piso con Escaleras y Escaleras con la primera capa del siguiente. Cada sala de la última capa del tercer piso conduce al jefe.
 4. Si una capa tiene una sola sala y la siguiente tiene más de dos, esa sala puede conectar con todas las salas destino. Esta excepción mantiene alcanzables todas las salas y conserva la regla de una o dos salidas para los demás casos.
 5. Garantizar que todas las salas sean alcanzables desde la entrada y que desde cada sala exista un camino al jefe; no crear callejones sin salida ni conexiones hacia capas anteriores.
-6. Evitar salas de reclutamiento consecutivas, también en las conexiones entre pisos. Guardar la semilla y la ruta recorrida para reproducir el mapa y mostrar el camino al terminar la partida.
+6. Evitar eventos de reclutamiento en salas consecutivas, también en las conexiones entre pisos. Guardar la semilla y la ruta recorrida para reproducir el mapa y mostrar el camino al terminar la partida.
 
 ## Escalado por piso
 
@@ -70,7 +94,7 @@ Un consumible de hambre o cordura que recupere al menos **1 punto** en el primer
 
 ## Despensas
 
-Generan entre una y dos provisiones por número de piso, más una provisión adicional (2–3 en el primero, 3–5 en el segundo y 4–7 en el tercero). Cada provisión es aleatoria entre las comidas, las bebidas y los remedios (Antídoto, Hierba verde y Agua) del catálogo; la selección usa la semilla de la partida.
+Los eventos de comida generan entre una y dos provisiones por número de piso, más las extra de cada evento. La Despensa de Prisiones tiene una extra (2–3 en el primero, 3–5 en el segundo y 4–7 en el tercero) y cada provisión es aleatoria entre las comidas, las bebidas y los remedios (Antídoto, Hierba verde y Agua) del catálogo; los demás eventos de comida usan su propia lista. La selección usa la semilla de la partida.
 
 ## Botín enemigo
 
@@ -89,11 +113,4 @@ Cada enemigo derrotado con una pool definida genera una carta aleatoria ponderad
 | Guardia | Espada larga | 1 |
 | Guardia | Escudo | 1 |
 
-## Eventos
-
-En un pasillo sin combate, el resultado es vacío en el 50% de los casos; el otro 50% se divide por igual entre estos eventos:
-
-- **Susurros:** gastar 1 punto de cordura de un personaje para revelar los tipos de sala de la capa siguiente, o ignorar el susurro.
-- **Alijo abandonado:** elegir uno de dos consumibles aleatorios, respetando el límite de 99 cartas del inventario.
-
-Los pesos de sala y los eventos son la propuesta inicial para el MVP y se ajustarán según las pruebas.
+Los pesos de secciones y eventos son la propuesta inicial para el MVP y se ajustarán según las pruebas.

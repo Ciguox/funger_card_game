@@ -4,7 +4,25 @@ export type CombatPhase = "player" | "enemy" | "victory" | "defeat";
 export type Difficulty = "easy" | "medium" | "hard";
 export type ConsumableId = "beer" | "wine" | "whisky" | "potato" | "meat" | "stew" | "bandage" | "dagger" | "antidote" | "green_herb" | "water";
 export type EnemyActionId = "zombie_attack" | "lament" | "tear" | "slash" | "smash" | "bribe" | "wrath" | "hesitate";
-export type RoomType = "hall_combat" | "hall_empty" | "pantry" | "cell_combat" | "cell_dagger" | "recruitment" | "stairs";
+/** Secciones de la mazmorra: el lugar físico de cada sala. El nombre visible puede repetirse entre regiones. */
+export type RoomType =
+  | "prisons_corridor" | "prisons_cell" | "prisons_pantry" | "prisons_armory"
+  | "thicket_clearing" | "thicket_trail"
+  | "caverns_grotto" | "caverns_corridor" | "caverns_cavity"
+  | "mines_gallery" | "mines_quarters"
+  | "laboratory_rooms" | "laboratory_corridor"
+  | "core_chamber" | "core_descent"
+  | "stairs";
+/** Eventos: lo que ocurre dentro de una sección (content/events.ts). */
+export type EventId =
+  | "nothing" | "whispers" | "stash" | "descent"
+  | "prisons_zombies" | "prisons_guards" | "prisons_dagger" | "prisons_prisoner" | "prisons_pantry"
+  | "armory_equipment" | "armory_guards" | "armory_reward" | "armory_hidden"
+  | "thicket_beasts" | "thicket_bushes" | "thicket_hunter" | "thicket_lake" | "thicket_green_herb"
+  | "caverns_creatures" | "caverns_urns" | "caverns_dweller"
+  | "mines_monsters" | "mines_knight" | "mines_knight_joins" | "mines_rations"
+  | "laboratory_experiments" | "laboratory_doctor" | "laboratory_supplies"
+  | "core_guardians" | "core_hero" | "core_offerings";
 
 export interface ResourceBar {
   current: number;
@@ -114,6 +132,8 @@ export interface PendingLootChoice {
 export interface RoomNode {
   id: string;
   type: RoomType;
+  /** Evento sorteado al generar el mapa entre los de su sección. */
+  event: EventId;
   floor: number;
   layer: number;
   position: number;
@@ -141,16 +161,34 @@ export interface RoomDefinition {
   /** Peso al generar las salas de un piso; 0 para las salas que no se sortean (Escaleras). */
   weight: number;
   icon: string;
-  /** Icono de la tarjeta de ruta, que agrupa salas parecidas (por ejemplo, todas las celdas). */
-  routeIcon: string;
   /** Regiones en las que puede aparecer. */
   regions: RegionId[];
-  /** Enemigos por región; una sala con encuentros es una sala de combate. */
-  encounters?: Partial<Record<RegionId, WeightedEncounter[]>>;
-  /** La mazmorra garantiza al menos una sala que dé comida. */
-  givesFood?: boolean;
-  /** No puede haber dos salas de este tipo seguidas en una ruta. */
-  avoidAdjacent?: boolean;
+  /** Eventos que puede traer, con su peso. */
+  events: WeightedEvent[];
+}
+
+export interface WeightedEvent {
+  event: EventId;
+  weight: number;
+}
+
+/** Clases de evento reutilizables; cada evento concreto aporta sus parámetros y sus textos. */
+export type EventEffect =
+  /** Combate; `reward` es el evento que queda en la sala al vencer (equipo garantizado, un personaje que se une…). */
+  | { kind: "combat"; encounters: WeightedEncounter[]; reward?: EventId }
+  /** Comida: (1–2) × piso objetos al azar de la lista, más `extra`. */
+  | { kind: "food"; pool: ConsumableId[]; extra: number }
+  /** Objetos: se ofrecen `offered` distintos de la lista para elegir uno. */
+  | { kind: "item"; pool: string[]; offered: number }
+  /** Un personaje reclutable, elegido entre los de la lista. */
+  | { kind: "recruit"; characters: string[] }
+  | { kind: "whispers" }
+  | { kind: "nothing" };
+
+export interface EventDefinition {
+  id: EventId;
+  icon: string;
+  effect: EventEffect;
 }
 
 export interface RoomConnection {
@@ -168,12 +206,13 @@ export interface DungeonMap {
 }
 
 export type PendingRoomInteraction =
-  | { roomId: string; kind: "pantry"; choices: ConsumableId[] }
-  | { roomId: string; kind: "dagger" | "empty" | "stairs" }
+  | { roomId: string; kind: "food"; event: EventId; choices: ConsumableId[] }
+  | { roomId: string; kind: "empty" | "stairs" }
+  /** Objetos para elegir uno: equipo, una Daga, un alijo o la recompensa tras el combate de la sala. */
+  | { roomId: string; kind: "item"; event: EventId; choices: string[] }
   /** `nodeId` es el punto actual del diálogo; null cuando la conversación ya terminó. */
   | { roomId: string; kind: "recruitment"; characterId: string; nodeId: string | null }
-  | { roomId: string; kind: "whispers"; revealedRoomIds: string[] }
-  | { roomId: string; kind: "stash"; choices: [ConsumableId, ConsumableId] };
+  | { roomId: string; kind: "whispers"; revealedRoomIds: string[] };
 
 export interface RunState {
   seed: number;

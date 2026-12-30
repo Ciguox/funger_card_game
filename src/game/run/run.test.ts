@@ -82,10 +82,10 @@ describe("generación y avance de partida", () => {
   it("limita el encuentro reproducible a uno, dos o tres enemigos según el piso", () => {
     for (let floor = 0; floor < 3; floor += 1) {
       for (let seed = 1; seed <= 30; seed += 1) {
-        const encounter = getRoomEncounter("hall_combat", floor, seed, "prisons");
+        const encounter = getRoomEncounter("prisons_zombies", floor, seed);
         expect(encounter.enemies.length).toBeGreaterThanOrEqual(1);
         expect(encounter.enemies.length).toBeLessThanOrEqual(floor + 1);
-        expect(getRoomEncounter("hall_combat", floor, seed, "prisons")).toEqual(encounter);
+        expect(getRoomEncounter("prisons_zombies", floor, seed)).toEqual(encounter);
       }
     }
   });
@@ -97,20 +97,20 @@ describe("generación y avance de partida", () => {
   });
 });
 
-/** Partida situada en la primera sala de reclutamiento que genere alguna semilla, con su diálogo abierto. */
+/** Partida situada en la primera celda con prisionero que genere alguna semilla, con su diálogo abierto. */
 function runInRecruitment(characterId = "ally"): RunState {
   for (let seed = 1; ; seed += 1) {
     const run = createInitialRun(seed);
-    const room = run.dungeon.floors[0].layers.flat().find((candidate) => candidate.type === "recruitment");
+    const room = run.dungeon.floors[0].layers.flat().find((candidate) => candidate.event === "prisons_prisoner");
     if (room) return { ...run, currentRoomId: room.id, characterEncounters: { [characterId]: 1 }, pendingRoomInteraction: { roomId: room.id, kind: "recruitment", characterId, nodeId: "start" } };
   }
 }
 
 describe("personajes reclutables", () => {
-  it("la sala de reclutamiento presenta a un personaje y cuenta el encuentro", () => {
+  it("el evento de reclutamiento presenta a un personaje y cuenta el encuentro", () => {
     for (let seed = 1; seed < 200; seed += 1) {
       const run = createInitialRun(seed);
-      const roomId = getAvailableRoomIds(run).find((id) => run.dungeon.floors[0].layers[0].some((room) => room.id === id && room.type === "recruitment"));
+      const roomId = getAvailableRoomIds(run).find((id) => run.dungeon.floors[0].layers[0].some((room) => room.id === id && room.event === "prisons_prisoner"));
       if (!roomId) continue;
       const next = enterRoom(run, roomId);
       expect(next.pendingRoomInteraction).toEqual({ roomId, kind: "recruitment", characterId: "ally", nodeId: "start" });
@@ -118,7 +118,7 @@ describe("personajes reclutables", () => {
       expect(next.seed).toBe(run.seed);
       return;
     }
-    throw new Error("Ninguna semilla genera una sala de reclutamiento en la primera capa");
+    throw new Error("Ninguna semilla genera un prisionero en la primera capa");
   });
 
   it("recorre el diálogo y recluta al aliado entregando un consumible", () => {
@@ -173,6 +173,43 @@ describe("personajes reclutables", () => {
     } finally {
       delete CHARACTER_DEFINITIONS.trader;
     }
+  });
+});
+
+describe("armería", () => {
+  /** Entra en la primera Armería de la primera capa con el evento pedido que genere alguna semilla. */
+  function enterArmory(event: string): RunState {
+    for (let seed = 1; ; seed += 1) {
+      const run = createInitialRun(seed);
+      const room = run.dungeon.floors[0].layers[0].find((candidate) => candidate.type === "prisons_armory" && candidate.event === event);
+      if (room) return enterRoom(run, room.id);
+    }
+  }
+
+  it("el evento de equipo ofrece las dos piezas y guarda la elegida en el inventario", () => {
+    const run = enterArmory("armory_equipment");
+    const choices = run.pendingRoomInteraction?.kind === "item" ? run.pendingRoomInteraction.choices : [];
+    expect([...choices].sort()).toEqual(["long_sword", "shield"]);
+    const result = resolveRoomInteraction(run, { kind: "claim", itemId: "shield" });
+    expect(result.succeeded).toBe(true);
+    expect(result.run.inventory.map((card) => card.definitionId)).toEqual(["shield"]);
+    expect(resolveRoomInteraction(run, { kind: "claim", itemId: "dagger" }).succeeded).toBe(false);
+  });
+
+  it("el escondido de la armería es un reclutamiento", () => {
+    expect(enterArmory("armory_hidden").pendingRoomInteraction).toMatchObject({ kind: "recruitment", characterId: "ally" });
+  });
+
+  it("vencer a los guardias de la armería deja una pieza de equipo garantizada para recoger", () => {
+    const run = enterArmory("armory_guards");
+    expect(run.status).toBe("combat");
+    const won = finishRoomCombat(run, "victory", run.party, run.seed);
+    expect(won.completedRoomIds).toContain(run.currentRoomId);
+    expect(won.pendingRoomInteraction).toMatchObject({ roomId: run.currentRoomId, kind: "item", event: "armory_reward" });
+    const choices = won.pendingRoomInteraction?.kind === "item" ? won.pendingRoomInteraction.choices : [];
+    expect(choices).toHaveLength(1);
+    expect(["long_sword", "shield"]).toContain(choices[0]);
+    expect(finishRoomCombat(run, "defeat", run.party, run.seed).pendingRoomInteraction).toBeNull();
   });
 });
 
