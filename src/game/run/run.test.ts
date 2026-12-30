@@ -22,12 +22,12 @@ function inventoryCard(definitionId: string, instanceId = `inventory-${definitio
 }
 
 describe("generación y avance de partida", () => {
-  it("genera un mapa reproducible de tres pisos dentro de los límites de diseño", () => {
+  it("genera un mapa reproducible de cinco pisos dentro de los límites de diseño", () => {
     const first = generateDungeon(2026);
     const second = generateDungeon(2026);
 
     expect(first).toEqual(second);
-    expect(first.dungeon.floors).toHaveLength(3);
+    expect(first.dungeon.floors).toHaveLength(5);
     for (const floor of first.dungeon.floors) {
       expect(floor.layers.length).toBeGreaterThanOrEqual(4);
       expect(floor.layers.length).toBeLessThanOrEqual(6);

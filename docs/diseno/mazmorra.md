@@ -21,17 +21,25 @@ La presentación de la exploración está en [../interfaz/exploracion.md](../int
 
 ## Pisos y capas
 
-La mazmorra se compone de **tres pisos**. Cada piso tiene **cuatro a seis capas**, y cada capa contiene **una a cuatro salas**. Por tanto, una partida puede generar entre 12 y 18 capas, con entre 12 y 72 salas intermedias, además de la entrada y el jefe.
+La mazmorra se compone de **cinco pisos**. Cada piso tiene **cuatro a seis capas**, y cada capa contiene **una a cuatro salas**. Por tanto, una partida puede generar entre 20 y 30 capas, con entre 20 y 120 salas intermedias, además de la entrada y el jefe. La duración da tiempo a que el desgaste de hambre y cordura obligue a pensar estrategias.
 
 ## Regiones
 
-Cada piso pertenece a una **región**, sorteada con la semilla de la partida: Prisiones, Espesura, Cavernas, Minas, Laboratorio o El núcleo. La región decide qué secciones pueden aparecer en el piso (y con ellas qué eventos y enemigos) y su fondo. Así cada partida puede recorrer lugares distintos, por ejemplo Prisiones → Minas → El núcleo.
+Cada piso pertenece a una **región**, que decide qué secciones pueden aparecer en él (y con ellas qué eventos y enemigos) y su fondo. Las regiones siguen esta progresión:
 
+| Piso | Región |
+| ---: | --- |
+| 1 | Prisiones |
+| 2 | Cavernas o Espesura |
+| 3 | Minas o Espesura |
+| 4 | Laboratorio |
+| 5 | El núcleo |
+
+- Donde hay dos opciones, se sortea una con la misma probabilidad y la semilla de la partida. La Espesura puede salir en los pisos 2 y 3 de la misma partida.
 - Cada sección indica en qué regiones puede aparecer. Las Escaleras existen en todas.
-- Una región solo entra en el sorteo cuando tiene secciones y enemigos propios. Por ahora solo Prisiones está activa; las otras cinco tienen sus secciones y eventos descritos, pero no aparecen hasta tener enemigos.
-- Con varias regiones activas, cada una tiene el mismo peso en el sorteo y puede repetirse en pisos distintos (Provisional).
+- Mientras no haya arte, cada región cambia el color del fondo: Prisiones conserva el ámbar de antorcha; Cavernas, azul pizarra; Espesura, verde musgo; Minas, cobre; Laboratorio, verde químico, y El núcleo, carmesí (Provisional).
 
-**Por definir:** los enemigos y el fondo de Espesura, Cavernas, Minas, Laboratorio y El núcleo; si alguna región solo puede salir en ciertos pisos (por ejemplo, El núcleo en el último), y si se evita repetir región en pisos seguidos.
+**Por definir:** los enemigos propios de cada región salvo Prisiones; mientras tanto, sus combates usan zombis y guardias.
 
 ## Secciones y eventos por región
 
@@ -49,7 +57,7 @@ Los pesos son provisionales: el de la sección decide cuánto sale en el piso, y
 - **Alijo abandonado:** elegir uno de dos consumibles aleatorios, respetando el límite de 99 cartas del inventario.
 - **Armería:** el Equipo ofrece dos piezas distintas (ahora, Espada larga y Escudo) y el jugador elige una. Al vencer a los Guardias de la Armería, además del botín normal, queda en la sala una pieza garantizada (Espada larga o Escudo, al azar).
 
-### Regiones inactivas
+### Resto de regiones
 
 | Región | Sección | Peso | Eventos |
 | --- | --- | ---: | --- |
@@ -68,25 +76,25 @@ Los pesos son provisionales: el de la sección decide cuánto sale en el piso, y
 - **Caballero acorralado:** un combate contra monstruos; si se gana, el Caballero se une sin pedir nada.
 - **El Héroe** es un personaje no jugable: no estará entre los personajes iniciales.
 
-**Por definir:** los enemigos de cada combate (Bestias, Criaturas, Monstruos, los que acorralan al Caballero, Experimentos y Guardianes); el personaje de la Cavidad (provisionalmente, el Aliado); la historia, el diálogo, el mazo y los requisitos del Cazador, el Caballero, el Doctor y el Héroe (ahora, fichas provisionales); y los pesos.
+**Por definir:** los enemigos de cada combate (ahora, zombis en Bestias, Criaturas, Monstruos y Experimentos, y guardias en los que acorralan al Caballero y en Guardianes); el personaje de la Cavidad (provisionalmente, el Aliado); la historia, el diálogo, el mazo y los requisitos del Cazador, el Caballero, el Doctor y el Héroe (ahora, fichas provisionales); y los pesos.
 
 ### Garantías
 
-- Para evitar partidas sin combates ni comida, se garantiza al menos un evento de combate y uno de comida en toda la mazmorra. Esa garantía puede alterar los porcentajes efectivos.
+- Para evitar partidas sin combates ni comida, se garantiza al menos un evento de combate y uno de comida en toda la mazmorra, en una sala cuya región tenga ese evento (el Laboratorio no tiene comida). Esa garantía puede alterar los porcentajes efectivos.
 - En un mapa de prueba se incluirá al menos una sala de cada tipo para verificar todos los casos, aunque no todas las partidas generadas tengan que incluirlos.
 
 ## Reglas de conexión
 
-1. Generar tres pisos de cuatro a seis capas, con una a cuatro salas por capa.
+1. Generar cinco pisos de cuatro a seis capas, con una a cuatro salas por capa.
 2. Conectar la entrada con todas las salas de la primera capa del primer piso. Dentro de un piso, cada sala debe conectar con una o dos salas de la capa siguiente y cada sala destino debe tener al menos una conexión entrante.
-3. Entre cada par de pisos, insertar una sala de **Escaleras**: conectar la última capa de un piso con Escaleras y Escaleras con la primera capa del siguiente. Cada sala de la última capa del tercer piso conduce al jefe.
+3. Entre cada par de pisos, insertar una sala de **Escaleras**: conectar la última capa de un piso con Escaleras y Escaleras con la primera capa del siguiente. Cada sala de la última capa del último piso conduce al jefe.
 4. Si una capa tiene una sola sala y la siguiente tiene más de dos, esa sala puede conectar con todas las salas destino. Esta excepción mantiene alcanzables todas las salas y conserva la regla de una o dos salidas para los demás casos.
 5. Garantizar que todas las salas sean alcanzables desde la entrada y que desde cada sala exista un camino al jefe; no crear callejones sin salida ni conexiones hacia capas anteriores.
 6. Evitar eventos de reclutamiento en salas consecutivas, también en las conexiones entre pisos. Guardar la semilla y la ruta recorrida para reproducir el mapa y mostrar el camino al terminar la partida.
 
 ## Escalado por piso
 
-En el primer piso los combates pueden tener hasta un enemigo; en el segundo, hasta dos; y en el tercero, hasta tres. Cada piso añade un enemigo posible al máximo del piso anterior, sin exceder el límite general de tres enemigos.
+En el primer piso los combates pueden tener hasta un enemigo; en el segundo, hasta dos; y en el tercero, hasta tres. Cada piso añade un enemigo posible al máximo del piso anterior, sin exceder el límite general de tres enemigos, así que el cuarto y el quinto piso siguen en tres.
 
 ## Requisito de reclutamiento por defecto
 
@@ -94,7 +102,7 @@ Un consumible de hambre o cordura que recupere al menos **1 punto** en el primer
 
 ## Despensas
 
-Los eventos de comida generan entre una y dos provisiones por número de piso, más las extra de cada evento. La Despensa de Prisiones tiene una extra (2–3 en el primero, 3–5 en el segundo y 4–7 en el tercero) y cada provisión es aleatoria entre las comidas, las bebidas y los remedios (Antídoto, Hierba verde y Agua) del catálogo; los demás eventos de comida usan su propia lista. La selección usa la semilla de la partida.
+Los eventos de comida generan entre una y dos provisiones por número de piso, más las extra de cada evento. A partir del tercer piso la cantidad deja de crecer, como los enemigos y el requisito de reclutamiento. La Despensa de Prisiones tiene una extra (2–3 en el primero, 3–5 en el segundo y 4–7 desde el tercero) y cada provisión es aleatoria entre las comidas, las bebidas y los remedios (Antídoto, Hierba verde y Agua) del catálogo; los demás eventos de comida usan su propia lista. La selección usa la semilla de la partida.
 
 ## Botín enemigo
 

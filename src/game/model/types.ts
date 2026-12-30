@@ -148,14 +148,6 @@ export interface DungeonFloor {
 
 export type RegionId = "prisons" | "thicket" | "caverns" | "mines" | "laboratory" | "core";
 
-export interface RegionDefinition {
-  id: RegionId;
-  /** Peso en el sorteo de la región de cada piso. */
-  weight: number;
-  /** Solo las regiones activas entran en el sorteo; una región se activa cuando tiene salas y enemigos propios. */
-  active: boolean;
-}
-
 export interface RoomDefinition {
   type: RoomType;
   /** Peso al generar las salas de un piso; 0 para las salas que no se sortean (Escaleras). */

@@ -441,12 +441,12 @@ body {
     linear-gradient(180deg, var(--region-top), var(--bg-deep) 72%);
 }
 
-/* Fondo de cada región (content/regions.ts). Provisional hasta tener las ilustraciones por capas. */
-body[data-region="thicket"] { --region-glow: #1e2c17; --region-top: #11160e; }
-body[data-region="caverns"] { --region-glow: #1d2330; --region-top: #101318; }
-body[data-region="mines"] { --region-glow: #33261a; --region-top: #18130e; }
-body[data-region="laboratory"] { --region-glow: #15292b; --region-top: #0e1617; }
-body[data-region="core"] { --region-glow: #351521; --region-top: #190d11; }
+/* Fondo de cada región (content/regions.ts). Provisional hasta tener las ilustraciones por capas; Prisiones usa el de body. */
+body[data-region="caverns"] { --region-glow: #22324a; --region-top: #0f151d; }
+body[data-region="thicket"] { --region-glow: #263f1d; --region-top: #10180d; }
+body[data-region="mines"] { --region-glow: #4a2e12; --region-top: #1b130a; }
+body[data-region="laboratory"] { --region-glow: #17403b; --region-top: #0b1817; }
+body[data-region="core"] { --region-glow: #4a1530; --region-top: #1c0a12; }
 
 .panel {
   border-color: var(--line);

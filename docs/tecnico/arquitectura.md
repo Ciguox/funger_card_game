@@ -69,10 +69,9 @@ Una sala es una **sección** (`RoomType`, el lugar) con un **evento** (`EventId`
 ## Cómo añadir una región
 
 1. **Tipo y nombre**: añade su id a `RegionId` (`model/types.ts`) y su nombre a `regions` (`i18n/es.ts`).
-2. **Ficha** (`content/regions.ts`): añade una entrada con su peso de sorteo, inactiva (`active: false`).
-3. **Contenido** (`content/rooms.ts` y `content/events.ts`): sus secciones, con la región en `regions`, y sus eventos. Necesita al menos un evento de combate con enemigos y uno de comida; `rooms.test.ts` lo comprueba para las regiones activas.
-4. **Fondo** (`styles/global.css`): una regla `body[data-region="<id>"]` con sus colores.
-5. **Activarla**: `active: true`. Con más de una región activa, cada piso gasta una tirada para sortear la suya, así que los mapas de cada semilla cambian.
+2. **Contenido** (`content/rooms.ts` y `content/events.ts`): sus secciones, con la región en `regions`, y sus eventos. Necesita al menos un evento de combate con enemigos; `rooms.test.ts` lo comprueba.
+3. **Fondo** (`styles/global.css`): una regla `body[data-region="<id>"]` con sus colores.
+4. **Progresión** (`content/regions.ts`): añádela a las opciones de algún piso en `FLOOR_REGIONS`; cada entrada de la lista es un piso. Un piso con varias opciones gasta una tirada para sortear la suya, así que cambiar la lista altera los mapas de cada semilla.
 
 ## Cómo añadir un personaje reclutable
 

@@ -20,3 +20,4 @@ Las reglas vigentes están siempre en esos documentos; este registro solo explic
 - [2026-12-30 — Catálogo de salas y regiones](2026-12-30-regiones.md)
 - [2026-12-30 — Armería](2026-12-30-armeria.md)
 - [2026-12-30 — Secciones y eventos](2026-12-30-eventos.md)
+- [2026-12-30 — Progresión de regiones](2026-12-30-progresion-regiones.md)

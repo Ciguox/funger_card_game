@@ -121,7 +121,8 @@ function getEventInteraction(run: RunState, room: RoomNode, event: EventId): { i
     let seed = run.seed;
     const quantityRoll = nextRandom(seed);
     seed = quantityRoll.seed;
-    const quantity = (1 + Math.floor(quantityRoll.value * 2)) * (room.floor + 1) + effect.extra;
+    // Como los enemigos y el reclutamiento, la comida deja de crecer a partir del tercer piso.
+    const quantity = (1 + Math.floor(quantityRoll.value * 2)) * Math.min(3, room.floor + 1) + effect.extra;
     const choices: ConsumableId[] = [];
     for (let index = 0; index < quantity; index += 1) {
       const itemRoll = nextRandom(seed);

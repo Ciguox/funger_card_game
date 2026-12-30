@@ -1,11 +1,11 @@
 import type { DungeonFloor, DungeonMap, EventId, RegionId, RoomConnection, RoomNode, RoomType } from "../model/types";
 import { getEventEffect } from "../content/events";
-import { ACTIVE_REGIONS } from "../content/regions";
+import { FLOOR_REGIONS } from "../content/regions";
 import { getRegionRooms, isCombatEvent, isFoodEvent, ROOM_DEFINITIONS } from "../content/rooms";
 import { nextRandom, pickWeighted } from "../engine/random";
 import { t } from "../../i18n";
 
-const FLOOR_COUNT = 3;
+const FLOOR_COUNT = FLOOR_REGIONS.length;
 
 interface RandomCursor {
   seed: number;
@@ -18,8 +18,9 @@ function roll(cursor: RandomCursor): number {
 }
 
 /** Sortea la región de un piso; con una sola región activa no gasta tirada, para conservar los mapas de cada semilla. */
-function pickRegion(cursor: RandomCursor): RegionId {
-  return ACTIVE_REGIONS.length === 1 ? ACTIVE_REGIONS[0].id : pickWeighted(ACTIVE_REGIONS, roll(cursor)).id;
+function pickRegion(floor: number, cursor: RandomCursor): RegionId {
+  const candidates = FLOOR_REGIONS[floor];
+  return candidates.length === 1 ? candidates[0] : candidates[Math.floor(roll(cursor) * candidates.length)];
 }
 
 function makeLayer(floor: number, region: RegionId, layer: number, cursor: RandomCursor): RoomNode[] {
@@ -71,15 +72,19 @@ function replaceRoom(room: RoomNode, floors: DungeonFloor[], matches: (event: Ev
   }
 }
 
-/** Garantiza al menos un combate y una comida en toda la mazmorra. */
+/** Garantiza al menos un combate y una comida en toda la mazmorra, en salas de regiones que tengan ese evento. */
 function ensureMinimumRooms(floors: DungeonFloor[], cursor: RandomCursor): void {
   const rooms = floors.flatMap((floor) => floor.layers.flat());
+  const canHold = (room: RoomNode, matches: (event: EventId) => boolean) =>
+    getRegionRooms(floors[room.floor].region).some((section) => section.events.some(({ event }) => matches(event)));
   if (!rooms.some((room) => isCombatEvent(room.event))) {
-    replaceRoom(rooms[Math.floor(roll(cursor) * rooms.length)], floors, isCombatEvent);
+    const choices = rooms.filter((room) => canHold(room, isCombatEvent));
+    replaceRoom(choices[Math.floor(roll(cursor) * choices.length)], floors, isCombatEvent);
   }
   if (!rooms.some((room) => isFoodEvent(room.event))) {
-    const candidates = rooms.filter((room) => !isCombatEvent(room.event));
-    const choices = candidates.length > 0 ? candidates : rooms;
+    const able = rooms.filter((room) => canHold(room, isFoodEvent));
+    const candidates = able.filter((room) => !isCombatEvent(room.event));
+    const choices = candidates.length > 0 ? candidates : able;
     replaceRoom(choices[Math.floor(roll(cursor) * choices.length)], floors, isFoodEvent);
   }
 }
@@ -101,7 +106,7 @@ function avoidAdjacentRecruitment(floors: DungeonFloor[], connections: RoomConne
 export function generateDungeon(initialSeed: number): { dungeon: DungeonMap; nextSeed: number } {
   const cursor: RandomCursor = { seed: initialSeed >>> 0 };
   const floors: DungeonFloor[] = Array.from({ length: FLOOR_COUNT }, (_, index) => {
-    const region = pickRegion(cursor);
+    const region = pickRegion(index, cursor);
     const layerCount = 4 + Math.floor(roll(cursor) * 3);
     const layers = Array.from({ length: layerCount }, (_, layer) => makeLayer(index, region, layer, cursor));
     return { index, region, layers };
