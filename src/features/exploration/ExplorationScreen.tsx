@@ -181,6 +181,7 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
             seed={encounter.nextSeed}
             pursuitRounds={run.bossPursuitRounds}
             pursuitLimit={getBossRoundLimit(run.difficulty)}
+            pursuitBoss={getBossEncounter()[0]}
             isBossFight={isBossFight}
             inventoryCount={run.inventory.length}
             onLootToInventory={storeCombatLoot}

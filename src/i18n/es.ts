@@ -7,7 +7,7 @@ export const es = {
     tagline: "Desciende. Sobrevive. No mires atrás.",
     chooseDifficulty: "Elige la dificultad",
     difficultyDescription: "Cambia cuándo irrumpirá el jefe perseguidor.",
-    bossLimit: { easy: "99 rondas", medium: "10 rondas", hard: "6 rondas" },
+    bossLimit: { easy: "120 rondas", medium: "60 rondas", hard: "40 rondas" },
     start: "Comenzar expedición",
     prototypeNote: "La dificultad solo modifica el límite de rondas del jefe.",
   },

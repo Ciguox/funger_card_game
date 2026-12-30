@@ -79,9 +79,9 @@ describe("generación y avance de partida", () => {
   });
 
   it("configura los límites de rondas del jefe por dificultad", () => {
-    expect(getBossRoundLimit("easy")).toBe(99);
-    expect(getBossRoundLimit("medium")).toBe(10);
-    expect(getBossRoundLimit("hard")).toBe(6);
+    expect(getBossRoundLimit("easy")).toBe(120);
+    expect(getBossRoundLimit("medium")).toBe(60);
+    expect(getBossRoundLimit("hard")).toBe(40);
   });
 });
 

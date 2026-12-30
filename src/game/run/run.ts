@@ -384,9 +384,9 @@ export function setRunDifficulty(run: RunState, difficulty: Difficulty): RunStat
 }
 
 export function getBossRoundLimit(difficulty: Difficulty): number {
-  if (difficulty === "easy") return 99;
-  if (difficulty === "hard") return 6;
-  return 10;
+  if (difficulty === "easy") return 120;
+  if (difficulty === "hard") return 40;
+  return 60;
 }
 
 export function finishRoomCombat(

@@ -19,6 +19,7 @@ interface CombatScreenProps {
   seed: number;
   pursuitRounds: number;
   pursuitLimit: number;
+  pursuitBoss: CombatSetupEnemy;
   isBossFight?: boolean;
   inventoryCount: number;
   onLootToInventory: (card: CardInstance) => boolean;
@@ -51,7 +52,7 @@ interface DepartingCard {
   y: number;
 }
 
-export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pursuitRounds, pursuitLimit, isBossFight = false, inventoryCount, onLootToInventory, onFinish }: CombatScreenProps) {
+export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pursuitRounds, pursuitLimit, pursuitBoss, isBossFight = false, inventoryCount, onLootToInventory, onFinish }: CombatScreenProps) {
   const [game, setGame] = useState<CombatState>(() => startCombat(
     party.map((character) => ({
       id: character.id,
@@ -235,7 +236,7 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
       return;
     }
     const preparedIntents = ended.state.enemies.flatMap((enemy) => enemy.intent ? [{ enemyId: enemy.id, intent: enemy.intent }] : []);
-    const resolved = resolveEnemyPhase(ended.state, { roundsElapsed: pursuitRounds, roundLimit: pursuitLimit, boss: { id: "pursuer-boss", definitionId: "guard", name: t.enemies.pursuerBoss, parts: { head: 15, torso: 120, legs: 30 } } });
+    const resolved = resolveEnemyPhase(ended.state, { roundsElapsed: pursuitRounds, roundLimit: pursuitLimit, boss: pursuitBoss });
     setGame(resolved.state);
     const previousHandIds = new Set(ended.state.hand.map((card) => card.instanceId));
     const arrivingCardIds = resolved.state.hand.filter((card) => !previousHandIds.has(card.instanceId)).map((card) => card.instanceId);

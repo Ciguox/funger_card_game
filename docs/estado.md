@@ -44,7 +44,7 @@ El mapa y la partida actual solo viven en memoria; no hay guardado ni reanudaci�
 
 Cambios decididos que el código aún no refleja. Al implementar uno, quítalo de esta lista.
 
-1. **Jefe perseguidor** ([diseno/jefe.md](diseno/jefe.md)): el código ya acumula el contador por partida y da la victoria al derrotar al jefe en cualquier momento. Falta subir los límites de 99/10/6 a 120/60/40, darle ficha propia en lugar del guardia con vida triplicada (15/120/30) y añadir los altares de su sala. Además, la interfaz de combate construye hoy al jefe con sus propios datos, en lugar de pedírselos al avance de partida; debe dejar de hacerlo.
+1. **Jefe perseguidor** ([diseno/jefe.md](diseno/jefe.md)): el contador por partida, la victoria al derrotar al jefe, los límites de 120/60/40 y la definición única del jefe en el avance de partida ya están implementados. Falta darle ficha propia en lugar del guardia con vida triplicada (15/120/30) y añadir los altares de su sala; ambos dependen de los puntos «Por definir» de ese documento.
 2. **Bloqueo** ([diseno/cartas-y-equipo.md](diseno/cartas-y-equipo.md#bloqueo)): sustituir el bloqueo de un solo golpe por armadura y cargas, que caducan al final de la fase enemiga y se muestran en la tarjeta con su valor restante.
 3. **Hambre** ([diseno/supervivencia.md](diseno/supervivencia.md#barras)): el ataque que gasta el último punto de hambre causa su daño completo.
 4. **Cordura** ([diseno/supervivencia.md](diseno/supervivencia.md#barras)): estados Desesperación, Locura y Pánico como efecto de estado, con un toast sobre el personaje en cada empeoramiento.
