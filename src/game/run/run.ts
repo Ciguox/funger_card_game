@@ -2,7 +2,7 @@ import { ENEMY_DEFINITIONS } from "../content/enemies";
 import { getCardDefinition } from "../content/cards";
 import { CONSUMABLE_IDS, EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_INVENTORY_SIZE, PANTRY_CHOICES, PANTRY_DRINK_CHOICES } from "../content/items";
 import { nextRandom } from "../engine/random";
-import { applyRestoreCard, canRestoreCharacter } from "../engine/combat";
+import { applyRestoreCard, canRestoreCharacter, NO_DEFENSE } from "../engine/combat";
 import { generateDungeon, getRoomTypeName } from "../generation/map";
 import { t } from "../../i18n";
 import type { CardInstance, CharacterState, CombatSetupEnemy, ConsumableId, Difficulty, PendingRoomInteraction, RoomNode, RoomType, RunState } from "../model/types";
@@ -23,7 +23,7 @@ export function createInitialRun(seed = Date.now() >>> 0): RunState {
     deck: [...starter.deck],
     drawPile: [...starter.deck],
     discardPile: [],
-    defense: [],
+    defense: NO_DEFENSE,
     bleeding: false,
     nextHandReduction: 0,
     sanityZeroRooms: 0,
@@ -238,7 +238,7 @@ export function resolveRoomInteraction(run: RunState, action: RoomInteractionAct
       deck: allyDeck,
       drawPile: [...allyDeck],
       discardPile: [],
-      defense: [],
+      defense: NO_DEFENSE,
       bleeding: false,
       nextHandReduction: 0,
       sanityZeroRooms: 0,

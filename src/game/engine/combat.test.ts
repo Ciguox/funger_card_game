@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { playCard, startCombat } from "./combat";
-import type { CardInstance, CombatSetupCharacter, CombatSetupEnemy } from "../model/types";
+import { applyEnemyDamage, endPlayerPhase, NO_DEFENSE, playCard, resolveEnemyPhase, startCombat } from "./combat";
+import type { CardInstance, CombatSetupCharacter, CombatSetupEnemy, CombatState } from "../model/types";
 
 function makeCard(definitionId: string): CardInstance {
   return { instanceId: `card-${definitionId}`, definitionId, ownerId: "hero" };
@@ -22,6 +22,45 @@ function createCombat(definitionId: string, character: Partial<CombatSetupCharac
   };
   return { card, state: startCombat([hero], [enemy], 1729) };
 }
+
+function createBlockCombat() {
+  const block = makeCard("basic_block");
+  const shield = makeCard("shield");
+  const hero: CombatSetupCharacter = { id: "hero", name: "Explorador", health: 20, deck: [block, shield] };
+  const enemy: CombatSetupEnemy = { id: "enemy", definitionId: "zombie", name: "Zombi", parts: { head: 1, torso: 6, legs: 3 } };
+  let state = startCombat([hero], [enemy], 1729);
+  state = playCard(state, block.instanceId, "hero").state;
+  return playCard(state, shield.instanceId, "hero").state;
+}
+
+describe("bloqueo", () => {
+  it("suma armadura y cargas sin acumular el porcentaje", () => {
+    expect(createBlockCombat().party[0].defense).toEqual({ armor: 4, charges: 2, percentage: 0.5 });
+  });
+
+  it("aplica en cada golpe una carga y después la armadura hasta agotarlas", () => {
+    let state: CombatState = { ...createBlockCombat(), phase: "enemy" };
+
+    state = applyEnemyDamage(state, "hero", 7).state;
+    expect(state.party[0].health.current).toBe(20);
+    expect(state.party[0].defense).toEqual({ armor: 1, charges: 1, percentage: 0.5 });
+
+    state = applyEnemyDamage(state, "hero", 7).state;
+    expect(state.party[0].health.current).toBe(18);
+    expect(state.party[0].defense).toEqual(NO_DEFENSE);
+
+    state = applyEnemyDamage(state, "hero", 7).state;
+    expect(state.party[0].health.current).toBe(11);
+  });
+
+  it("caduca al final de la fase enemiga", () => {
+    const ended = endPlayerPhase(createBlockCombat()).state;
+    const resolved = resolveEnemyPhase(ended).state;
+
+    expect(resolved.phase).toBe("player");
+    expect(resolved.party[0].defense).toEqual(NO_DEFENSE);
+  });
+});
 
 describe("motor de combate", () => {
   it("genera el mismo estado inicial con la misma semilla", () => {

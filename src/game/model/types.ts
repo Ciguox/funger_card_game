@@ -17,9 +17,18 @@ export interface CardInstance {
   ownerId: string;
 }
 
+/** Lo que aporta una carta de bloqueo: armadura (reducción directa) o cargas de reducción porcentual. */
 export interface DefenseEffect {
+  armor?: number;
+  charges?: number;
   percentage?: number;
-  flat?: number;
+}
+
+/** Defensas activas de un personaje; caducan al final de la fase enemiga. */
+export interface ActiveDefense {
+  armor: number;
+  charges: number;
+  percentage: number;
 }
 
 export interface CharacterState {
@@ -32,7 +41,7 @@ export interface CharacterState {
   deck: CardInstance[];
   drawPile: CardInstance[];
   discardPile: CardInstance[];
-  defense: DefenseEffect[];
+  defense: ActiveDefense;
   bleeding: boolean;
   nextHandReduction: number;
   sanityZeroRooms: number;

@@ -45,16 +45,15 @@ El mapa y la partida actual solo viven en memoria; no hay guardado ni reanudaci�
 Cambios decididos que el código aún no refleja. Al implementar uno, quítalo de esta lista.
 
 1. **Jefe perseguidor** ([diseno/jefe.md](diseno/jefe.md)): el contador por partida, la victoria al derrotar al jefe, los límites de 120/60/40 y la definición única del jefe en el avance de partida ya están implementados. Falta darle ficha propia en lugar del guardia con vida triplicada (15/120/30) y añadir los altares de su sala; ambos dependen de los puntos «Por definir» de ese documento.
-2. **Bloqueo** ([diseno/cartas-y-equipo.md](diseno/cartas-y-equipo.md#bloqueo)): sustituir el bloqueo de un solo golpe por armadura y cargas, que caducan al final de la fase enemiga y se muestran en la tarjeta con su valor restante.
-3. **Hambre** ([diseno/supervivencia.md](diseno/supervivencia.md#barras)): el ataque que gasta el último punto de hambre causa su daño completo.
-4. **Cordura** ([diseno/supervivencia.md](diseno/supervivencia.md#barras)): estados Desesperación, Locura y Pánico como efecto de estado, con un toast sobre el personaje en cada empeoramiento.
-5. **Efectos de estado** ([diseno/efectos-de-estado.md](diseno/efectos-de-estado.md)): modelo común; sangrado acumulable que persiste tras el combate.
-6. **Vacilación** ([diseno/combate.md](diseno/combate.md#turnos-y-acciones)): renombrar en la interfaz la acción enemiga que no hace nada (antes «Pánico»).
-7. **Personajes reclutables** ([diseno/personajes.md](diseno/personajes.md)): catálogo de personajes con identidad, requisitos, encuentros e intercambios.
-8. **Ilusiones** ([diseno/combate.md](diseno/combate.md#ilusiones)): no están implementadas.
-9. **Armería** ([diseno/mazmorra.md](diseno/mazmorra.md)): nuevo tipo de sala con sus tres variantes y los pesos de sala actualizados.
-10. **Botín del guardia** ([diseno/mazmorra.md](diseno/mazmorra.md#botín-enemigo)): añadir Espada larga y Escudo con peso 1.
-11. **Puntuación** ([diseno/puntuacion.md](diseno/puntuacion.md)): no está implementada.
+2. **Hambre** ([diseno/supervivencia.md](diseno/supervivencia.md#barras)): el ataque que gasta el último punto de hambre causa su daño completo.
+3. **Cordura** ([diseno/supervivencia.md](diseno/supervivencia.md#barras)): estados Desesperación, Locura y Pánico como efecto de estado, con un toast sobre el personaje en cada empeoramiento.
+4. **Efectos de estado** ([diseno/efectos-de-estado.md](diseno/efectos-de-estado.md)): modelo común; sangrado acumulable que persiste tras el combate.
+5. **Vacilación** ([diseno/combate.md](diseno/combate.md#turnos-y-acciones)): renombrar en la interfaz la acción enemiga que no hace nada (antes «Pánico»).
+6. **Personajes reclutables** ([diseno/personajes.md](diseno/personajes.md)): catálogo de personajes con identidad, requisitos, encuentros e intercambios.
+7. **Ilusiones** ([diseno/combate.md](diseno/combate.md#ilusiones)): no están implementadas.
+8. **Armería** ([diseno/mazmorra.md](diseno/mazmorra.md)): nuevo tipo de sala con sus tres variantes y los pesos de sala actualizados.
+9. **Botín del guardia** ([diseno/mazmorra.md](diseno/mazmorra.md#botín-enemigo)): añadir Espada larga y Escudo con peso 1.
+10. **Puntuación** ([diseno/puntuacion.md](diseno/puntuacion.md)): no está implementada.
 
 ## Decisiones pendientes
 

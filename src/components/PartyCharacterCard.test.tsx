@@ -13,7 +13,7 @@ const character: CharacterState = {
   deck: [],
   drawPile: [],
   discardPile: [],
-  defense: [],
+  defense: { armor: 0, charges: 0, percentage: 0 },
   bleeding: true,
   nextHandReduction: 0,
   sanityZeroRooms: 0,

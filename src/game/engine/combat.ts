@@ -4,6 +4,7 @@ import { MAX_DECK_SIZE } from "../content/items";
 import { t } from "../../i18n";
 import type {
   ActionResult,
+  ActiveDefense,
   BodyPartName,
   CardDefinition,
   CardInstance,
@@ -21,6 +22,7 @@ import { nextRandom, rollD20, shuffleWithSeed } from "./random";
 
 const HAND_SIZE_PER_CHARACTER = 3;
 export const UNASSIGNED_LOOT_OWNER_ID = "unassigned-loot";
+export const NO_DEFENSE: ActiveDefense = { armor: 0, charges: 0, percentage: 0 };
 
 const INTENT_INFO: Record<EnemyActionId, Omit<EnemyIntent, "action" | "targetCharacterId">> = {
   zombie_attack: { icon: "⚔️", ...t.enemyIntents.zombie_attack },
@@ -69,7 +71,7 @@ function makeCharacter(setup: CombatSetupCharacter): CharacterState {
     deck: [...setup.deck],
     drawPile: [...setup.deck],
     discardPile: [],
-    defense: [],
+    defense: NO_DEFENSE,
     bleeding: false,
     nextHandReduction: 0,
     sanityZeroRooms: setup.sanityZeroRooms ?? 0,
@@ -113,7 +115,7 @@ function finishCombat(state: CombatState, phase: "victory" | "defeat"): CombatSt
     ...character,
     drawPile: [...character.deck],
     discardPile: [],
-    defense: [],
+    defense: NO_DEFENSE,
   }));
   const enemies = state.enemies.map((enemy) => ({ ...enemy, intent: null, stolenCards: [] }));
   return { ...state, phase, party, enemies, hand: [], pendingLoot: [] };
@@ -230,15 +232,14 @@ export function canRestoreCharacter(character: CharacterState, definition: Extra
 function hurtCharacter(state: CombatState, characterId: string, rawDamage: number): { state: CombatState; damage: number } {
   const target = state.party.find((member) => member.id === characterId && member.alive);
   if (!target) return { state, damage: 0 };
+  const { armor, charges, percentage } = target.defense;
   let damage = Math.max(0, rawDamage);
-  for (const effect of target.defense) {
-    if (effect.percentage !== undefined) damage = Math.floor(damage * (1 - effect.percentage));
-  }
-  for (const effect of target.defense) {
-    if (effect.flat !== undefined) damage = Math.max(0, damage - effect.flat);
-  }
+  if (charges > 0) damage = Math.floor(damage * (1 - percentage));
+  const absorbed = Math.min(armor, damage);
+  damage -= absorbed;
+  const defense = { armor: armor - absorbed, charges: Math.max(0, charges - 1), percentage: charges > 1 ? percentage : 0 };
   const updatedTarget = changeResource(target, "health", -damage);
-  const party = state.party.map((member) => member.id === target.id ? { ...updatedTarget, defense: [] } : member);
+  const party = state.party.map((member) => member.id === target.id ? { ...updatedTarget, defense } : member);
   return { state: { ...state, party }, damage };
 }
 
@@ -338,10 +339,14 @@ export function playCard(
   if (definition.kind === "block") {
     const target = state.party.find((member) => member.id === targetId && member.alive);
     if (!target) return fail(state, t.combat.messages.chooseLivingBlockTarget);
-    const defense: DefenseEffect = definition.defense;
-    const party = state.party.map((member) => member.id === target.id
-      ? { ...member, defense: [...member.defense, defense] }
-      : member);
+    const added: DefenseEffect = definition.defense;
+    const current = target.defense;
+    const defense: ActiveDefense = {
+      armor: current.armor + (added.armor ?? 0),
+      charges: current.charges + (added.charges ?? 0),
+      percentage: Math.max(current.percentage, added.charges ? added.percentage ?? 0 : 0),
+    };
+    const party = state.party.map((member) => member.id === target.id ? { ...member, defense } : member);
     const nextState = moveCardToDiscard({ ...state, party }, card, definition.consumable);
     const message = t.combat.messages.playerBlocks(actor.name, definition.name, target.name);
     return { state: { ...nextState, log: [...nextState.log, message] }, message, succeeded: true };
@@ -540,7 +545,8 @@ function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyInte
 
 function beginPlayerPhase(state: CombatState): CombatState {
   let nextState = { ...state, phase: "player" as const, round: state.round + 1 };
-  const party = nextState.party.map((character) => {
+  const party = nextState.party.map((member) => {
+    const character = { ...member, defense: NO_DEFENSE };
     if (!character.alive || !character.bleeding) return character;
     const hurt = changeResource(character, "health", -1);
     nextState = { ...nextState, log: [...nextState.log, t.combat.messages.bleedDamage(character.name)] };

@@ -38,9 +38,9 @@ export const es = {
   },
   cards: {
     short_sword: { name: "Espada corta", description: "Inflige 4 de daño y cuesta 1 de hambre." },
-    basic_block: { name: "Bloqueo inicial", description: "Reduce a la mitad el siguiente daño recibido esta ronda." },
+    basic_block: { name: "Bloqueo inicial", description: "Da 2 cargas: reduce a la mitad el daño de los dos próximos golpes recibidos esta ronda." },
     long_sword: { name: "Espada larga", description: "Inflige 6 de daño y cuesta 1 de hambre." },
-    shield: { name: "Escudo", description: "Reduce en 2 el siguiente daño recibido esta ronda." },
+    shield: { name: "Escudo", description: "Da 4 de armadura, que absorbe daño golpe a golpe durante esta ronda." },
     beer: { name: "Cerveza", description: "Recupera 2 de cordura." },
     wine: { name: "Vino", description: "Recupera 4 de cordura." },
     whisky: { name: "Whisky", description: "Recupera 6 de cordura." },
@@ -64,6 +64,10 @@ export const es = {
   } satisfies Record<BodyPartName, string>,
   resourceLabels: { health: "Vida", hunger: "Hambre", sanity: "Cordura" } satisfies Record<ResourceKind, string>,
   bleeding: "Sangrado: recibe 1 de daño al comenzar cada fase del jugador.",
+  defense: {
+    armor: (points: number) => `Armadura: absorbe ${points} de daño. Caduca al final de la fase enemiga.`,
+    charges: (percent: number, charges: number) => `Bloqueo: reduce un ${percent}% el daño de ${charges === 1 ? "el próximo golpe" : `los ${charges} próximos golpes`}. Caduca al final de la fase enemiga.`,
+  },
   enemyIntents: {
     zombie_attack: { label: "Ataque", description: "Inflige 2 de daño a un integrante." },
     lament: { label: "Lamento", description: "No produce ningún efecto." },
