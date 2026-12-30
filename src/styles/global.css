@@ -251,8 +251,23 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
 .combat-party-slot-empty { min-height: 120px; }
 .combat-party-slot-empty > span { width: 42px; height: 42px; font-size: 25px; }
 .combat-party-content .party-card-heading h2 { display: flex; align-items: center; gap: 7px; }
-.bleed-icon { display: inline-flex; cursor: help; font-size: 14px; vertical-align: middle; }
-.defense-badge { display: inline-flex; margin-left: 5px; padding: 0 4px; border: 1px solid #6f6250; border-radius: 3px; color: #d8c7a6; cursor: help; font: 10px ui-monospace, monospace; vertical-align: middle; }
+.status-badge { display: inline-flex; margin-left: 5px; padding: 0 4px; border: 1px solid #6f6250; border-radius: 3px; color: #d8c7a6; cursor: help; font: 10px ui-monospace, monospace; vertical-align: middle; }
+.status-bleed, .status-despair, .status-madness, .status-panic { border-color: #8a4a3f; color: #e2a090; }
+.status-poisoned, .status-gangrene, .status-burned, .status-broken_bones { border-color: #7d6a3a; color: #e0c98c; }
+/* Las dos animaciones duran STATUS_ANIMATION_MS (components/statusEffects.ts). */
+.status-changed { animation: status-change 1.2s ease-out both; }
+.status-fading { animation: status-fade 1.2s ease-in both; pointer-events: none; }
+@keyframes status-change {
+  0% { transform: scale(1.5); border-color: #f0c36a; box-shadow: 0 0 12px #f0c36acc; opacity: .4; }
+  25% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); box-shadow: 0 0 0 #f0c36a00; }
+}
+@keyframes status-fade {
+  0% { opacity: 1; filter: blur(0); transform: translateY(0); }
+  100% { opacity: 0; filter: blur(2px); transform: translateY(-6px); }
+}
+.card-cures { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin: 2px 0 4px; }
+.card-cures .status-badge { margin-left: 0; }
 .combat-hand { overflow: visible; }
 .combat-hand .hand-action-status { margin-bottom: 5px; }
 .hand-action-status .hand-actions { flex: 0 0 auto; }

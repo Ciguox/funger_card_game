@@ -44,6 +44,15 @@ describe("generación y avance de partida", () => {
     expect(getAvailableRoomIds(run).length).toBeGreaterThan(0);
   });
 
+  it("el sangrado actúa y pierde una acumulación al entrar en cada sala", () => {
+    const start = createInitialRun(771);
+    const run = { ...start, party: start.party.map((member) => ({ ...member, bleed: 2 })) };
+    const next = enterRoom(run, getAvailableRoomIds(run)[0]);
+
+    expect(next.party[0].health.current).toBe(run.party[0].health.current - 2);
+    expect(next.party[0].bleed).toBe(1);
+  });
+
   it("aplica hambre y cordura cada dos salas", () => {
     let run = createInitialRun(771);
     const firstRoomId = getAvailableRoomIds(run)[0];

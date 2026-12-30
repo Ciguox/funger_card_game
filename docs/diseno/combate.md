@@ -15,7 +15,7 @@ La presentación de esta pantalla está en [../interfaz/combate.md](../interfaz/
 
 | Enemigo | Cabeza | Torso | Piernas | Acciones |
 | --- | ---: | ---: | ---: | --- |
-| Zombi | 1 | 6 | 3 | **Ataque:** 2 de daño. **Lamento:** sin efecto. **Desgarro:** 2 de daño y aplica sangrado ([efectos-de-estado.md](efectos-de-estado.md)). |
+| Zombi | 1 | 6 | 3 | **Ataque:** 2 de daño. **Lamento:** sin efecto. **Desgarro:** 2 de daño y aplica 2 acumulaciones de sangrado ([efectos-de-estado.md](efectos-de-estado.md)). |
 | Guardia | 5 | 40 | 10 | **Tajo:** 4 de daño. **Destrozo:** 50% de probabilidad de causar 6 de daño; 50% de destruir las propias piernas del guardia. **Soborno:** retira al azar una carta del mazo de robo y reduce en 1 la siguiente mano del personaje afectado (roba 2 en vez de 3). La carta se muestra y vuelve al mazo al terminar el combate. Cada guardia puede robar hasta 3 cartas. Si no queda ninguna carta disponible después de reciclar el descarte, el guardia recibe **Ira**. |
 
 El jefe perseguidor tiene su propio documento: [jefe.md](jefe.md).

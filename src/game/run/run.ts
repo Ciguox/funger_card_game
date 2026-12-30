@@ -1,8 +1,9 @@
 import { ENEMY_DEFINITIONS } from "../content/enemies";
 import { getCardDefinition } from "../content/cards";
-import { CONSUMABLE_IDS, EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_INVENTORY_SIZE, PANTRY_CHOICES, PANTRY_DRINK_CHOICES } from "../content/items";
+import { CONSUMABLE_IDS, EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_INVENTORY_SIZE, PANTRY_CHOICES, PANTRY_DRINK_CHOICES, PANTRY_EXTRA_ITEMS, PANTRY_REMEDY_CHOICES } from "../content/items";
 import { nextRandom } from "../engine/random";
-import { applyRestoreCard, canRestoreCharacter, NO_DEFENSE } from "../engine/combat";
+import { applyRestoreCard, canRestoreCharacter, getUselessRestoreMessage, NO_DEFENSE } from "../engine/combat";
+import { tickBleedAndPoison } from "../engine/statusEffects";
 import { generateDungeon, getRoomTypeName } from "../generation/map";
 import { t } from "../../i18n";
 import type { CardInstance, CharacterState, CombatSetupEnemy, ConsumableId, Difficulty, PendingRoomInteraction, RoomNode, RoomType, RunState } from "../model/types";
@@ -24,7 +25,8 @@ export function createInitialRun(seed = Date.now() >>> 0): RunState {
     drawPile: [...starter.deck],
     discardPile: [],
     defense: NO_DEFENSE,
-    bleeding: false,
+    bleed: 0,
+    conditions: [],
     nextHandReduction: 0,
     sanityZeroRooms: 0,
     deathCause: null,
@@ -69,7 +71,10 @@ export function enterRoom(run: RunState, roomId: string): RunState {
   const roomsEntered = run.roomsEntered + 1;
   const decayNow = roomsEntered % 2 === 0;
   let fledCount = run.fledCount;
-  const party = run.party.flatMap((character) => {
+  const party = run.party.flatMap((member) => {
+    if (!member.alive) return [member];
+    // El sangrado actúa al entrar en cada sala, igual que al comenzar una fase del jugador; el veneno no.
+    const character = tickBleedAndPoison(member, false).character;
     if (!character.alive) return [character];
     const hunger = decayNow ? Math.max(0, character.hunger.current - 1) : character.hunger.current;
     const sanity = decayNow ? Math.max(0, character.sanity.current - 1) : character.sanity.current;
@@ -103,8 +108,8 @@ function getRoomInteraction(run: RunState, room: RoomNode): { interaction: Pendi
     const quantityRoll = nextRandom(seed);
     seed = quantityRoll.seed;
     const floorMultiplier = room.floor + 1;
-    const quantity = (1 + Math.floor(quantityRoll.value * 2)) * floorMultiplier;
-    const pantryPool = [...PANTRY_CHOICES, ...PANTRY_DRINK_CHOICES];
+    const quantity = (1 + Math.floor(quantityRoll.value * 2)) * floorMultiplier + PANTRY_EXTRA_ITEMS;
+    const pantryPool = [...PANTRY_CHOICES, ...PANTRY_DRINK_CHOICES, ...PANTRY_REMEDY_CHOICES];
     const choices: ConsumableId[] = [];
     for (let index = 0; index < quantity; index += 1) {
       const itemRoll = nextRandom(seed);
@@ -161,7 +166,7 @@ export function getRecruitmentCandidates(run: RunState): CardInstance[] {
   const cost = getRecruitmentCost(room.floor);
   return [...run.inventory, ...run.party.flatMap((member) => member.deck)].filter((card) => {
     const definition = getCardDefinition(card.definitionId);
-    return definition.kind === "restore" && definition.consumable && (definition.resource === "hunger" || definition.resource === "sanity") && definition.amount >= cost;
+    return definition.kind === "restore" && definition.consumable && (definition.resource === "hunger" || definition.resource === "sanity") && (definition.amount ?? 0) >= cost;
   });
 }
 
@@ -182,7 +187,7 @@ export function useExplorationConsumable(run: RunState, cardInstanceId: string, 
   const definition = getCardDefinition(card.definitionId);
   if (definition.kind !== "restore") return { run, message: t.runMessages.itemCannotRestore, succeeded: false };
   if (!canRestoreCharacter(target, definition)) {
-    return { run, message: t.combat.messages.noResourceNeeded(target.name, t.resources[definition.resource]), succeeded: false };
+    return { run, message: getUselessRestoreMessage(target, definition), succeeded: false };
   }
   const party = run.party.map((member) => member.id === target.id ? applyRestoreCard(member, definition) : member);
   return {
@@ -239,7 +244,8 @@ export function resolveRoomInteraction(run: RunState, action: RoomInteractionAct
       drawPile: [...allyDeck],
       discardPile: [],
       defense: NO_DEFENSE,
-      bleeding: false,
+      bleed: 0,
+      conditions: [],
       nextHandReduction: 0,
       sanityZeroRooms: 0,
       deathCause: null,

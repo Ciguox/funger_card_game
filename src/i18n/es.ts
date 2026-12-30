@@ -1,4 +1,20 @@
-import type { BodyPartName, EnemyActionId, ResourceKind, RoomType } from "../game/model/types";
+import type { BodyPartName, EnemyActionId, ResourceKind, RoomType, StatusEffectId } from "../game/model/types";
+
+interface StatusEffectText {
+  name: string;
+  /** value: acumulaciones, puntos o salas restantes; percent: reducción de las cargas de bloqueo. */
+  description: (value: number, percent: number) => string;
+}
+
+/** Exige un texto por efecto y da a todas las descripciones la misma firma. */
+function statusTexts(texts: Record<StatusEffectId, StatusEffectText>): Record<StatusEffectId, StatusEffectText> {
+  return texts;
+}
+
+function sanityStateDescription(rooms: number): string {
+  const when = rooms === 1 ? "si entra en otra sala" : `si entra en ${rooms} salas más`;
+  return `Sin cordura: huirá con todo su mazo ${when} sin recuperarla. Recuperar al menos 1 de cordura lo cura.`;
+}
 
 /** Catálogo español. Las claves semánticas se mantienen estables entre idiomas. */
 export const es = {
@@ -47,7 +63,10 @@ export const es = {
     potato: { name: "Patata", description: "Recupera 2 de hambre." },
     meat: { name: "Carne (cecina)", description: "Recupera 4 de hambre." },
     stew: { name: "Guiso", description: "Recupera 6 de hambre." },
-    bandage: { name: "Vendas", description: "Recupera 2 de vida y elimina el sangrado." },
+    bandage: { name: "Vendas", description: "Recupera 2 de vida y elimina todas las acumulaciones de sangrado." },
+    antidote: { name: "Antídoto", description: "Cura el envenenamiento." },
+    green_herb: { name: "Hierba verde", description: "Cura la gangrena y devuelve la vida máxima que quitó." },
+    water: { name: "Agua", description: "Apaga la quemadura." },
     dagger: { name: "Daga", description: "Ataque consumible de 5 de daño; +10 al apuntar a la cabeza." },
   },
   enemies: {
@@ -63,15 +82,31 @@ export const es = {
     legs: "Piernas",
   } satisfies Record<BodyPartName, string>,
   resourceLabels: { health: "Vida", hunger: "Hambre", sanity: "Cordura" } satisfies Record<ResourceKind, string>,
-  bleeding: "Sangrado: recibe 1 de daño al comenzar cada fase del jugador.",
-  defense: {
-    armor: (points: number) => `Armadura: absorbe ${points} de daño. Caduca al final de la fase enemiga.`,
-    charges: (percent: number, charges: number) => `Bloqueo: reduce un ${percent}% el daño de ${charges === 1 ? "el próximo golpe" : `los ${charges} próximos golpes`}. Caduca al final de la fase enemiga.`,
+  statusEffects: statusTexts({
+    bleed: { name: "Sangrado", description: (stacks: number) => `Al comenzar la fase del jugador y al entrar en cada sala recibe ${stacks} de daño y pierde una acumulación. Se cura con Vendas.` },
+    starving: { name: "Hambre", description: () => "Sin hambre: inflige la mitad de daño y cada ataque le quita 1 de vida máxima. Se cura comiendo." },
+    confused: { name: "Confuso", description: () => "Pierde su siguiente fase: un integrante no puede usar sus cartas y un enemigo no actúa. Dura una ronda." },
+    broken_bones: { name: "Huesos rotos", description: () => "Ha perdido un tercio de su vida máxima, redondeando hacia arriba. No se cura." },
+    poisoned: { name: "Envenenado", description: () => "Al comenzar la fase del jugador recibe 2 de daño; fuera del combate no hace daño, pero sigue activo. Se cura con Antídoto." },
+    gangrene: { name: "Gangrena", description: () => "Tiene 3 puntos menos de vida máxima. Se cura con Hierba verde." },
+    blind: { name: "Ceguera", description: () => "Sus ataques tienen un 50% de probabilidad de fallar. No tiene remedio." },
+    burned: { name: "Quemadura", description: () => "Al comenzar la fase enemiga recibe de 1 a 3 de daño. Termina con el combate o con Agua." },
+    paralyzed: { name: "Paralizado", description: () => "No puede jugar cartas. Termina con el combate." },
+    despair: { name: "Desesperación", description: (rooms: number) => sanityStateDescription(rooms) },
+    madness: { name: "Locura", description: (rooms: number) => sanityStateDescription(rooms) },
+    panic: { name: "Pánico", description: (rooms: number) => sanityStateDescription(rooms) },
+    bribe: { name: "Soborno", description: (cards: number) => `Robará ${cards} ${cards === 1 ? "carta" : "cartas"} menos en la siguiente mano.` },
+    armor: { name: "Armadura", description: (points: number) => `Absorbe ${points} de daño. Caduca al final de la fase enemiga.` },
+    charges: { name: "Cargas de bloqueo", description: (charges: number, percent: number) => `Reduce un ${percent}% el daño de ${charges === 1 ? "el próximo golpe" : `los ${charges} próximos golpes`}. Caduca al final de la fase enemiga.` },
+  }),
+  cardCures: {
+    allShort: "todas",
+    tooltip: (effect: string, stacks: number | "all" | null) => stacks === null ? `Cura: ${effect}.` : `Cura: ${effect}, ${stacks === "all" ? "todas las acumulaciones" : `${stacks} acumulaciones`}.`,
   },
   enemyIntents: {
     zombie_attack: { label: "Ataque", description: "Inflige 2 de daño a un integrante." },
     lament: { label: "Lamento", description: "No produce ningún efecto." },
-    tear: { label: "Desgarro", description: "Inflige 2 de daño y causa sangrado." },
+    tear: { label: "Desgarro", description: "Inflige 2 de daño y añade 2 acumulaciones de sangrado." },
     slash: { label: "Tajo", description: "Inflige 4 de daño a un integrante." },
     smash: { label: "Destrozo", description: "Tiene un 50% de atacar por 6 o destruir sus propias piernas." },
     bribe: { label: "Soborno", description: "Roba una carta y reduce la siguiente mano del objetivo." },
@@ -292,7 +327,12 @@ export const es = {
       bribeSuccess: (enemy: string, card: string, target: string) => `${enemy} usa Soborno: roba ${card} y reduce la próxima mano de ${target}.`,
       wrathMiss: (enemy: string) => `${enemy} desata Cólera, pero falla.`,
       wrathHit: (enemy: string, target: string, damage: number) => `${enemy} desata Cólera: ${target} recibe ${damage} de daño.`,
-      bleedDamage: (character: string) => `${character} sufre 1 de daño por sangrado.`,
+      bleedDamage: (character: string, damage: number) => `${character} sufre ${damage} de daño por sangrado.`,
+      poisonDamage: (character: string, damage: number) => `${character} sufre ${damage} de daño por veneno.`,
+      burnDamage: (character: string, damage: number) => `${character} sufre ${damage} de daño por la quemadura.`,
+      enemyConfused: (enemy: string) => `${enemy} está confuso y no actúa.`,
+      cardsLocked: (character: string, effect: string) => `${character} no puede usar sus cartas: ${effect}.`,
+      nothingToCure: (character: string, effect: string) => `${effect} no está activo en ${character}.`,
       bossArrives: "El jefe perseguidor irrumpe en la sala y expulsa a los enemigos.",
     },
   },

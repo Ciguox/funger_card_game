@@ -38,25 +38,25 @@ El mapa y la partida actual solo viven en memoria; no hay guardado ni reanudaci�
 3. **Bloqueo:** Escudo de 4 puntos de armadura y Bloqueo inicial de 2 cargas de ½.
 4. **Jefe:** límites de 120, 60 y 40 rondas por partida.
 5. **Pesos de sala y botín:** tablas de [diseno/mazmorra.md](diseno/mazmorra.md).
-6. **Objetivos de balance:** una partida debería durar de 30 a 45 minutos, con tasas de victoria aproximadas del 60% en fácil, 30% en medio y 10% en difícil. Los demás valores se ajustan para acercarse a estos objetivos.
+6. **Vendas** ([diseno/efectos-de-estado.md](diseno/efectos-de-estado.md)): eliminan todas las acumulaciones de sangrado mientras se define si deben quitar solo algunas.
+7. **Objetivos de balance:** una partida debería durar de 30 a 45 minutos, con tasas de victoria aproximadas del 60% en fácil, 30% en medio y 10% en difícil. Los demás valores se ajustan para acercarse a estos objetivos.
 
 ## Diferencias entre diseño y código
 
 Cambios decididos que el código aún no refleja. Al implementar uno, quítalo de esta lista.
 
 1. **Jefe perseguidor** ([diseno/jefe.md](diseno/jefe.md)): el contador por partida, la victoria al derrotar al jefe, los límites de 120/60/40 y la definición única del jefe en el avance de partida ya están implementados. Falta darle ficha propia en lugar del guardia con vida triplicada (15/120/30) y añadir los altares de su sala; ambos dependen de los puntos «Por definir» de ese documento.
-2. **Cordura** ([diseno/supervivencia.md](diseno/supervivencia.md#barras)): estados Desesperación, Locura y Pánico como efecto de estado, con un toast sobre el personaje en cada empeoramiento.
-3. **Efectos de estado** ([diseno/efectos-de-estado.md](diseno/efectos-de-estado.md)): modelo común; sangrado acumulable que persiste tras el combate.
-4. **Vacilación** ([diseno/combate.md](diseno/combate.md#turnos-y-acciones)): renombrar en la interfaz la acción enemiga que no hace nada (antes «Pánico»).
-5. **Personajes reclutables** ([diseno/personajes.md](diseno/personajes.md)): catálogo de personajes con identidad, requisitos, encuentros e intercambios.
-6. **Ilusiones** ([diseno/combate.md](diseno/combate.md#ilusiones)): no están implementadas.
-7. **Armería** ([diseno/mazmorra.md](diseno/mazmorra.md)): nuevo tipo de sala con sus tres variantes y los pesos de sala actualizados.
-8. **Botín del guardia** ([diseno/mazmorra.md](diseno/mazmorra.md#botín-enemigo)): añadir Espada larga y Escudo con peso 1.
-9. **Puntuación** ([diseno/puntuacion.md](diseno/puntuacion.md)): no está implementada.
+2. **Vacilación** ([diseno/combate.md](diseno/combate.md#turnos-y-acciones)): renombrar en la interfaz la acción enemiga que no hace nada (antes «Pánico»).
+3. **Personajes reclutables** ([diseno/personajes.md](diseno/personajes.md)): catálogo de personajes con identidad, requisitos, encuentros e intercambios.
+4. **Ilusiones** ([diseno/combate.md](diseno/combate.md#ilusiones)): no están implementadas, tampoco las que generan los personajes sin cordura.
+5. **Armería** ([diseno/mazmorra.md](diseno/mazmorra.md)): nuevo tipo de sala con sus tres variantes y los pesos de sala actualizados.
+6. **Botín del guardia** ([diseno/mazmorra.md](diseno/mazmorra.md#botín-enemigo)): añadir Espada larga y Escudo con peso 1.
+7. **Puntuación** ([diseno/puntuacion.md](diseno/puntuacion.md)): no está implementada.
 
 ## Decisiones pendientes
 
 - **Armería:** reparto entre sus tres variantes y si su combate da equipo como botín ([diseno/mazmorra.md](diseno/mazmorra.md)).
 - **Personajes reclutables, efectos de estado y jefe:** los puntos marcados «Por definir» en [diseno/personajes.md](diseno/personajes.md), [diseno/efectos-de-estado.md](diseno/efectos-de-estado.md) y [diseno/jefe.md](diseno/jefe.md).
+- **Fuentes de los nuevos efectos de estado:** Confuso, Huesos rotos, Envenenado, Gangrena, Ceguera, Quemadura y Paralizado ya funcionan en el motor y se muestran en la interfaz, pero ningún enemigo, evento ni carta los aplica todavía. Falta también confirmar las interpretaciones de [decisiones/2026-12-30-efectos-de-estado.md](decisiones/2026-12-30-efectos-de-estado.md).
 - **Backend:** las decisiones de [tecnico/backend.md](tecnico/backend.md#decisiones-pendientes).
 - **Título del juego:** por definir.

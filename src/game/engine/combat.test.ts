@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEnemyDamage, endPlayerPhase, NO_DEFENSE, playCard, resolveEnemyPhase, startCombat } from "./combat";
+import { applyEnemyDamage, discardUnassignedLoot, endPlayerPhase, NO_DEFENSE, playCard, resolveEnemyPhase, startCombat } from "./combat";
 import type { CardInstance, CombatSetupCharacter, CombatSetupEnemy, CombatState } from "../model/types";
 
 function makeCard(definitionId: string): CardInstance {
@@ -59,6 +59,61 @@ describe("bloqueo", () => {
 
     expect(resolved.phase).toBe("player");
     expect(resolved.party[0].defense).toEqual(NO_DEFENSE);
+  });
+});
+
+describe("sangrado", () => {
+  it("llega al combate con sus acumulaciones, causa tanto daño como acumulaciones y pierde una por fase", () => {
+    const { state } = createCombat("basic_block", { health: 10, bleed: 2 });
+    expect(state.party[0].bleed).toBe(2);
+
+    const ended = endPlayerPhase(state).state;
+    const idleEnemies = { ...ended, enemies: ended.enemies.map((enemy) => ({ ...enemy, intent: null })) };
+    const afterFirst = resolveEnemyPhase(idleEnemies).state;
+    expect(afterFirst.party[0].bleed).toBe(1);
+    expect(afterFirst.party[0].health.current).toBe(8);
+    expect(afterFirst.log).toContain("Explorador sufre 2 de daño por sangrado.");
+  });
+});
+
+describe("estados en combate", () => {
+  it("un personaje paralizado no puede jugar cartas", () => {
+    const { card, state } = createCombat("short_sword", { conditions: ["paralyzed"] });
+    expect(playCard(state, card.instanceId, "enemy", "torso").succeeded).toBe(false);
+  });
+
+  it("finalizar el combate quita la quemadura, pero no la gangrena", () => {
+    const { card, state } = createCombat("short_sword", { conditions: ["burned", "gangrene"] });
+    const weak = { ...state, enemies: state.enemies.map((enemy) => ({ ...enemy, parts: { ...enemy.parts, torso: { current: 1, max: 6 } } })) };
+    const attacked = playCard(weak, card.instanceId, "enemy", "torso").state;
+    const result = attacked.pendingLoot.reduce((current, loot) => discardUnassignedLoot(current, loot.cardInstanceId).state, attacked);
+
+    expect(result.phase).toBe("victory");
+    expect(result.party[0].conditions).toEqual(["gangrene"]);
+  });
+
+  it("la quemadura causa de 1 a 3 de daño al comenzar la fase enemiga", () => {
+    const { state } = createCombat("basic_block", { conditions: ["burned"] });
+    const ended = endPlayerPhase(state).state;
+    const resolved = resolveEnemyPhase({ ...ended, enemies: ended.enemies.map((enemy) => ({ ...enemy, intent: null })) }).state;
+    const lost = 10 - resolved.party[0].health.current;
+    expect(lost).toBeGreaterThanOrEqual(1);
+    expect(lost).toBeLessThanOrEqual(3);
+  });
+
+  it("un enemigo confuso pierde su acción y deja de estar confuso", () => {
+    const { state } = createCombat("basic_block");
+    const ended = endPlayerPhase(state).state;
+    const confused = { ...ended, enemies: ended.enemies.map((enemy) => ({ ...enemy, conditions: ["confused" as const] })) };
+    const resolved = resolveEnemyPhase(confused).state;
+    expect(resolved.party[0].health.current).toBe(10);
+    expect(resolved.enemies[0].conditions).toEqual([]);
+  });
+
+  it("un integrante confuso no puede usar sus cartas y la confusión termina con su fase", () => {
+    const { card, state } = createCombat("short_sword", { conditions: ["confused"] });
+    expect(playCard(state, card.instanceId, "enemy", "torso").succeeded).toBe(false);
+    expect(endPlayerPhase(state).state.party[0].conditions).toEqual([]);
   });
 });
 
@@ -162,16 +217,12 @@ describe("motor de combate", () => {
   });
 
   it("aplica la recuperación hasta el máximo y quita sangrado con vendas", () => {
-    const { card, state } = createCombat("bandage", { health: 10, maxHealth: 10 });
-    const bleedingState = {
-      ...state,
-      party: state.party.map((hero) => ({ ...hero, bleeding: true })),
-    };
-    const result = playCard(bleedingState, card.instanceId, "hero");
+    const { card, state } = createCombat("bandage", { health: 10, maxHealth: 10, bleed: 3 });
+    const result = playCard(state, card.instanceId, "hero");
 
     expect(result.succeeded).toBe(true);
     expect(result.state.party[0].health).toEqual({ current: 10, max: 10 });
-    expect(result.state.party[0].bleeding).toBe(false);
+    expect(result.state.party[0].bleed).toBe(0);
     expect(result.state.consumedCards).toEqual([card]);
     expect(result.state.hand).toHaveLength(0);
   });

@@ -19,6 +19,7 @@ import type {
   ResourceKind,
 } from "../model/types";
 import { nextRandom, rollD20, shuffleWithSeed } from "./random";
+import { CARD_LOCK_CONDITIONS, COMBAT_ONLY_CONDITIONS, cureEffect, hasCondition, hasCurableEffect, TEAR_BLEED_STACKS, tickBleedAndPoison } from "./statusEffects";
 
 const HAND_SIZE_PER_CHARACTER = 3;
 export const UNASSIGNED_LOOT_OWNER_ID = "unassigned-loot";
@@ -50,6 +51,7 @@ function makeEnemy(setup: CombatSetupEnemy): EnemyState {
     rage: false,
     stealCount: 0,
     stolenCards: [],
+    conditions: [],
   };
 }
 
@@ -72,7 +74,8 @@ function makeCharacter(setup: CombatSetupCharacter): CharacterState {
     drawPile: [...setup.deck],
     discardPile: [],
     defense: NO_DEFENSE,
-    bleeding: false,
+    bleed: setup.bleed ?? 0,
+    conditions: [...(setup.conditions ?? [])],
     nextHandReduction: 0,
     sanityZeroRooms: setup.sanityZeroRooms ?? 0,
     deathCause: setup.deathCause ?? (currentHealth > 0 ? null : "combat"),
@@ -116,6 +119,7 @@ function finishCombat(state: CombatState, phase: "victory" | "defeat"): CombatSt
     drawPile: [...character.deck],
     discardPile: [],
     defense: NO_DEFENSE,
+    conditions: character.conditions.filter((id) => !COMBAT_ONLY_CONDITIONS.includes(id)),
   }));
   const enemies = state.enemies.map((enemy) => ({ ...enemy, intent: null, stolenCards: [] }));
   return { ...state, phase, party, enemies, hand: [], pendingLoot: [] };
@@ -221,12 +225,20 @@ function changeResource(character: CharacterState, resource: ResourceKind, amoun
 }
 
 export function applyRestoreCard(character: CharacterState, definition: Extract<CardDefinition, { kind: "restore" }>): CharacterState {
-  const restored = changeResource(character, definition.resource, definition.amount);
-  return definition.removeBleed ? { ...restored, bleeding: false } : restored;
+  const restored = definition.resource ? changeResource(character, definition.resource, definition.amount ?? 0) : character;
+  return definition.cures ? cureEffect(restored, definition.cures.effect, definition.cures.stacks) : restored;
 }
 
 export function canRestoreCharacter(character: CharacterState, definition: Extract<CardDefinition, { kind: "restore" }>): boolean {
-  return character[definition.resource].current < character[definition.resource].max || Boolean(definition.removeBleed && character.bleeding);
+  const restoresBar = definition.resource !== undefined && character[definition.resource].current < character[definition.resource].max;
+  return restoresBar || Boolean(definition.cures && hasCurableEffect(character, definition.cures.effect));
+}
+
+/** Mensaje para una carta de recuperación que no tendría efecto sobre el objetivo. */
+export function getUselessRestoreMessage(character: CharacterState, definition: Extract<CardDefinition, { kind: "restore" }>): string {
+  return definition.resource
+    ? t.combat.messages.noResourceNeeded(character.name, t.resources[definition.resource])
+    : t.combat.messages.nothingToCure(character.name, t.statusEffects[definition.cures!.effect].name);
 }
 
 function hurtCharacter(state: CombatState, characterId: string, rawDamage: number): { state: CombatState; damage: number } {
@@ -255,6 +267,8 @@ export function playCard(
   if (card.ownerId === UNASSIGNED_LOOT_OWNER_ID) return fail(state, t.combat.messages.assignLootFirst);
   const actor = state.party.find((member) => member.id === card.ownerId);
   if (!actor?.alive) return fail(state, t.combat.messages.ownerCannotAct);
+  const lock = CARD_LOCK_CONDITIONS.find((id) => hasCondition(actor, id));
+  if (lock) return fail(state, t.combat.messages.cardsLocked(actor.name, t.statusEffects[lock].name));
   const definition = getCardDefinition(card.definitionId);
 
   if (definition.kind === "attack") {
@@ -288,7 +302,12 @@ export function playCard(
     let damage = definition.damage;
     if (starving) damage = Math.floor(damage / 2);
     let seed = nextState.seed;
-    if (targetPart === "head" && enemy.parts.legs.current > 0) {
+    if (hasCondition(actor, "blind")) {
+      const blindRoll = nextRandom(seed);
+      seed = blindRoll.seed;
+      hit = blindRoll.value >= 0.5;
+    }
+    if (hit && targetPart === "head" && enemy.parts.legs.current > 0) {
       const result = rollD20(seed);
       seed = result.seed;
       hit = result.roll + definition.headBonus >= 20;
@@ -355,7 +374,7 @@ export function playCard(
 
   const target = state.party.find((member) => member.id === targetId && member.alive);
   if (!target) return fail(state, t.combat.messages.chooseLivingRestoreTarget);
-  if (!canRestoreCharacter(target, definition)) return fail(state, t.combat.messages.noResourceNeeded(target.name, t.resources[definition.resource]));
+  if (!canRestoreCharacter(target, definition)) return fail(state, getUselessRestoreMessage(target, definition));
   const party = state.party.map((member) => {
     if (member.id !== target.id) return member;
     return applyRestoreCard(member, definition);
@@ -368,7 +387,9 @@ export function playCard(
 export function endPlayerPhase(state: CombatState): ActionResult {
   if (state.phase !== "player") return fail(state, t.combat.messages.notPlayerPhase);
   if (state.hand.some((card) => card.ownerId === UNASSIGNED_LOOT_OWNER_ID)) return fail(state, t.combat.messages.assignLootBeforeEnding);
-  const nextState = { ...state, phase: "enemy" as const, log: [...state.log, t.combat.messages.enemyPhase] };
+  // La confusión de un integrante dura su fase: al terminarla, desaparece.
+  const party = state.party.map((member) => hasCondition(member, "confused") ? { ...member, conditions: member.conditions.filter((id) => id !== "confused") } : member);
+  const nextState = { ...state, party, phase: "enemy" as const, log: [...state.log, t.combat.messages.enemyPhase] };
   return { state: nextState, message: t.combat.messages.enemyPhase, succeeded: true };
 }
 
@@ -457,7 +478,7 @@ function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyInte
     }
     case "tear": {
       const result = hurtCharacter(nextState, target!.id, 2);
-      const party = result.state.party.map((member) => member.id === target!.id ? { ...member, bleeding: true } : member);
+      const party = result.state.party.map((member) => member.id === target!.id ? { ...member, bleed: member.bleed + TEAR_BLEED_STACKS } : member);
       nextState = { ...result.state, party, log: [...result.state.log, t.combat.messages.enemyTear(enemy.name, target!.name, result.damage)] };
       break;
     }
@@ -547,11 +568,13 @@ function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyInte
 function beginPlayerPhase(state: CombatState): CombatState {
   let nextState = { ...state, phase: "player" as const, round: state.round + 1 };
   const party = nextState.party.map((member) => {
-    const character = { ...member, defense: NO_DEFENSE };
-    if (!character.alive || !character.bleeding) return character;
-    const hurt = changeResource(character, "health", -1);
-    nextState = { ...nextState, log: [...nextState.log, t.combat.messages.bleedDamage(character.name)] };
-    return hurt;
+    const tick = tickBleedAndPoison({ ...member, defense: NO_DEFENSE }, true);
+    const messages = [
+      ...(tick.bleedDamage > 0 ? [t.combat.messages.bleedDamage(member.name, tick.bleedDamage)] : []),
+      ...(tick.poisonDamage > 0 ? [t.combat.messages.poisonDamage(member.name, tick.poisonDamage)] : []),
+    ];
+    nextState = { ...nextState, log: [...nextState.log, ...messages] };
+    return tick.character;
   });
   nextState = { ...nextState, party };
   const outcome = finalPhase(party, nextState.enemies);
@@ -572,6 +595,21 @@ function beginPlayerPhase(state: CombatState): CombatState {
   return prepareEnemyIntents(nextState);
 }
 
+/** Las quemaduras causan de 1 a 3 de daño a cada integrante afectado al comenzar la fase enemiga. */
+function applyBurns(state: CombatState): CombatState {
+  let seed = state.seed;
+  const log = [...state.log];
+  const party = state.party.map((member) => {
+    if (!member.alive || !hasCondition(member, "burned")) return member;
+    const roll = nextRandom(seed);
+    seed = roll.seed;
+    const damage = 1 + Math.floor(roll.value * 3);
+    log.push(t.combat.messages.burnDamage(member.name, damage));
+    return changeResource(member, "health", -damage);
+  });
+  return finishIfNeeded({ ...state, seed, party, log });
+}
+
 export interface BossPursuitSetup {
   roundsElapsed: number;
   roundLimit: number;
@@ -580,7 +618,8 @@ export interface BossPursuitSetup {
 
 export function resolveEnemyPhase(state: CombatState, pursuit?: BossPursuitSetup): ActionResult {
   if (state.phase !== "enemy") return fail(state, t.combat.messages.enemyPhaseOnly);
-  let nextState = state;
+  let nextState = applyBurns(state);
+  if (nextState.phase !== "enemy") return { state: nextState, message: t.combat.messages.enemyPhaseEnded, succeeded: true };
   if (pursuit && !state.bossArrived && pursuit.roundsElapsed + state.roundsCompleted + 1 >= pursuit.roundLimit) {
     nextState = { ...nextState, enemies: [makeEnemy(pursuit.boss)], bossArrived: true, log: [...nextState.log, t.combat.messages.bossArrives] };
     nextState = prepareEnemyIntents(nextState);
@@ -588,6 +627,14 @@ export function resolveEnemyPhase(state: CombatState, pursuit?: BossPursuitSetup
   for (const enemy of [...nextState.enemies]) {
     const currentEnemy = nextState.enemies.find((item) => item.id === enemy.id);
     if (!currentEnemy || currentEnemy.defeated || !currentEnemy.intent) continue;
+    if (hasCondition(currentEnemy, "confused")) {
+      nextState = {
+        ...nextState,
+        enemies: nextState.enemies.map((item) => item.id === currentEnemy.id ? { ...item, conditions: item.conditions.filter((id) => id !== "confused") } : item),
+        log: [...nextState.log, t.combat.messages.enemyConfused(currentEnemy.name)],
+      };
+      continue;
+    }
     nextState = applyEnemyAction(nextState, currentEnemy.id, currentEnemy.intent);
     if (nextState.phase === "defeat" || nextState.phase === "victory") break;
   }

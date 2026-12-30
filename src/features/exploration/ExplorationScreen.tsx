@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CombatScreen } from "../combat/CombatScreen";
 import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharacterCard";
+import { useStatusTransitions } from "../../components/statusEffects";
 import { InventoryModal } from "../inventory/InventoryModal";
 import { getCardDefinition } from "../../game/content/cards";
 import { canRestoreCharacter } from "../../game/engine/combat";
@@ -52,6 +53,7 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
   const handLaneRef = useRef<HTMLDivElement>(null);
   const [handLaneWidth, setHandLaneWidth] = useState(0);
   const [compactHand, setCompactHand] = useState(false);
+  const statusTransitions = useStatusTransitions(run.party, { paused: run.status === "combat" || run.status === "boss_combat" });
   const currentRoom = getRoom(run, run.currentRoomId);
   const modalRoom = getRoom(run, openRoomModalId);
   const availableIds = new Set(getAvailableRoomIds(run));
@@ -147,7 +149,7 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
       setSelectedConsumableId(null);
       if (card) {
         const definition = getCardDefinition(card.definitionId);
-        if (definition.kind === "restore") setResourceEffect({ id: ++resourceEffectSequence.current, targetCharacterId: characterId, resource: definition.resource });
+        if (definition.kind === "restore" && definition.resource) setResourceEffect({ id: ++resourceEffectSequence.current, targetCharacterId: characterId, resource: definition.resource });
       }
     }
     setRoomInteractionMessage(result.succeeded ? "" : result.message);
@@ -217,6 +219,7 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
                 return <PartyCharacterCard
                   key={character.id}
                   character={character}
+                  statusTransitions={statusTransitions[character.id]}
                   visualEffect={resourceEffect?.targetCharacterId === character.id ? { ...resourceEffect, kind: "resource" } : undefined}
                   className={`${selectedTarget ? "consumable-target aim-target" : ""} ${draggingTarget ? "drop-ready" : ""} ${draggingTarget && character.id === draggingOverPartyId ? "drop-target" : ""}`}
                   role={selectedTarget ? "button" : undefined}

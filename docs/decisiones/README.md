@@ -14,3 +14,4 @@ Las reglas vigentes están siempre en esos documentos; este registro solo explic
 ## Registro
 
 - [2026-12-30 — Revisión del documento de diseño](2026-12-30-revision-documento-diseno.md)
+- [2026-12-30 — Ajustes del sangrado y nuevos efectos de estado](2026-12-30-efectos-de-estado.md)

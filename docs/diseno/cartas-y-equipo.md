@@ -58,6 +58,9 @@ El primer personaje empieza con **3 cartas de espada corta**, **3 cartas de bloq
 | Carne (cecina) | Recupera 4 de hambre |
 | Guiso | Recupera 6 de hambre |
 | Vendas | Recupera 2 de vida actual y elimina el sangrado |
+| Antídoto | Cura Envenenado |
+| Hierba verde | Cura Gangrena y devuelve los 3 puntos de vida máxima que quitó |
+| Agua | Cura Quemadura |
 | Daga | Ataque consumible de 5 de daño; +10 a la tirada al apuntar a la cabeza |
 
-Los consumibles son objetos de un solo uso; la vida máxima no se puede recuperar. El mapa de prueba incluye **tres cartas de cada tipo de consumible**; en las partidas normales no hay límite por tipo.
+Los consumibles son objetos de un solo uso; la vida máxima no se puede recuperar, salvo la que quita la Gangrena. Los efectos de estado que cura cada consumible están en [efectos-de-estado.md](efectos-de-estado.md). El mapa de prueba incluye **tres cartas de cada tipo de consumible**; en las partidas normales no hay límite por tipo.

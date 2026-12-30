@@ -14,7 +14,8 @@ const character: CharacterState = {
   drawPile: [],
   discardPile: [],
   defense: { armor: 0, charges: 0, percentage: 0 },
-  bleeding: true,
+  bleed: 2,
+  conditions: [],
   nextHandReduction: 0,
   sanityZeroRooms: 0,
   deathCause: null,
@@ -28,7 +29,13 @@ describe("PartyCharacterCard", () => {
     expect(screen.getByText("5/10")).toBeTruthy();
     expect(screen.getByText("10/10")).toBeTruthy();
     expect(screen.getByText("7/10")).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Sangrado" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Sangrado" }).textContent).toBe("🩸2");
+  });
+
+  it("muestra el estado de cordura con las salas que quedan antes de huir", () => {
+    render(<PartyCharacterCard character={{ ...character, sanity: { current: 0, max: 10 }, sanityZeroRooms: 1 }} />);
+
+    expect(screen.getByRole("img", { name: "Locura" }).textContent).toBe("🌀2");
   });
 
   it("marca como caído a un personaje sin vida", () => {

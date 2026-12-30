@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEventHandler, type Ref } from "react";
 import { getCardDefinition } from "../../game/content/cards";
 import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharacterCard";
+import { STATUS_ICONS, useStatusTransitions } from "../../components/statusEffects";
 import { GameCardFace } from "../../components/GameCardFace";
 import { assignLootCard, canRestoreCharacter, discardUnassignedLoot, endPlayerPhase, getLootRecipientError, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot, UNASSIGNED_LOOT_OWNER_ID } from "../../game/engine/combat";
 import { MAX_DECK_SIZE, MAX_INVENTORY_SIZE } from "../../game/content/items";
@@ -64,6 +65,8 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
       sanity: character.sanity.current,
       maxSanity: character.sanity.max,
       sanityZeroRooms: character.sanityZeroRooms,
+      bleed: character.bleed,
+      conditions: character.conditions,
       deathCause: character.deathCause,
       deck: [...character.deck],
     })),
@@ -71,6 +74,7 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
     seed,
     isBossFight,
   ));
+  const statusTransitions = useStatusTransitions(game.party, { announceSanityOnMount: !isBossFight });
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
   const [draggingOverPartyId, setDraggingOverPartyId] = useState<string | null>(null);
@@ -302,6 +306,7 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
               return <PartyCharacterCard
                 className={`${(isSelectedLoot || canUseNonAttackCardOnCharacter(selectedDefinition, character)) && game.phase === "player" && character.alive ? "aim-target" : ""} ${(isDraggingLoot || canUseNonAttackCardOnCharacter(draggingDefinition, character)) && character.alive ? "drop-ready" : ""} ${(isDraggingLoot || canUseNonAttackCardOnCharacter(draggingDefinition, character)) && character.id === draggingOverPartyId ? "drop-target" : ""} ${draggingCard && draggingCard.ownerId === character.id && !isDraggingLoot ? "card-owner-lift" : ""} ${visualEvents.some((event) => event.actorId === character.id) ? "card-user-bump" : ""} ${visualEvents.some((event) => event.kind === "block" && event.targetCharacterId === character.id) ? "block-sheen" : ""} ${visualEvents.some((event) => event.kind === "enemy-attack" && event.targetCharacterId === character.id) ? "physical-hit" : ""}`}
                 character={character}
+                statusTransitions={statusTransitions[character.id]}
                 key={`${character.id}-${characterEvents[characterEvents.length - 1]?.id ?? "idle"}`}
                 visualEffect={partyEffects}
                 role={(isSelectedLoot || canUseNonAttackCardOnCharacter(selectedDefinition, character)) && game.phase === "player" && character.alive ? "button" : undefined}
@@ -520,6 +525,7 @@ function EnemyPanel({ enemy, visualEvent, selectedDefinition, draggingDefinition
         <div className="enemy-right">
           {intent && !enemy.defeated && <button className="intent-icon" type="button" aria-label={t.combat.intentAriaLabel(intent.label, intent.description)} data-tooltip={t.combat.intentAriaLabel(intent.label, intent.description)}><span className="intent-emoji" aria-hidden="true">{intent.icon}</span><span className="intent-label">{intent.label}</span></button>}
           {enemy.rage && <span className="rage-label">{t.combat.rage}</span>}
+          {enemy.conditions.map((id) => <span key={id} className={`status-badge status-${id}`} role="img" aria-label={t.statusEffects[id].name} title={`${t.statusEffects[id].name}: ${t.statusEffects[id].description(1, 0)}`}>{STATUS_ICONS[id]}</span>)}
           {enemy.defeated && <span className="defeated-label">{t.combat.defeated}</span>}
         </div>
       </div>

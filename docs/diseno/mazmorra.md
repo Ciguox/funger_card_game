@@ -8,7 +8,7 @@ La presentación de la exploración está en [../interfaz/exploracion.md](../int
 - Tipos de sala:
   - **Pasillo con combate.**
   - **Pasillo sin combate:** puede contener un evento ([Eventos](#eventos)).
-  - **Despensa:** sin combate; ofrece comida.
+  - **Despensa:** sin combate; ofrece comida, bebida y remedios.
   - **Celda con combate.**
   - **Celda sin combate:** ofrece una Daga consumible.
   - **Celda de reclutamiento:** contiene un personaje reclutable ([personajes.md](personajes.md)).
@@ -60,7 +60,7 @@ Un consumible de hambre o cordura que recupere al menos **1 punto** en el primer
 
 ## Despensas
 
-Generan entre una y dos provisiones por número de piso (1–2 en el primero, 2–4 en el segundo y 3–6 en el tercero). Cada provisión es una comida o bebida aleatoria del catálogo; la selección usa la semilla de la partida.
+Generan entre una y dos provisiones por número de piso, más una provisión adicional (2–3 en el primero, 3–5 en el segundo y 4–7 en el tercero). Cada provisión es aleatoria entre las comidas, las bebidas y los remedios (Antídoto, Hierba verde y Agua) del catálogo; la selección usa la semilla de la partida.
 
 ## Botín enemigo
 

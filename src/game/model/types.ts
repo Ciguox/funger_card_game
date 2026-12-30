@@ -2,7 +2,7 @@ export type ResourceKind = "health" | "hunger" | "sanity";
 export type BodyPartName = "head" | "torso" | "legs";
 export type CombatPhase = "player" | "enemy" | "victory" | "defeat";
 export type Difficulty = "easy" | "medium" | "hard";
-export type ConsumableId = "beer" | "wine" | "whisky" | "potato" | "meat" | "stew" | "bandage" | "dagger";
+export type ConsumableId = "beer" | "wine" | "whisky" | "potato" | "meat" | "stew" | "bandage" | "dagger" | "antidote" | "green_herb" | "water";
 export type EnemyActionId = "zombie_attack" | "lament" | "tear" | "slash" | "smash" | "bribe" | "wrath" | "panic";
 export type RoomType = "hall_combat" | "hall_empty" | "pantry" | "cell_combat" | "cell_dagger" | "recruitment" | "stairs";
 
@@ -24,6 +24,18 @@ export interface DefenseEffect {
   percentage?: number;
 }
 
+/** Estados sin acumulaciones: están activos o no. */
+export type ConditionId = "confused" | "broken_bones" | "poisoned" | "gangrene" | "blind" | "burned" | "paralyzed";
+export type StatusEffectId = "bleed" | "despair" | "madness" | "panic" | "starving" | "bribe" | "armor" | "charges" | ConditionId;
+/** Efectos que una carta puede curar directamente. */
+export type CurableEffectId = "bleed" | "poisoned" | "gangrene" | "burned";
+
+/** Efecto de estado activo: su valor son acumulaciones, puntos o salas restantes según el efecto. */
+export interface StatusEffect {
+  id: StatusEffectId;
+  value: number;
+}
+
 /** Defensas activas de un personaje; caducan al final de la fase enemiga. */
 export interface ActiveDefense {
   armor: number;
@@ -42,7 +54,8 @@ export interface CharacterState {
   drawPile: CardInstance[];
   discardPile: CardInstance[];
   defense: ActiveDefense;
-  bleeding: boolean;
+  bleed: number;
+  conditions: ConditionId[];
   nextHandReduction: number;
   sanityZeroRooms: number;
   deathCause: "combat" | "starvation" | null;
@@ -63,6 +76,7 @@ export interface EnemyState {
   rage: boolean;
   stealCount: number;
   stolenCards: CardInstance[];
+  conditions: ConditionId[];
 }
 
 export interface EnemyIntent {
@@ -152,6 +166,8 @@ export interface CombatSetupCharacter {
   sanity?: number;
   maxSanity?: number;
   sanityZeroRooms?: number;
+  bleed?: number;
+  conditions?: ConditionId[];
   deathCause?: "combat" | "starvation" | null;
   deck: CardInstance[];
 }
@@ -191,9 +207,10 @@ export type CardDefinition =
       id: string;
       name: string;
       kind: "restore";
-      resource: ResourceKind;
-      amount: number;
-      removeBleed?: boolean;
+      resource?: ResourceKind;
+      amount?: number;
+      /** Efecto que cura; sin stacks, elimina todas las acumulaciones. */
+      cures?: { effect: CurableEffectId; stacks?: number };
       consumable: boolean;
       description: string;
     };

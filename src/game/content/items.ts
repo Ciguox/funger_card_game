@@ -13,6 +13,9 @@ export const CONSUMABLE_IDS: readonly ConsumableId[] = [
 
 export const PANTRY_CHOICES: readonly ConsumableId[] = ["potato", "meat", "stew"];
 export const PANTRY_DRINK_CHOICES: readonly ConsumableId[] = ["beer", "wine", "whisky"];
+export const PANTRY_REMEDY_CHOICES: readonly ConsumableId[] = ["antidote", "green_herb", "water"];
+/** Objetos que cada despensa da además de su cantidad escalada por piso. */
+export const PANTRY_EXTRA_ITEMS = 1;
 
 export const EQUIPMENT_COPY_LIMITS: Readonly<Record<string, number>> = {
   short_sword: 3,
