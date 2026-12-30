@@ -1,4 +1,4 @@
-import type { BodyPartName, EnemyActionId, EnemyCategory, ResourceKind, RoomType, StatusEffectId } from "../game/model/types";
+import type { BodyPartName, EnemyActionId, EnemyCategory, RegionId, ResourceKind, RoomType, StatusEffectId } from "../game/model/types";
 
 interface StatusEffectText {
   name: string;
@@ -156,6 +156,14 @@ export const es = {
     stealCard: (max: number, rage: boolean) => `Roba una carta del mazo del objetivo y reduce su siguiente mano (máximo ${max} por combate).${rage ? " Si no encuentra cartas, entra en Ira." : ""}`,
     nothing: "No hace nada.",
   },
+  regions: {
+    prisons: "Prisiones",
+    thicket: "Espesura",
+    caverns: "Cavernas",
+    mines: "Minas",
+    laboratory: "Laboratorio",
+    core: "El núcleo",
+  } satisfies Record<RegionId, string>,
   rooms: {
     names: {
       hall_combat: "Pasillo con combate",
@@ -193,15 +201,6 @@ export const es = {
       recruitment: "Reclutamiento",
       stairs: "Descenso",
     } satisfies Record<RoomType, string>,
-    routeLabels: {
-      hall_combat: "Pasillo con combate",
-      hall_empty: "Pasillo",
-      pantry: "Despensa",
-      cell_combat: "Celda con combate",
-      cell_dagger: "Celda con Daga",
-      recruitment: "Celda",
-      stairs: "Escaleras",
-    } satisfies Record<RoomType, string>,
     kinds: {
       hall_combat: "Pasillo",
       hall_empty: "Pasillo",
@@ -237,6 +236,7 @@ export const es = {
     routes: "Mapa de rutas",
     floorTransition: (from: number, to: number) => `Piso ${from} → Piso ${to}`,
     floor: (floor: number) => `Piso ${floor}`,
+    floorRegion: (floor: number, region: string) => `Piso ${floor} · ${region}`,
     entranceFloor: "Entrada · Piso 1",
     difficulty: "Dificultad",
     easy: "Fácil",

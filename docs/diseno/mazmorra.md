@@ -21,6 +21,16 @@ La presentación de la exploración está en [../interfaz/exploracion.md](../int
 
 La mazmorra se compone de **tres pisos**. Cada piso tiene **cuatro a seis capas**, y cada capa contiene **una a cuatro salas**. Por tanto, una partida puede generar entre 12 y 18 capas, con entre 12 y 72 salas intermedias, además de la entrada y el jefe.
 
+## Regiones
+
+Cada piso pertenece a una **región**, sorteada con la semilla de la partida: Prisiones, Espesura, Cavernas, Minas, Laboratorio o El núcleo. La región decide qué salas pueden aparecer en el piso, qué enemigos hay en sus combates y su fondo. Así cada partida puede recorrer lugares distintos, por ejemplo Prisiones → Minas → El núcleo.
+
+- Cada sala indica en qué regiones puede aparecer, y cada sala de combate define sus enemigos para cada región. Las Escaleras existen en todas.
+- Una región solo entra en el sorteo cuando tiene salas y enemigos propios. Por ahora solo Prisiones tiene contenido: las salas y enemigos actuales son de Prisiones, y las otras cinco regiones no aparecen todavía.
+- Con varias regiones activas, cada una tiene el mismo peso en el sorteo y puede repetirse en pisos distintos (Provisional).
+
+**Por definir:** las salas, los enemigos y el fondo de Espesura, Cavernas, Minas, Laboratorio y El núcleo; si alguna región solo puede salir en ciertos pisos (por ejemplo, El núcleo en el último), y si se evita repetir región en pisos seguidos.
+
 ## Pesos de sala
 
 | Tipo de sala | Probabilidad inicial |
@@ -34,7 +44,7 @@ La mazmorra se compone de **tres pisos**. Cada piso tiene **cuatro a seis capas*
 | Armería | 10% |
 | **Total** | **100%** |
 
-- Los porcentajes se aplican como pesos al generar las salas de los tres pisos y son provisionales.
+- Los porcentajes se aplican como pesos al generar las salas de los tres pisos y son provisionales. Son los de Prisiones; cada región tendrá su propia selección de salas.
 - Para evitar partidas sin combates ni comida, se garantiza al menos una sala de combate y una oportunidad de conseguir comida en toda la mazmorra. Esa garantía puede alterar los porcentajes efectivos.
 - Al añadir la Armería se restaron 5 puntos al pasillo sin combate y 5 a la celda con combate, para no reducir la comida.
 - En un mapa de prueba se incluirá al menos una sala de cada tipo para verificar todos los casos, aunque no todas las partidas generadas tengan que incluirlos.

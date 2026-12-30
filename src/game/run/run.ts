@@ -1,5 +1,5 @@
 import { getEnemyDefinition, PURSUER_BOSS_ID } from "../content/enemies";
-import { ROOM_ENCOUNTERS } from "../content/encounters";
+import { isCombatRoom, ROOM_DEFINITIONS } from "../content/rooms";
 import { getCardDefinition } from "../content/cards";
 import { CHARACTER_DEFINITIONS, DEFAULT_RECRUIT_REQUIREMENTS, ENCOUNTER_WEIGHT_BONUS, getCharacterDefinition } from "../content/characters";
 import { CONSUMABLE_IDS, EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_INVENTORY_SIZE, PANTRY_CHOICES, PANTRY_DRINK_CHOICES, PANTRY_EXTRA_ITEMS, PANTRY_REMEDY_CHOICES } from "../content/items";
@@ -8,11 +8,8 @@ import { applyRestoreCard, canRestoreCharacter, getUselessRestoreMessage, NO_DEF
 import { tickBleedAndPoison } from "../engine/statusEffects";
 import { generateDungeon, getRoomTypeName } from "../generation/map";
 import { t } from "../../i18n";
-import type { CardInstance, CharacterDefinition, CharacterState, CombatSetupEnemy, ConsumableId, DialogueEffect, Difficulty, PendingRoomInteraction, RecruitRequirement, RoomNode, RoomType, RunState } from "../model/types";
+import type { CardInstance, CharacterDefinition, CharacterState, CombatSetupEnemy, ConsumableId, DialogueEffect, Difficulty, PendingRoomInteraction, RecruitRequirement, RegionId, RoomNode, RoomType, RunState } from "../model/types";
 import { createStarterCharacter } from "./createDemoCombat";
-
-/** Una sala es de combate si tiene encuentros definidos (content/encounters.ts). */
-const COMBAT_ROOM_TYPES = new Set(Object.keys(ROOM_ENCOUNTERS) as RoomType[]);
 
 export function createInitialRun(seed = Date.now() >>> 0): RunState {
   const mapResult = generateDungeon(seed || 1);
@@ -90,7 +87,7 @@ export function enterRoom(run: RunState, roomId: string): RunState {
     }
     return [{ ...character, hunger: { ...character.hunger, current: hunger }, sanity: { ...character.sanity, current: sanity }, sanityZeroRooms }];
   });
-  const isCombat = COMBAT_ROOM_TYPES.has(room.type);
+  const isCombat = isCombatRoom(room.type);
   const pending = isCombat ? { interaction: null, seed: run.seed } : getRoomInteraction(run, room);
   const met = pending.interaction?.kind === "recruitment" ? pending.interaction.characterId : null;
 
@@ -534,11 +531,16 @@ export function getBossEncounter(): CombatSetupEnemy[] {
 }
 
 export function roomNeedsCombat(type: RoomType): boolean {
-  return COMBAT_ROOM_TYPES.has(type);
+  return isCombatRoom(type);
 }
 
-export function getRoomEncounter(type: RoomType, floor: number, initialSeed: number): { enemies: CombatSetupEnemy[]; nextSeed: number } {
-  const pool = ROOM_ENCOUNTERS[type];
+/** Región del piso de una sala; las Escaleras pertenecen al piso del que salen. */
+export function getRoomRegion(run: RunState, room: RoomNode): RegionId {
+  return run.dungeon.floors[room.floor].region;
+}
+
+export function getRoomEncounter(type: RoomType, floor: number, initialSeed: number, region: RegionId): { enemies: CombatSetupEnemy[]; nextSeed: number } {
+  const pool = ROOM_DEFINITIONS[type].encounters?.[region];
   if (!pool || pool.length === 0) return { enemies: [], nextSeed: initialSeed >>> 0 };
   let seed = initialSeed >>> 0;
   let picked = pool[0];

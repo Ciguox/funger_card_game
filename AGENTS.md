@@ -26,7 +26,7 @@ La compilación y las pruebas son validaciones diferentes; informa por separado 
 ## Límites de arquitectura
 
 - `src/game/model`: tipos y estado del dominio.
-- `src/game/content`: definiciones declarativas de cartas, enemigos, acciones enemigas, encuentros y personajes reclutables. Para añadir un enemigo o un personaje, sigue «Cómo añadir un enemigo» o «Cómo añadir un personaje reclutable» en `docs/tecnico/arquitectura.md`.
+- `src/game/content`: definiciones declarativas de cartas, enemigos, acciones enemigas, salas, regiones y personajes reclutables. Para añadir cualquiera de ellos, sigue la sección «Cómo añadir…» correspondiente de `docs/tecnico/arquitectura.md`.
 - `src/game/engine`: reglas del juego. Mantén esta lógica independiente de React y del DOM.
 - `src/game/generation`: mapa reproducible, tipos de sala y conexiones.
 - `src/game/run`: creación y avance de partidas, entrada y resolución de salas.

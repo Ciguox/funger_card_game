@@ -1,16 +1,10 @@
-import type { DungeonFloor, DungeonMap, RoomConnection, RoomNode, RoomType } from "../model/types";
-import { nextRandom } from "../engine/random";
+import type { DungeonFloor, DungeonMap, RegionId, RoomConnection, RoomNode, RoomType } from "../model/types";
+import { ACTIVE_REGIONS } from "../content/regions";
+import { getRegionRooms, isCombatRoom, ROOM_DEFINITIONS } from "../content/rooms";
+import { nextRandom, pickWeighted } from "../engine/random";
 import { t } from "../../i18n";
 
 const FLOOR_COUNT = 3;
-const ROOM_WEIGHTS: ReadonlyArray<{ type: RoomType; weight: number }> = [
-  { type: "hall_combat", weight: 25 },
-  { type: "hall_empty", weight: 15 },
-  { type: "pantry", weight: 15 },
-  { type: "cell_combat", weight: 25 },
-  { type: "cell_dagger", weight: 10 },
-  { type: "recruitment", weight: 10 },
-];
 
 interface RandomCursor {
   seed: number;
@@ -22,21 +16,16 @@ function roll(cursor: RandomCursor): number {
   return result.value;
 }
 
-function weightedRoomType(cursor: RandomCursor): RoomType {
-  const total = ROOM_WEIGHTS.reduce((sum, item) => sum + item.weight, 0);
-  let choice = roll(cursor) * total;
-  for (const item of ROOM_WEIGHTS) {
-    choice -= item.weight;
-    if (choice < 0) return item.type;
-  }
-  return ROOM_WEIGHTS[ROOM_WEIGHTS.length - 1].type;
+/** Sortea la región de un piso; con una sola región activa no gasta tirada, para conservar los mapas de cada semilla. */
+function pickRegion(cursor: RandomCursor): RegionId {
+  return ACTIVE_REGIONS.length === 1 ? ACTIVE_REGIONS[0].id : pickWeighted(ACTIVE_REGIONS, roll(cursor)).id;
 }
 
-function makeLayer(floor: number, layer: number, cursor: RandomCursor): RoomNode[] {
+function makeLayer(floor: number, region: RegionId, layer: number, cursor: RandomCursor): RoomNode[] {
   const roomCount = 1 + Math.floor(roll(cursor) * 4);
   return Array.from({ length: roomCount }, (_, position) => ({
     id: `floor-${floor + 1}-layer-${layer + 1}-room-${position + 1}`,
-    type: weightedRoomType(cursor),
+    type: pickWeighted(getRegionRooms(region), roll(cursor)).type,
     floor,
     layer,
     position,
@@ -66,25 +55,32 @@ function connectLayers(from: RoomNode[], to: RoomNode[], cursor: RandomCursor): 
   return connections;
 }
 
+/** Convierte la sala elegida en la primera sala de su región que cumpla la condición, si la región tiene alguna. */
+function replaceRoom(room: RoomNode, floors: DungeonFloor[], matches: (type: RoomType) => boolean): void {
+  const replacement = getRegionRooms(floors[room.floor].region).find((definition) => matches(definition.type));
+  if (replacement) room.type = replacement.type;
+}
+
 function ensureMinimumRooms(floors: DungeonFloor[], cursor: RandomCursor): void {
   const rooms = floors.flatMap((floor) => floor.layers.flat());
-  if (!rooms.some((room) => room.type === "hall_combat" || room.type === "cell_combat")) {
-    rooms[Math.floor(roll(cursor) * rooms.length)].type = "hall_combat";
+  const givesFood = (type: RoomType) => ROOM_DEFINITIONS[type].givesFood === true;
+  if (!rooms.some((room) => isCombatRoom(room.type))) {
+    replaceRoom(rooms[Math.floor(roll(cursor) * rooms.length)], floors, isCombatRoom);
   }
-  if (!rooms.some((room) => room.type === "pantry")) {
-    const candidates = rooms.filter((room) => room.type !== "hall_combat" && room.type !== "cell_combat");
+  if (!rooms.some((room) => givesFood(room.type))) {
+    const candidates = rooms.filter((room) => !isCombatRoom(room.type));
     const choices = candidates.length > 0 ? candidates : rooms;
-    choices[Math.floor(roll(cursor) * choices.length)].type = "pantry";
+    replaceRoom(choices[Math.floor(roll(cursor) * choices.length)], floors, givesFood);
   }
 }
 
-function avoidAdjacentRecruitment(floors: DungeonFloor[], connections: RoomConnection[], cursor: RandomCursor, transitionRooms: RoomNode[]): void {
+function avoidAdjacentRooms(floors: DungeonFloor[], connections: RoomConnection[], cursor: RandomCursor, transitionRooms: RoomNode[]): void {
   const roomsById = new Map([...floors.flatMap((floor) => floor.layers.flat()), ...transitionRooms].map((room) => [room.id, room]));
-  const alternatives = ROOM_WEIGHTS.filter((item) => item.type !== "recruitment");
   for (const connection of connections) {
     const from = roomsById.get(connection.from);
     const to = roomsById.get(connection.to);
-    if (from?.type === "recruitment" && to?.type === "recruitment") {
+    if (from && to && from.type === to.type && ROOM_DEFINITIONS[to.type].avoidAdjacent) {
+      const alternatives = getRegionRooms(floors[to.floor].region).filter((definition) => !definition.avoidAdjacent);
       to.type = alternatives[Math.floor(roll(cursor) * alternatives.length)].type;
     }
   }
@@ -93,9 +89,10 @@ function avoidAdjacentRecruitment(floors: DungeonFloor[], connections: RoomConne
 export function generateDungeon(initialSeed: number): { dungeon: DungeonMap; nextSeed: number } {
   const cursor: RandomCursor = { seed: initialSeed >>> 0 };
   const floors: DungeonFloor[] = Array.from({ length: FLOOR_COUNT }, (_, index) => {
+    const region = pickRegion(cursor);
     const layerCount = 4 + Math.floor(roll(cursor) * 3);
-    const layers = Array.from({ length: layerCount }, (_, layer) => makeLayer(index, layer, cursor));
-    return { index, layers };
+    const layers = Array.from({ length: layerCount }, (_, layer) => makeLayer(index, region, layer, cursor));
+    return { index, region, layers };
   });
 
   const allLayers = floors.flatMap((floor) => floor.layers);
@@ -116,7 +113,7 @@ export function generateDungeon(initialSeed: number): { dungeon: DungeonMap; nex
     connections.push(...connectLayers([stairs], nextFloor.layers[0], cursor));
   }
   ensureMinimumRooms(floors, cursor);
-  avoidAdjacentRecruitment(floors, connections, cursor, transitionRooms);
+  avoidAdjacentRooms(floors, connections, cursor, transitionRooms);
 
   const dungeon: DungeonMap = {
     seed: initialSeed >>> 0,
@@ -134,13 +131,5 @@ export function getRoomTypeName(type: RoomType): string {
 }
 
 export function getRoomIcon(type: RoomType): string {
-  switch (type) {
-    case "hall_combat": return "⚔️";
-    case "hall_empty": return "🚪";
-    case "pantry": return "🥔";
-    case "cell_combat": return "⛓️";
-    case "cell_dagger": return "🔪";
-    case "recruitment": return "🧍";
-    case "stairs": return "🪜";
-  }
+  return ROOM_DEFINITIONS[type].icon;
 }

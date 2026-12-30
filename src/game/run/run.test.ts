@@ -82,10 +82,10 @@ describe("generación y avance de partida", () => {
   it("limita el encuentro reproducible a uno, dos o tres enemigos según el piso", () => {
     for (let floor = 0; floor < 3; floor += 1) {
       for (let seed = 1; seed <= 30; seed += 1) {
-        const encounter = getRoomEncounter("hall_combat", floor, seed);
+        const encounter = getRoomEncounter("hall_combat", floor, seed, "prisons");
         expect(encounter.enemies.length).toBeGreaterThanOrEqual(1);
         expect(encounter.enemies.length).toBeLessThanOrEqual(floor + 1);
-        expect(getRoomEncounter("hall_combat", floor, seed)).toEqual(encounter);
+        expect(getRoomEncounter("hall_combat", floor, seed, "prisons")).toEqual(encounter);
       }
     }
   });

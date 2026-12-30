@@ -16,9 +16,9 @@ describe("fichas de enemigo", () => {
   });
 
   it("cada sala de combate saca su enemigo y el jefe usa su propia ficha", () => {
-    expect(getRoomEncounter("hall_combat", 0, 7).enemies.every((enemy) => enemy.definitionId === "zombie")).toBe(true);
-    expect(getRoomEncounter("cell_combat", 0, 7).enemies.every((enemy) => enemy.definitionId === "guard")).toBe(true);
-    expect(getRoomEncounter("pantry", 0, 7).enemies).toEqual([]);
+    expect(getRoomEncounter("hall_combat", 0, 7, "prisons").enemies.every((enemy) => enemy.definitionId === "zombie")).toBe(true);
+    expect(getRoomEncounter("cell_combat", 0, 7, "prisons").enemies.every((enemy) => enemy.definitionId === "guard")).toBe(true);
+    expect(getRoomEncounter("pantry", 0, 7, "prisons").enemies).toEqual([]);
 
     const [boss] = getBossEncounter();
     expect(boss.definitionId).toBe("pursuer_boss");

@@ -121,7 +121,36 @@ export interface RoomNode {
 
 export interface DungeonFloor {
   index: number;
+  /** Región del piso: decide qué salas y enemigos aparecen en él y su fondo. */
+  region: RegionId;
   layers: RoomNode[][];
+}
+
+export type RegionId = "prisons" | "thicket" | "caverns" | "mines" | "laboratory" | "core";
+
+export interface RegionDefinition {
+  id: RegionId;
+  /** Peso en el sorteo de la región de cada piso. */
+  weight: number;
+  /** Solo las regiones activas entran en el sorteo; una región se activa cuando tiene salas y enemigos propios. */
+  active: boolean;
+}
+
+export interface RoomDefinition {
+  type: RoomType;
+  /** Peso al generar las salas de un piso; 0 para las salas que no se sortean (Escaleras). */
+  weight: number;
+  icon: string;
+  /** Icono de la tarjeta de ruta, que agrupa salas parecidas (por ejemplo, todas las celdas). */
+  routeIcon: string;
+  /** Regiones en las que puede aparecer. */
+  regions: RegionId[];
+  /** Enemigos por región; una sala con encuentros es una sala de combate. */
+  encounters?: Partial<Record<RegionId, WeightedEncounter[]>>;
+  /** La mazmorra garantiza al menos una sala que dé comida. */
+  givesFood?: boolean;
+  /** No puede haber dos salas de este tipo seguidas en una ruta. */
+  avoidAdjacent?: boolean;
 }
 
 export interface RoomConnection {

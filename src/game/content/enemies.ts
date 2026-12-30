@@ -5,7 +5,7 @@ export type { EnemyDefinition };
 
 /**
  * Fichas de enemigo. Para añadir uno: crea su ficha aquí, su nombre en i18n (enemies) y,
- * si usa acciones nuevas, añádelas a enemyActions.ts. Después inclúyelo en encounters.ts.
+ * si usa acciones nuevas, añádelas a enemyActions.ts. Después inclúyelo en los encuentros de una sala (rooms.ts).
  */
 export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
   zombie: {

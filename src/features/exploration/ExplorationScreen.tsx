@@ -5,6 +5,7 @@ import { useStatusTransitions } from "../../components/statusEffects";
 import { InventoryModal } from "../inventory/InventoryModal";
 import { getCardDefinition } from "../../game/content/cards";
 import { getCharacterDefinition } from "../../game/content/characters";
+import { ROOM_DEFINITIONS } from "../../game/content/rooms";
 import { canRestoreCharacter } from "../../game/engine/combat";
 import { GameCardFace } from "../../components/GameCardFace";
 import { MAX_INVENTORY_SIZE } from "../../game/content/items";
@@ -24,6 +25,7 @@ import {
   getRoom,
   getRoomDescription,
   getRoomEncounter,
+  getRoomRegion,
   getExplorationConsumables,
   getBossEncounter,
   dismissRoomInteraction,
@@ -66,7 +68,8 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
   const isCombatStatus = run.status === "combat" || run.status === "boss_combat";
   const isBossFight = run.status === "boss_combat";
   const encounter = isBossFight ? { enemies: getBossEncounter(), nextSeed: run.seed }
-    : currentRoom && run.status === "combat" ? getRoomEncounter(currentRoom.type, currentRoom.floor, run.seed) : null;
+    : currentRoom && run.status === "combat" ? getRoomEncounter(currentRoom.type, currentRoom.floor, run.seed, getRoomRegion(run, currentRoom)) : null;
+  const activeRegion = run.dungeon.floors[activeFloorIndex].region;
   const emptyPartySlots = Math.max(0, 4 - run.party.length);
   const explorationConsumables = getExplorationConsumables(run);
   const selectedConsumable = explorationConsumables.find((card) => card.instanceId === selectedConsumableId) ?? null;
@@ -81,6 +84,12 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
     ? handLaneWidth > 0 ? Math.max(12, (handLaneWidth - cardWidth) / (explorationConsumables.length - 1)) : cardWidth * 0.65
     : cardWidth;
   const cardOverlap = Math.max(0, cardWidth - cardStep);
+
+  // El fondo de la página depende de la región del piso actual (estilos body[data-region]).
+  useEffect(() => {
+    document.body.dataset.region = activeRegion;
+    return () => { delete document.body.dataset.region; };
+  }, [activeRegion]);
 
   useEffect(() => {
     if (!openRoomModalId && !mapOverviewOpen && !inventoryOpen) return;
@@ -311,7 +320,7 @@ function FloorProgress({ run, activeFloorIndex }: { run: RunState; activeFloorIn
     <div className="floor-progress" aria-label={t.exploration.mapProgress}>
       {run.dungeon.floors.map((floor) => {
         const status = floor.index < activeFloorIndex ? "cleared" : floor.index === activeFloorIndex ? "active" : "future";
-        return <div key={floor.index} className={`floor-chip ${status}`}><span>{status === "cleared" ? "✓" : String(floor.index + 1).padStart(2, "0")}</span><small>{t.exploration.floor(floor.index + 1)}</small></div>;
+        return <div key={floor.index} className={`floor-chip ${status}`}><span>{status === "cleared" ? "✓" : String(floor.index + 1).padStart(2, "0")}</span><small>{status === "future" ? t.exploration.floor(floor.index + 1) : t.exploration.floorRegion(floor.index + 1, t.regions[floor.region])}</small></div>;
       })}
       <span className="floor-progress-line" />
     </div>
@@ -459,15 +468,7 @@ function roomCardType(type: RoomNode["type"]): string {
 }
 
 function roomCardIcon(type: RoomNode["type"]): string {
-  switch (type) {
-    case "hall_combat":
-    case "hall_empty": return getRoomIcon("hall_empty");
-    case "cell_combat":
-    case "cell_dagger":
-    case "recruitment": return getRoomIcon("cell_combat");
-    case "pantry": return getRoomIcon("pantry");
-    case "stairs": return getRoomIcon("stairs");
-  }
+  return ROOM_DEFINITIONS[type].routeIcon;
 }
 
 function roomCardContent(type: RoomNode["type"]): string {
