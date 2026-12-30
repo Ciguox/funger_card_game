@@ -19,9 +19,8 @@ import {
   getBossRoundLimit,
   getRecruitError,
   getRecruitmentCost,
+  getRecruitPayment,
   getRecruitRequirements,
-  getRequirementCandidates,
-  isPaymentRequirement,
   getRoom,
   getRoomDescription,
   getSacrificeCandidates,
@@ -341,7 +340,7 @@ function RoomInteractionPanel({ run, onAction }: { run: RunState; onAction: (act
     for (const itemId of interaction.choices) rewards.set(itemId, (rewards.get(itemId) ?? 0) + 1);
     return <div className="room-interaction-options"><h3>{t.events[interaction.event].name}</h3><div className="pantry-reward-list">{[...rewards].map(([itemId, quantity]) => <span key={itemId}><strong>×{quantity}</strong> {getCardDefinition(itemId).name}</span>)}</div><button onClick={() => onAction({ kind: "claim_food" })}><strong>{t.exploration.roomContents.collectProvisions(interaction.choices.length)}</strong><small>{t.exploration.roomContents.storedInInventory}</small></button></div>;
   }
-  if (interaction.kind === "recruitment") return <RecruitmentDialogue key={`${interaction.roomId}-${interaction.nodeId}`} run={run} interaction={interaction} onAction={onAction} />;
+  if (interaction.kind === "recruitment") return <RecruitmentDialogue key={interaction.roomId} run={run} interaction={interaction} onAction={onAction} />;
   if (interaction.kind === "whispers") {
     return <div className="room-interaction-options"><h3>{t.events.whispers.name}</h3><p>{t.exploration.roomContents.whisperDetails}</p>{run.party.filter((character) => character.alive && character.sanity.current > 0).map((character) => <button key={character.id} onClick={() => onAction({ kind: "whisper", characterId: character.id })}><strong>{character.name}</strong><small>{t.exploration.roomContents.sanity(character.sanity.current)}</small></button>)}<button className="room-option-secondary" onClick={() => onAction({ kind: "ignore" })}>{t.exploration.roomContents.ignoreWhispers}</button></div>;
   }
@@ -362,31 +361,35 @@ function RoomInteractionPanel({ run, onAction }: { run: RunState; onAction: (act
 function RecruitmentDialogue({ run, interaction, onAction }: { run: RunState; interaction: Extract<PendingRoomInteraction, { kind: "recruitment" }>; onAction: (action: RoomInteractionAction) => void }) {
   const character = getCharacterDefinition(interaction.characterId);
   const floor = getRoom(run, interaction.roomId)?.floor ?? 0;
-  const payments = getRecruitRequirements(character).filter(isPaymentRequirement);
-  const [selection, setSelection] = useState<(string | undefined)[]>(() => payments.map((requirement) => getRequirementCandidates(run, requirement, floor)[0]?.instanceId));
+  const [talking, setTalking] = useState(false);
   const node = interaction.nodeId ? character.dialogue[interaction.nodeId] : null;
   if (!node) return <div className="room-interaction-options"><h3>{character.name}</h3></div>;
-  const paymentCardIds = selection.filter((id): id is string => Boolean(id));
-  const recruitError = getRecruitError(run, character.id, paymentCardIds);
+  const texts = t.exploration.roomContents;
+  if (!talking) {
+    return (
+      <div className="room-interaction-options">
+        <h3>{character.name}</h3>
+        <p><em>{character.story}</em></p>
+        <button onClick={() => setTalking(true)}><strong>{texts.talk}</strong></button>
+        <button className="room-option-secondary" onClick={() => onAction({ kind: "betray" })}><strong>{texts.betray(BETRAYAL_DELAY)}</strong></button>
+        <button className="room-option-secondary" onClick={() => onAction({ kind: "dismiss" })}><strong>{texts.abandon}</strong></button>
+      </div>
+    );
+  }
+  const payment = getRecruitPayment(run, character.id, floor);
+  const recruitError = getRecruitError(run, character.id, payment);
+  const cards = [...run.inventory, ...run.party.flatMap((member) => member.deck)];
+  const paymentNames = payment.map((id) => getCardDefinition(cards.find((card) => card.instanceId === id)!.definitionId).name);
   return (
     <div className="room-interaction-options">
       <h3>{character.name}</h3>
-      <p><em>{character.story}</em></p>
       <p>{node.text}</p>
       {node.options.some((option) => option.recruit) && <>
-        <h3>{t.exploration.roomContents.recruitmentRequirements}</h3>
+        <h3>{texts.recruitmentRequirements}</h3>
         {getRecruitRequirements(character).map((requirement, index) => <p key={index} className="recruitment-cost-note">{describeRequirement(run, character.id, requirement, floor)}</p>)}
-        {payments.map((requirement, index) => {
-          const candidates = getRequirementCandidates(run, requirement, floor);
-          if (candidates.length === 0) return <p key={index}>{t.exploration.roomContents.noRecruitmentItem}</p>;
-          return candidates.map((card) => {
-            const ownerName = run.party.find((member) => member.id === card.ownerId)?.name ?? t.common.inventory;
-            return <button key={`${index}-${card.instanceId}`} className="recruit-payment" aria-pressed={selection[index] === card.instanceId} onClick={() => setSelection((current) => current.map((id, slot) => slot === index ? card.instanceId : id))}><strong>{t.exploration.roomContents.giveItem(getCardDefinition(card.definitionId).name, ownerName)}</strong><small>{getCardDefinition(card.definitionId).description}</small></button>;
-          });
-        })}
       </>}
-      {node.options.map((option, optionIndex) => <button key={optionIndex} disabled={option.recruit && recruitError !== null} title={option.recruit ? recruitError ?? undefined : undefined} onClick={() => onAction({ kind: "dialogue", optionIndex, paymentCardIds })}><strong>{option.text}</strong></button>)}
-      <button className="room-option-secondary" onClick={() => onAction({ kind: "betray" })}><strong>{t.exploration.roomContents.betray(BETRAYAL_DELAY)}</strong></button>
+      {node.options.map((option, optionIndex) => <button key={optionIndex} disabled={option.recruit && recruitError !== null} title={option.recruit ? recruitError ?? undefined : undefined} onClick={() => onAction({ kind: "dialogue", optionIndex })}><strong>{option.text}</strong>{option.recruit && paymentNames.length > 0 && <small>{texts.handOver(paymentNames.join(", "))}</small>}</button>)}
+      <button className="room-option-secondary" onClick={() => onAction({ kind: "betray" })}><strong>{texts.betray(BETRAYAL_DELAY)}</strong></button>
     </div>
   );
 }

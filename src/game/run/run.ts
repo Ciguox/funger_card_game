@@ -216,6 +216,22 @@ export function getRecruitError(run: RunState, characterId: string, paymentCardI
   return valid ? null : t.runMessages.cannotRecruitWithItem;
 }
 
+/** Cartas que se entregan al reclutar: por cada requisito de entrega, la candidata de menor valor (primero el inventario) aún no elegida. */
+export function getRecruitPayment(run: RunState, characterId: string, floor: number): string[] {
+  const value = (card: CardInstance) => {
+    const definition = getCardDefinition(card.definitionId);
+    return definition.kind === "restore" ? definition.amount ?? 0 : 0;
+  };
+  const chosen: string[] = [];
+  for (const requirement of getRecruitRequirements(getCharacterDefinition(characterId)).filter(isPaymentRequirement)) {
+    const [cheapest] = getRequirementCandidates(run, requirement, floor)
+      .filter((card) => !chosen.includes(card.instanceId))
+      .sort((a, b) => value(a) - value(b));
+    if (cheapest) chosen.push(cheapest.instanceId);
+  }
+  return chosen;
+}
+
 function removeCards(run: RunState, cardIds: readonly string[]): RunState {
   const keep = (card: CardInstance) => !cardIds.includes(card.instanceId);
   return {
@@ -287,10 +303,11 @@ function chooseDialogueOption(run: RunState, optionIndex: number, paymentCardIds
   let next = run;
   const messages: string[] = [];
   if (option.recruit) {
-    const error = getRecruitError(run, character.id, paymentCardIds);
+    const payment = paymentCardIds.length > 0 ? paymentCardIds : getRecruitPayment(run, character.id, getRoom(run, pending.roomId)?.floor ?? 0);
+    const error = getRecruitError(run, character.id, payment);
     if (error) return { run, message: error, succeeded: false };
     const recruited = createRecruitedCharacter(character, `${character.id}-${pending.roomId}`);
-    next = removeCards(next, paymentCardIds);
+    next = removeCards(next, payment);
     const { [character.id]: _met, ...characterEncounters } = next.characterEncounters;
     next = { ...next, party: [...next.party, recruited], characterEncounters, recruitedCharacterIds: [...next.recruitedCharacterIds, character.id] };
     messages.push(character.recruitedText, t.runMessages.allyJoined(recruited.name));

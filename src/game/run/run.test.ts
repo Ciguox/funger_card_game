@@ -10,6 +10,7 @@ import {
   getExplorationConsumables,
   getInventoryEquipError,
   getRecruitError,
+  getRecruitPayment,
   getRecruitmentCost,
   getRoomEncounter,
   resolveRoomInteraction,
@@ -121,20 +122,24 @@ describe("personajes reclutables", () => {
     throw new Error("Ninguna semilla genera un prisionero en la primera capa");
   });
 
-  it("recorre el diálogo y recluta al aliado entregando un consumible", () => {
+  it("recorre el diálogo y recluta al aliado entregando el consumible válido de menor valor", () => {
     const run = runInRecruitment();
     const asked = resolveRoomInteraction(run, { kind: "dialogue", optionIndex: 1 });
     expect(asked.run.pendingRoomInteraction).toMatchObject({ nodeId: "story" });
     expect(asked.run.party).toHaveLength(1);
 
-    const potato = asked.run.party[0].deck.find((card) => card.definitionId === "potato")!;
-    expect(resolveRoomInteraction(asked.run, { kind: "dialogue", optionIndex: 0 }).succeeded).toBe(false);
-    const recruited = resolveRoomInteraction(asked.run, { kind: "dialogue", optionIndex: 0, paymentCardIds: [potato.instanceId] });
+    const [payment] = getRecruitPayment(asked.run, "ally", 0);
+    expect(asked.run.party[0].deck.find((card) => card.instanceId === payment)?.definitionId).toBe("beer");
+    const consumables = (party: typeof run.party) => party[0].deck.filter((card) => ["beer", "potato"].includes(card.definitionId));
+    const withoutFood = { ...asked.run, party: asked.run.party.map((member) => ({ ...member, deck: member.deck.filter((card) => !consumables(asked.run.party).includes(card)) })) };
+    expect(resolveRoomInteraction(withoutFood, { kind: "dialogue", optionIndex: 0 }).succeeded).toBe(false);
+    const recruited = resolveRoomInteraction(asked.run, { kind: "dialogue", optionIndex: 0 });
 
     expect(recruited.succeeded).toBe(true);
     expect(recruited.run.party).toHaveLength(2);
     expect(recruited.run.party[1].deck.map((card) => card.definitionId)).toEqual(["short_sword", "short_sword", "short_sword", "basic_block", "basic_block", "basic_block"]);
-    expect(recruited.run.party[0].deck.some((card) => card.instanceId === potato.instanceId)).toBe(false);
+    expect(recruited.run.party[0].deck.some((card) => card.instanceId === payment)).toBe(false);
+    expect(consumables(recruited.run.party)).toHaveLength(consumables(asked.run.party).length - 1);
     expect(recruited.run.pendingRoomInteraction).toMatchObject({ nodeId: null });
     expect(recruited.message).toContain("se ha unido");
   });

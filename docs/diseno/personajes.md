@@ -10,7 +10,7 @@ Los aliados son personajes con identidad propia, no copias del personaje inicial
 
 ## Conversación
 
-Al entrar en la sala, el personaje habla y el jugador elige una respuesta. La conversación termina al reclutarlo o al elegir una respuesta que no lleve a otra parte del diálogo; esto último cuenta como rechazar su petición. Las respuestas que reclutan solo se pueden elegir si se cumplen todos sus requisitos; las cartas que se entregan las elige el jugador, y se consumen al reclutar.
+Al entrar en la sala se presenta al personaje con tres opciones: **Hablar**, **Traicionar** ([jefe.md](jefe.md)) o **Abandonar**, que lo deja sin más. Al hablar, el personaje dice su línea y el jugador elige una respuesta; la Traición sigue disponible durante toda la conversación. La conversación termina al reclutarlo o al elegir una respuesta que no lleve a otra parte del diálogo; esto último cuenta como rechazar su petición. Las respuestas que reclutan solo se pueden elegir si se cumplen todos sus requisitos. Las cartas que se entregan se eligen solas: por cada requisito de entrega, la carta válida de menor valor, primero del inventario y después de los mazos. La respuesta indica qué cartas se entregarán, y se consumen al reclutar.
 
 Cada personaje aparece una sola vez por partida después de unirse. Mientras no exista el catálogo, el aliado genérico del MVP es la excepción y puede volver a aparecer (Provisional).
 
