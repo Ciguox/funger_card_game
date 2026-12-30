@@ -1,0 +1,16 @@
+# Decisiones
+
+Registro de por qué el diseño es como es. Cada archivo recoge una decisión o una tanda de decisiones tomadas juntas, con fecha en el nombre (`AAAA-MM-DD-tema.md`).
+
+Cada decisión indica:
+
+- **Contexto:** qué problema o duda la motivó.
+- **Decisión:** qué se eligió.
+- **Motivo:** por qué, y qué alternativas se descartaron cuando importa.
+- **Dónde se aplica:** el documento de `diseno/`, `interfaz/` o `tecnico/` que la recoge.
+
+Las reglas vigentes están siempre en esos documentos; este registro solo explica su origen. Una decisión nueva que cambie otra anterior se registra aparte y enlaza a la anterior, sin reescribirla.
+
+## Registro
+
+- [2026-12-30 — Revisión del documento de diseño](2026-12-30-revision-documento-diseno.md)

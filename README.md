@@ -21,6 +21,10 @@ Para ejecutar las pruebas unitarias del motor de juego y los componentes React:
 npm.cmd test
 ```
 
+## Documentación
+
+El diseño del juego, la interfaz, la arquitectura y el estado del proyecto están en [`docs/`](docs/README.md).
+
 ## Estructura
 
 - `src/game/model`: estado y tipos del dominio.

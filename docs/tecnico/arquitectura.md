@@ -1,0 +1,63 @@
+# Arquitectura
+
+## Enfoque técnico
+
+Para el MVP, el juego es una aplicación cliente de una sola página, construida con **TypeScript, React, Vite y Tailwind CSS**, más CSS propio para las cartas, las escenas y las animaciones. Tailwind se usa para la distribución y los componentes sencillos; el CSS propio, para las cartas, la exploración en primera persona y las animaciones de combate. Así se acelera la interfaz sin limitar el estilo visual propio del juego.
+
+No hace falta un servidor para validar el loop principal: la partida y sus puntuaciones pueden guardarse localmente en el navegador. El backend de usuarios y clasificaciones se incorporaría después, detrás de una interfaz de persistencia, para no acoplar las reglas del juego a un proveedor concreto ([backend.md](backend.md)).
+
+La lógica de juego vive separada de React y de la presentación. El motor recibe el estado actual y una acción del jugador, valida la acción y devuelve el nuevo estado junto con los eventos que la interfaz debe animar. Así se pueden cambiar pantallas y efectos visuales sin duplicar reglas, y se puede probar el motor sin montar la interfaz.
+
+## Estructura de carpetas
+
+```text
+src/
+  app/
+    App.tsx                 # composición de pantallas y navegación
+    routes.ts               # estados/pantallas principales del MVP
+  game/
+    model/                  # tipos de partida, personaje, carta, sala y enemigo
+    engine/                 # reglas puras y resolución de acciones
+    content/                # cartas, equipo, consumibles, enemigos y salas
+    generation/             # mapa, encuentros y eventos aleatorios
+    run/                    # creación, avance y cierre de una partida
+  features/
+    exploration/            # mapa, escena, elecciones y «Mirar atrás»
+    combat/                 # tablero, mano, objetivos y turno enemigo
+    inventory/              # inventario general, equipo y mazos por personaje
+    party/                  # integrantes y barras de supervivencia
+    run-result/             # victoria, derrota, puntuación y ruta
+    title/                  # pantalla de título y selección de dificultad
+  components/               # botones, barras, tooltips, modal y carta reutilizables
+  i18n/                     # textos traducibles
+  state/                    # adaptador de estado de interfaz y comandos del juego
+  persistence/              # guardado local, carga y migración de versión
+  styles/                   # tokens, estilos globales y animaciones CSS
+  assets/                   # ilustraciones, iconos, fuentes y audio
+```
+
+Los nombres son una guía, no una obligación de crear todos esos archivos desde el primer día; las carpetas se extraen cuando haya lógica suficiente para justificarlas.
+
+## Límites entre módulos
+
+- **Modelo y motor:** tipos y reglas sin dependencias de navegador, React o CSS. Las acciones incluyen jugar carta, terminar fase, elegir ruta, reclutar, equipar y usar consumible.
+- **Contenido:** definiciones declarativas con identificadores estables. El contenido describe valores y efectos; el motor resuelve sus efectos mediante manejadores explícitos, evitando código de reglas disperso en componentes.
+- **Generación:** recibe una semilla y produce un mapa y encuentros reproducibles. Guarda la semilla y el recorrido para mostrar la ruta final.
+- **Estado de interfaz:** conserva el estado de la partida y el estado temporal de pantalla (modal abierto, carta seleccionada, animación). La selección visual no debe modificar reglas hasta que el jugador confirme una acción válida.
+- **Presentación:** representa el estado y envía comandos al motor. No calcula daño, robo, azar, costes ni efectos de hambre o cordura por su cuenta.
+- **Persistencia:** serializa una versión explícita del estado de partida y de los resultados. Al cargar, valida y migra datos de versiones anteriores; las definiciones del catálogo se referencian por ID, no copiando componentes visuales al guardado.
+
+## Flujo de una acción de combate
+
+1. La interfaz envía un comando con la carta, el personaje que la juega y el objetivo elegido.
+2. El motor comprueba fase, pertenencia de la carta, objetivo, recursos y límites del personaje.
+3. Si la acción es válida, el motor actualiza un estado nuevo y produce eventos ordenados, por ejemplo `CardPlayed`, `DamageApplied` y `EnemyDefeated`.
+4. La interfaz reproduce las animaciones de esos eventos y presenta el estado resultante. El turno enemigo y sus objetivos se resuelven desde el motor, con la semilla aleatoria de la partida.
+
+Los eventos sirven para coordinar animación y registro; el estado guardado sigue siendo la fuente de verdad. Una animación interrumpida no debe cambiar el resultado mecánico de la acción.
+
+## Estado y guardado
+
+El estado de partida debe incluir dificultad, semilla, capa y sala actual, grafo generado, ruta recorrida, party, mazos y zonas de cartas, inventario, enemigos y sus partes, ronda, progreso del jefe y resultado. El estado de interfaz —por ejemplo, qué tooltip está abierto— no se guarda.
+
+Para el prototipo se propone `localStorage` para resultados y preferencias, y `IndexedDB` para una partida en curso si se decide ofrecer reanudación. Si el MVP no necesita reanudar, se puede comenzar guardando solo resultados en `localStorage`. El guardado debe llevar un número de versión y limitarse a datos serializables; no se guardan funciones ni objetos de la interfaz.

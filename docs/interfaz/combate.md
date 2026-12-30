@@ -1,0 +1,39 @@
+# Interfaz de combate
+
+Las reglas que representa esta pantalla están en [../diseno/combate.md](../diseno/combate.md), [../diseno/cartas-y-equipo.md](../diseno/cartas-y-equipo.md) y [../diseno/efectos-de-estado.md](../diseno/efectos-de-estado.md).
+
+## Disposición
+
+- En la parte superior, en una fila compacta: la ronda a la izquierda, el piso y el tipo de sala en el centro y el contador de salas visitadas a la derecha.
+- Hasta tres enemigos se muestran centrados, en una fila de izquierda a derecha, en tarjetas de ancho limitado. Dentro de cada tarjeta, las partes del cuerpo se apilan de arriba abajo: cabeza, torso y piernas. En pantallas estrechas, la fila se ajusta al ancho disponible.
+- La party muestra cuatro espacios; los vacíos se indican solo con un icono. Exploración y combate reutilizan el mismo componente de tarjeta de party, con el retrato a la izquierda del nombre y las barras de vida, hambre y cordura.
+- Los efectos de estado se indican junto al nombre con un icono, su número y un tooltip. Las defensas activas se muestran con su valor (por ejemplo, 🛡 4 de armadura y ½ ×2 cargas), que baja con cada golpe recibido.
+
+## Intenciones enemigas
+
+- La acción preparada de cada enemigo se identifica con un emoji. Al pasar el cursor sobre el emoji, o al enfocarlo con teclado, un tooltip explica el ataque o efecto. No se muestra el objetivo.
+- Cada acción enemiga muestra un toast sobre su tarjeta, en orden y con una animación breve.
+- Un guardia con Ira toma un tinte rojo.
+
+## Mano
+
+- La mano común ocupa el tercio inferior de la pantalla.
+- Las cartas tienen tamaño fijo e incluyen una zona de ilustración, que durante el prototipo puede representarse con un emoji. En las cartas de ataque, el daño aparece en la esquina superior izquierda, el coste en la esquina superior derecha y el nombre entre ambos.
+- Las cartas se muestran centradas, una junto a otra y sin barra de desplazamiento mientras quepan en el ancho disponible. Cuando la mano excede ese espacio, se solapan proporcionalmente al número de cartas y al espacio; siguen pudiéndose seleccionar y arrastrar.
+- Los botones de **Robo**, **Descarte** y, si corresponde, **Consumidas** flanquean la mano: Robo a la izquierda; Descarte y Consumidas a la derecha, apilados junto a **Terminar fase**. Las cartas se centran en el espacio restante. Cada botón abre una vista de las cartas de esa zona, con su cantidad; la vista se cierra con la X, con Esc o al pulsar fuera de ella.
+- No se muestra un panel de registro de acciones de combate.
+
+## Selección de objetivo
+
+- Al seleccionar una carta, una flecha visual indica quién la usa y hacia qué objetivo.
+- Al seleccionar una carta válida, los objetivos se marcan con un borde dorado oscuro que se ilumina al pasar el cursor; se elige haciendo clic directamente en la parte o el personaje.
+- Las cartas también se pueden arrastrar desde la mano: al pasar sobre una parte del enemigo o un personaje válido, el objetivo se resalta con borde dorado y al soltar se ejecuta la carta. Los bloqueos y consumibles se sueltan sobre el personaje objetivo.
+
+## Ilusiones
+
+Al aparecer las ilusiones, las copias se deslizan, se separan, se agrupan en el centro y se distribuyen de forma equidistante por el área enemiga. Al desaparecer, los enemigos reales vuelven a sus posiciones.
+
+## Botín y final
+
+- Al derrotar un enemigo con pool de botín, la carta pasa a la mano común y se abre un modal: «El [enemigo] derrotado ha dejado caer [carta]. ¿Quién lo toma?». El jugador puede asignarla a un integrante vivo, incorporándola a su mano y mazo, o guardarla en el inventario general. Si todos los mazos están llenos y el inventario también, puede dejarla en la sala.
+- Al ganar o morir en combate, se abre un modal con **Victoria** o **Has muerto** y una acción para volver a exploración.
