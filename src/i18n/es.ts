@@ -360,6 +360,7 @@ export const es = {
       cardReceived: (character: string, card: string) => `${character} recibe ${card}.`,
       playerAttackHit: (actor: string, card: string, damage: number, enemy: string, part: string) => `${actor} usa ${card}: ${damage} de daño a ${enemy} (${part}).`,
       playerAttackMiss: (actor: string) => `${actor} falla el ataque a la cabeza.`,
+      playerAttackIllusion: (actor: string, enemy: string) => `${actor} ataca a una ilusión de ${enemy}, que se desvanece.`,
       playerBlocks: (actor: string, card: string, target: string) => `${actor} juega ${card} sobre ${target}.`,
       playerRestores: (actor: string, card: string, target: string) => `${actor} usa ${card} sobre ${target}.`,
       targetTakesDamage: (target: string, damage: number) => `${target} recibe ${damage} de daño.`,

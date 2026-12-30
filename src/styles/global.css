@@ -266,6 +266,13 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
   0% { opacity: 1; filter: blur(0); transform: translateY(0); }
   100% { opacity: 0; filter: blur(2px); transform: translateY(-6px); }
 }
+/* Ilusiones: los paneles, reales e ilusorios por igual, salen agrupados del centro y se reparten por el área enemiga. */
+.illusion-reveal { animation: illusion-reveal .45s ease-out both; }
+@keyframes illusion-reveal {
+  0% { opacity: 0; filter: blur(3px); transform: scale(.7); }
+  60% { opacity: 1; filter: blur(1px); transform: scale(1.03); }
+  100% { opacity: 1; filter: blur(0); transform: scale(1); }
+}
 .card-cures { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin: 2px 0 4px; }
 .card-cures .status-badge { margin-left: 0; }
 .combat-hand { overflow: visible; }

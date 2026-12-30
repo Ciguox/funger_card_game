@@ -99,6 +99,11 @@ export interface CombatState {
   log: string[];
   roundsCompleted: number;
   bossArrived: boolean;
+  /**
+   * Orden de los enemigos que ve cada integrante sin cordura al seleccionar un ataque: los reales mezclados con
+   * una copia ilusoria (`illusion:<id>`) de cada enemigo en pie. Se coloca al empezar cada fase del jugador.
+   */
+  illusions: Record<string, string[]>;
 }
 
 export interface PendingLootChoice {

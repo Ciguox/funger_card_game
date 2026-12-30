@@ -113,7 +113,7 @@ function finishCombat(state: CombatState, phase: "victory" | "defeat"): CombatSt
     conditions: character.conditions.filter((id) => !COMBAT_ONLY_CONDITIONS.includes(id)),
   }));
   const enemies = state.enemies.map((enemy) => ({ ...enemy, intent: null, stolenCards: [] }));
-  return { ...state, phase, party, enemies, hand: [], pendingLoot: [] };
+  return { ...state, phase, party, enemies, hand: [], pendingLoot: [], illusions: {} };
 }
 
 function finishIfNeeded(state: CombatState): CombatState {
@@ -171,6 +171,7 @@ export function startCombat(
     log: [t.combat.messages.combatStarts],
     roundsCompleted: 0,
     bossArrived,
+    illusions: {},
   };
 
   for (const character of state.party) {
@@ -182,7 +183,38 @@ export function startCombat(
     state.party = state.party.map((member) => member.id === character.id ? drawn.character : member);
   }
 
-  return prepareEnemyIntents(state);
+  return placeIllusions(prepareEnemyIntents(state));
+}
+
+export const ILLUSION_PREFIX = "illusion:";
+
+/**
+ * Para cada integrante sin cordura, mezcla con la semilla los enemigos reales y una copia ilusoria de cada enemigo en pie.
+ * Va después de las intenciones para no alterar las tiradas de las partidas sin ilusiones.
+ */
+function placeIllusions(state: CombatState): CombatState {
+  if (state.phase !== "player") return { ...state, illusions: {} };
+  let seed = state.seed;
+  const illusions: Record<string, string[]> = {};
+  const copies = state.enemies.filter((enemy) => !enemy.defeated).map((enemy) => `${ILLUSION_PREFIX}${enemy.id}`);
+  for (const member of state.party) {
+    if (!member.alive || member.sanity.current > 0) continue;
+    const shuffled = shuffleWithSeed([...state.enemies.map((enemy) => enemy.id), ...copies], seed);
+    seed = shuffled.seed;
+    illusions[member.id] = shuffled.items;
+  }
+  return { ...state, seed, illusions };
+}
+
+/**
+ * Enemigos que ve un integrante al seleccionar uno de sus ataques, en orden, o null si no tiene ilusiones
+ * (tiene cordura o no hay colocación). Las copias de un enemigo derrotado desaparecen; las demás no se mueven.
+ */
+export function getIllusionLayout(state: CombatState, characterId: string): string[] | null {
+  const member = state.party.find((item) => item.id === characterId);
+  const layout = state.illusions[characterId];
+  if (!member?.alive || member.sanity.current > 0 || !layout) return null;
+  return layout.filter((id) => !id.startsWith(ILLUSION_PREFIX) || !state.enemies.find((enemy) => `${ILLUSION_PREFIX}${enemy.id}` === id)?.defeated);
 }
 
 function fail(state: CombatState, message: string): ActionResult {
@@ -261,7 +293,12 @@ export function playCard(
 
   if (definition.kind === "attack") {
     if (!targetPart) return fail(state, t.combat.messages.chooseEnemyPart);
-    const enemy = state.enemies.find((item) => item.id === targetId && !item.defeated);
+    // Una ilusión copia al enemigo real: se apunta a sus partes, pero el ataque siempre falla y la ilusión desaparece.
+    const illusion = targetId.startsWith(ILLUSION_PREFIX);
+    const layout = getIllusionLayout(state, actor.id);
+    if (illusion && !layout?.includes(targetId)) return fail(state, t.combat.messages.enemyUnavailable);
+    const enemyId = illusion ? targetId.slice(ILLUSION_PREFIX.length) : targetId;
+    const enemy = state.enemies.find((item) => item.id === enemyId && !item.defeated);
     if (!enemy) return fail(state, t.combat.messages.enemyUnavailable);
     if (enemy.parts[targetPart].current <= 0) return fail(state, t.combat.messages.partDestroyed);
 
@@ -286,11 +323,11 @@ export function playCard(
       }
     }
 
-    let hit = true;
+    let hit = !illusion;
     let damage = definition.damage;
     if (starving) damage = Math.floor(damage / 2);
     let seed = nextState.seed;
-    if (hasCondition(actor, "blind")) {
+    if (hit && hasCondition(actor, "blind")) {
       const blindRoll = nextRandom(seed);
       seed = blindRoll.seed;
       hit = blindRoll.value >= 0.5;
@@ -332,8 +369,11 @@ export function playCard(
       hand: [...nextState.hand, ...newLoot],
       pendingLoot: [...nextState.pendingLoot, ...pendingLoot],
       log: [...nextState.log, ...newLoot.map((loot) => t.combat.messages.lootAppears(getCardDefinition(loot.definitionId).name))],
+      illusions: illusion && layout ? { ...nextState.illusions, [actor.id]: layout.filter((id) => id !== targetId) } : nextState.illusions,
     }, card, definition.consumable);
-    const message = hit
+    const message = illusion
+      ? t.combat.messages.playerAttackIllusion(actor.name, enemy.name)
+      : hit
       ? t.combat.messages.playerAttackHit(actor.name, definition.name, damage, enemy.name, t.bodyParts[targetPart])
       : t.combat.messages.playerAttackMiss(actor.name);
     nextState = finishIfNeeded({ ...nextState, log: [...nextState.log, message] });
@@ -572,7 +612,7 @@ function beginPlayerPhase(state: CombatState): CombatState {
       party: nextState.party.map((member) => member.id === character.id ? drawn.character : member),
     };
   }
-  return prepareEnemyIntents(nextState);
+  return placeIllusions(prepareEnemyIntents(nextState));
 }
 
 /** Las quemaduras causan de 1 a 3 de daño a cada integrante afectado al comenzar la fase enemiga. */

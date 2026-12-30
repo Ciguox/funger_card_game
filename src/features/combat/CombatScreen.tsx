@@ -4,7 +4,7 @@ import { getEnemyDefinition } from "../../game/content/enemies";
 import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharacterCard";
 import { STATUS_ICONS, useStatusTransitions } from "../../components/statusEffects";
 import { GameCardFace } from "../../components/GameCardFace";
-import { assignLootCard, canRestoreCharacter, discardUnassignedLoot, endPlayerPhase, getLootRecipientError, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot, UNASSIGNED_LOOT_OWNER_ID } from "../../game/engine/combat";
+import { assignLootCard, canRestoreCharacter, discardUnassignedLoot, endPlayerPhase, getIllusionLayout, getLootRecipientError, ILLUSION_PREFIX, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot, UNASSIGNED_LOOT_OWNER_ID } from "../../game/engine/combat";
 import { MAX_DECK_SIZE, MAX_INVENTORY_SIZE } from "../../game/content/items";
 import type { BodyPartName, CardInstance, CharacterState, CombatSetupEnemy, CombatState, EnemyState, ResourceKind } from "../../game/model/types";
 import { t } from "../../i18n";
@@ -103,6 +103,13 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
   );
   const isDraggingLoot = draggingCard?.ownerId === UNASSIGNED_LOOT_OWNER_ID;
   const draggingDefinition = draggingCard && !isDraggingLoot ? getCardDefinition(draggingCard.definitionId) : null;
+  // Un ataque de un integrante sin cordura muestra sus ilusiones; al soltarlo o cambiar de carta, los enemigos reales vuelven a su sitio.
+  const aimingCard = selectedCard ?? draggingCard;
+  const illusionLayout = aimingCard && (selectedDefinition ?? draggingDefinition)?.kind === "attack" && game.phase === "player" ? getIllusionLayout(game, aimingCard.ownerId) : null;
+  const enemySlots = (illusionLayout ?? game.enemies.map((enemy) => enemy.id)).flatMap((slotId) => {
+    const enemy = game.enemies.find((item) => item.id === slotId.replace(ILLUSION_PREFIX, ""));
+    return enemy ? [{ slotId, enemy }] : [];
+  });
   const pileCards = getPileCards(game, pileView);
   const drawCount = game.party.reduce((total, member) => total + member.drawPile.length, 0);
   const discardCount = game.party.reduce((total, member) => total + member.discardPile.length, 0);
@@ -281,17 +288,18 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
         <section className="battlefield" aria-label={t.combat.battlefield}>
           <div className="section-label"><span className="eyebrow">{t.combat.enemies}</span><span>{t.combat.standingEnemies(game.enemies.filter((enemy) => !enemy.defeated).length)}</span></div>
           <div className="enemy-list">
-            {game.enemies.map((enemy) => (
+            {enemySlots.map(({ slotId, enemy }) => (
               <EnemyPanel
-                key={`${enemy.id}-${visualEvents.find((event) => event.enemyId === enemy.id)?.id ?? "idle"}`}
+                key={`${slotId}-${illusionLayout ? "illusions" : "real"}-${visualEvents.find((event) => event.enemyId === slotId)?.id ?? "idle"}`}
                 enemy={enemy}
-                visualEvent={visualEvents.find((event) => event.enemyId === enemy.id) ?? null}
+                revealing={illusionLayout !== null}
+                visualEvent={visualEvents.find((event) => event.enemyId === slotId) ?? null}
                 selectedDefinition={selectedDefinition}
                 draggingDefinition={draggingDefinition}
-                toast={activeEnemyToast?.enemyId === enemy.id ? activeEnemyToast : null}
+                toast={activeEnemyToast?.enemyId === slotId ? activeEnemyToast : null}
                 phase={game.phase}
-                onTarget={(part) => selectedCard && useCard(selectedCard.instanceId, enemy.id, part)}
-                onDropCard={(cardId, part) => useCard(cardId, enemy.id, part)}
+                onTarget={(part) => selectedCard && useCard(selectedCard.instanceId, slotId, part)}
+                onDropCard={(cardId, part) => useCard(cardId, slotId, part)}
               />
             ))}
           </div>
@@ -512,13 +520,13 @@ function pileTitle(pile: PileView): string {
   return t.combat.pile[pile];
 }
 
-function EnemyPanel({ enemy, visualEvent, selectedDefinition, draggingDefinition, toast, phase, onTarget, onDropCard }: { enemy: EnemyState; visualEvent: CombatVisualEvent | null; selectedDefinition: ReturnType<typeof getCardDefinition> | null; draggingDefinition: ReturnType<typeof getCardDefinition> | null; toast: EnemyToast | null; phase: CombatState["phase"]; onTarget: (part: BodyPartName) => void; onDropCard: (cardId: string, part: BodyPartName) => void }) {
+function EnemyPanel({ enemy, revealing, visualEvent, selectedDefinition, draggingDefinition, toast, phase, onTarget, onDropCard }: { enemy: EnemyState; revealing: boolean; visualEvent: CombatVisualEvent | null; selectedDefinition: ReturnType<typeof getCardDefinition> | null; draggingDefinition: ReturnType<typeof getCardDefinition> | null; toast: EnemyToast | null; phase: CombatState["phase"]; onTarget: (part: BodyPartName) => void; onDropCard: (cardId: string, part: BodyPartName) => void }) {
   const targetable = selectedDefinition?.kind === "attack" && !enemy.defeated;
   const canDropAttack = draggingDefinition?.kind === "attack" && !enemy.defeated && phase === "player";
   const intent = enemy.intent;
   const [dragOverPart, setDragOverPart] = useState<BodyPartName | null>(null);
   return (
-    <article className={`panel enemy-panel ${enemy.rage ? "is-raging" : ""} ${enemy.defeated ? "defeated" : ""} ${visualEvent?.kind === "enemy-attack" ? "enemy-strike" : ""}`}>
+    <article className={`panel enemy-panel ${revealing ? "illusion-reveal" : ""} ${enemy.rage ? "is-raging" : ""} ${enemy.defeated ? "defeated" : ""} ${visualEvent?.kind === "enemy-attack" ? "enemy-strike" : ""}`}>
       {visualEvent?.kind === "enemy-attack" && <ParticleBurst className="enemy-attack-burst" turn={(visualEvent.id * 53) % 360} />}
       {toast && <div key={toast.id} className="enemy-toast" role="status">{toast.message}</div>}
       <div className="enemy-panel-top">

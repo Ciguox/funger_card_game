@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ENEMY_DEFINITIONS } from "../content/enemies";
-import { applyEnemyDamage, discardUnassignedLoot, endPlayerPhase, getLootRecipientError, NO_DEFENSE, playCard, resolveEnemyPhase, startCombat } from "./combat";
+import { applyEnemyDamage, discardUnassignedLoot, endPlayerPhase, getIllusionLayout, getLootRecipientError, NO_DEFENSE, playCard, resolveEnemyPhase, startCombat } from "./combat";
 import type { CardInstance, CombatSetupCharacter, CombatSetupEnemy, CombatState } from "../model/types";
 
 function makeCard(definitionId: string): CardInstance {
@@ -267,5 +267,48 @@ describe("motor de combate", () => {
     expect(result.state.party[0].deathCause).toBe("starvation");
     expect(result.state.enemies[0].parts.torso.current).toBe(4);
     expect(result.state.phase).toBe("defeat");
+  });
+});
+
+describe("ilusiones", () => {
+  function createIllusionCombat(sanity: number) {
+    const hero: CombatSetupCharacter = { id: "hero", name: "Explorador", sanity, maxSanity: 10, deck: [makeCard("short_sword")] };
+    const enemies: CombatSetupEnemy[] = [
+      { id: "zombie", definitionId: "zombie", name: "Zombi", parts: { head: 1, torso: 6, legs: 3 } },
+      { id: "guard", definitionId: "guard", name: "Guardia", parts: { head: 5, torso: 10, legs: 5 } },
+    ];
+    return startCombat([hero], enemies, 1729);
+  }
+
+  it("un integrante sin cordura ve una copia ilusoria de cada enemigo, colocada de forma reproducible", () => {
+    const state = createIllusionCombat(0);
+    const layout = getIllusionLayout(state, "hero");
+
+    expect([...(layout ?? [])].sort()).toEqual(["guard", "illusion:guard", "illusion:zombie", "zombie"]);
+    expect(getIllusionLayout(createIllusionCombat(0), "hero")).toEqual(layout);
+    expect(getIllusionLayout(createIllusionCombat(5), "hero")).toBeNull();
+    // Sin integrantes sin cordura no se gasta ninguna tirada: las partidas existentes no cambian.
+    expect(createIllusionCombat(5).seed).toBe(createIllusionCombat(10).seed);
+    expect(createIllusionCombat(0).seed).not.toBe(createIllusionCombat(10).seed);
+  });
+
+  it("atacar a una ilusión falla, gasta la carta y el hambre, y solo esa ilusión desaparece", () => {
+    const state = createIllusionCombat(0);
+    const layout = getIllusionLayout(state, "hero")!;
+    const result = playCard(state, "card-short_sword", "illusion:zombie", "torso");
+
+    expect(result.succeeded).toBe(true);
+    expect(result.state.enemies[0].parts.torso.current).toBe(6);
+    expect(result.state.party[0].hunger.current).toBe(9);
+    expect(result.state.hand).toHaveLength(0);
+    expect(getIllusionLayout(result.state, "hero")).toEqual(layout.filter((id) => id !== "illusion:zombie"));
+    expect(playCard(createIllusionCombat(5), "card-short_sword", "illusion:zombie", "torso").succeeded).toBe(false);
+  });
+
+  it("las copias de un enemigo derrotado desaparecen sin mover a las demás", () => {
+    const state = createIllusionCombat(0);
+    const layout = getIllusionLayout(state, "hero")!;
+    const defeated: CombatState = { ...state, enemies: state.enemies.map((enemy) => enemy.id === "zombie" ? { ...enemy, defeated: true } : enemy) };
+    expect(getIllusionLayout(defeated, "hero")).toEqual(layout.filter((id) => id !== "illusion:zombie"));
   });
 });

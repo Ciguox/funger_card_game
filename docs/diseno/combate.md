@@ -43,3 +43,6 @@ El jefe perseguidor tiene su propio documento: [jefe.md](jefe.md).
 - Los enemigos ilusorios no atacan.
 - Si el ataque apunta a una ilusión, falla y esa ilusión desaparece; como en cualquier fallo, la carta se gasta y su coste de hambre se paga.
 - Las ilusiones también desaparecen si el personaje afectado ya no tiene cartas de ataque en la mano o si se selecciona una carta de otro personaje. Si se selecciona después otra carta de ataque del personaje sin cordura, vuelven a aparecer.
+- Una ilusión es una copia exacta del enemigo: muestra sus partes, su vida y su intención, y se puede apuntar a cualquiera de sus partes.
+- La colocación de las ilusiones forma parte del estado del combate y se decide con la semilla, para que la partida sea reproducible. Se coloca al empezar cada fase del jugador, una por cada personaje sin cordura.
+- Durante la fase, las ilusiones que quedan no se mueven: cuando una desaparece, el mismo personaje tiene más probabilidades de acertar en su siguiente ataque. También desaparecen las copias de un enemigo derrotado.

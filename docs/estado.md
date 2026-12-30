@@ -11,7 +11,7 @@ Este es el único documento que recoge el avance. Al terminar una tarea, actuali
 2. **Combate jugable — completada.** Zombi y guardia; intenciones enemigas, ataques, Ira, Soborno, sangrado, selección de objetivos, arrastrar y soltar, tooltips y vistas de robo, descarte y consumibles usados.
 3. **Exploración — completada.** Mapa reproducible de tres pisos, cada uno con 4–6 capas de 1–4 salas; conexiones entre capas y pisos; máximo de 1/2/3 enemigos y requisito de reclutamiento de 1/2/3 puntos según el piso; party persistente y desgaste de hambre y cordura cada dos salas. Vista horizontal de destinos y modal para las salas sin combate.
 4. **Sistemas de partida — implementada.** Despensas escaladas por piso, botín ponderado asignable durante el combate, Daga, eventos de susurros y alijo, reclutamiento con consumibles del inventario o de cualquier integrante, inventario general, equipamiento con límites de mazo y copias, huida por cordura, carne por inanición, jefe perseguidor y selección de dificultad.
-5. **Presentación — parcial.** Falta la exploración en primera persona, las ilustraciones por capas, las transiciones, «Mirar atrás» y el acabado del inventario.
+5. **Presentación — parcial.** Falta la exploración en primera persona, las ilustraciones por capas, las transiciones, «Mirar atrás», el acabado del inventario y la coreografía completa de las ilusiones de [interfaz/combate.md](interfaz/combate.md#ilusiones) (ahora los paneles solo aparecen desde el centro y se reparten).
 6. **Guardado local y balance — pendiente.** Puntuación, pantalla de resultado, guardado local versionado y ajuste de balance. Integrar servicio y cuentas solo cuando se inicie esa etapa ([tecnico/backend.md](tecnico/backend.md)).
 
 El mapa y la partida actual solo viven en memoria; no hay guardado ni reanudación.
@@ -47,14 +47,14 @@ El mapa y la partida actual solo viven en memoria; no hay guardado ni reanudaci�
 Cambios decididos que el código aún no refleja. Al implementar uno, quítalo de esta lista.
 
 1. **Jefe perseguidor** ([diseno/jefe.md](diseno/jefe.md)): el contador por partida, la victoria al derrotar al jefe, los límites de 120/60/40 y la definición única del jefe en el avance de partida ya están implementados. El jefe ya tiene ficha propia (`pursuer_boss` en `src/game/content/enemies.ts`), pero con valores provisionales: las partes 15/120/30, las acciones del guardia y ningún botín. Faltan sus partes y acciones definitivas y los altares de su sala; ambos dependen de los puntos «Por definir» de ese documento.
-2. **Ilusiones** ([diseno/combate.md](diseno/combate.md#ilusiones)): no están implementadas, tampoco las que generan los personajes sin cordura.
-3. **Armería** ([diseno/mazmorra.md](diseno/mazmorra.md)): nuevo tipo de sala con sus tres variantes y los pesos de sala actualizados.
-4. **Puntuación** ([diseno/puntuacion.md](diseno/puntuacion.md)): no está implementada.
+2. **Armería** ([diseno/mazmorra.md](diseno/mazmorra.md)): nuevo tipo de sala con sus tres variantes y los pesos de sala actualizados.
+3. **Puntuación** ([diseno/puntuacion.md](diseno/puntuacion.md)): no está implementada.
 
 ## Decisiones pendientes
 
 - **Armería:** reparto entre sus tres variantes y si su combate da equipo como botín ([diseno/mazmorra.md](diseno/mazmorra.md)).
 - **Personajes reclutables, efectos de estado y jefe:** los puntos marcados «Por definir» en [diseno/personajes.md](diseno/personajes.md), [diseno/efectos-de-estado.md](diseno/efectos-de-estado.md) y [diseno/jefe.md](diseno/jefe.md). En personajes falta también confirmar las interpretaciones de [decisiones/2026-12-30-personajes-reclutables.md](decisiones/2026-12-30-personajes-reclutables.md).
+- **Ilusiones:** confirmar las interpretaciones de [decisiones/2026-12-30-ilusiones.md](decisiones/2026-12-30-ilusiones.md).
 - **Fuentes de los nuevos efectos de estado:** Confuso, Huesos rotos, Envenenado, Gangrena, Ceguera, Quemadura y Paralizado ya funcionan en el motor y se muestran en la interfaz, pero ningún enemigo, evento ni carta los aplica todavía. Falta también confirmar las interpretaciones de [decisiones/2026-12-30-efectos-de-estado.md](decisiones/2026-12-30-efectos-de-estado.md).
 - **Backend:** las decisiones de [tecnico/backend.md](tecnico/backend.md#decisiones-pendientes).
 - **Título del juego:** por definir.
