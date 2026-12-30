@@ -13,6 +13,7 @@ export function TitleScreen({ onStart }: TitleScreenProps) {
 
   return (
     <main className="title-screen">
+      <div className="title-fade" aria-hidden="true" />
       <div className="title-atmosphere" aria-hidden="true"><span>✦</span><span>✦</span><span>✦</span></div>
       <section className="title-content" aria-labelledby="game-title">
         <p className="eyebrow">{t.title.eyebrow}</p>

@@ -22,3 +22,5 @@ Las reglas vigentes están siempre en esos documentos; este registro solo explic
 - [2026-12-30 — Secciones y eventos](2026-12-30-eventos.md)
 - [2026-12-30 — Progresión de regiones](2026-12-30-progresion-regiones.md)
 - [2026-12-30 — Altar, traición y colores de interfaz por región](2026-12-30-altar-traicion.md)
+- [2026-12-30 — Puntuación y muertes](2026-12-30-puntuacion.md)
+- [2026-12-30 — El Coloso y los Pilares de contención](2026-12-30-coloso.md)

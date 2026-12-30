@@ -53,16 +53,32 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     id: "pursuer_boss",
     name: t.enemies.pursuerBoss,
     category: "pursuer",
-    parts: { head: 15, torso: 120, legs: 30 },
+    // El Coloso: un autómata gigante poseído por la corrupción del Núcleo (docs/diseno/jefe.md). Valores provisionales.
+    parts: { head: 20, torso: 150, legs: 40 },
     actions: [
-      { action: "slash", weight: 33 },
-      { action: "smash", weight: 33 },
-      { action: "bribe", weight: 33 },
-      { action: "hesitate", weight: 1 },
+      { action: "stomp", weight: 30 },
+      { action: "discharge", weight: 20 },
+      { action: "corrupt_flame", weight: 20 },
+      { action: "hydraulic_claw", weight: 15 },
+      { action: "corruption_whisper", weight: 14 },
+      { action: "system_fault", weight: 1 },
     ],
-    rageAction: "wrath",
+    rageAction: "overload",
+    rageOnPartLoss: true,
+  },
+  // Los dos pilares de la sala del jefe: al romperse, la Purga daña el torso del Coloso, lo confunde y lo enfurece.
+  containment_pillar: {
+    id: "containment_pillar",
+    name: t.enemies.containmentPillar,
+    category: "structure",
+    parts: { head: 0, torso: 25, legs: 0 },
+    actions: [],
+    structure: true,
+    onDefeat: { enemy: "pursuer_boss", part: "torso", damage: 40, condition: "confused", enrages: true },
   },
 };
+
+export const CONTAINMENT_PILLAR_ID = "containment_pillar";
 
 export const PURSUER_BOSS_ID = "pursuer_boss";
 

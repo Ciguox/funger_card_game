@@ -32,6 +32,8 @@ En la interfaz, cada efecto activo aparece junto al nombre del afectado con un i
 | Soborno | Personaje | Reduce en 1 la siguiente mano. | Se gasta al robar | Combate |
 | Ira | Guardia | Su siguiente acción es Cólera. | Se gasta al actuar | Combate |
 
+**Fuera de combate los efectos de estado no matan:** dejan al personaje como mínimo a 1 de vida. Solo el hambre puede matar durante la exploración ([supervivencia.md](supervivencia.md)).
+
 Las reglas de armadura y cargas, y su orden de aplicación, están en [cartas-y-equipo.md](cartas-y-equipo.md#bloqueo).
 
-**Por definir:** si las Vendas eliminan todas las acumulaciones de sangrado o solo algunas; qué enemigos, eventos o cartas aplican Confuso, Huesos rotos, Envenenado, Gangrena, Ceguera, Quemadura y Paralizado, y si los enemigos pueden sufrir otros estados además de Confuso.
+**Por definir:** si las Vendas eliminan todas las acumulaciones de sangrado o solo algunas; qué otros enemigos, eventos o cartas aplican Confuso, Huesos rotos y Quemadura (hoy solo el Coloso, en [jefe.md](jefe.md#el-coloso), y la Purga, que confunde al Coloso) y cuáles aplican Envenenado, Gangrena, Ceguera y Paralizado, y si los enemigos pueden sufrir otros estados además de Confuso.

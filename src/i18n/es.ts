@@ -1,4 +1,4 @@
-import type { BodyPartName, EnemyActionId, EnemyCategory, EventId, RegionId, ResourceKind, RoomType, StatusEffectId } from "../game/model/types";
+import type { BodyPartName, EnemyActionId, EnemyCategory, EventId, RegionId, ResourceKind, RoomType, ScoreTermId, StatusEffectId } from "../game/model/types";
 
 interface StatusEffectText {
   name: string;
@@ -86,9 +86,12 @@ export const es = {
   enemies: {
     zombie: "Zombi",
     guard: "Guardia",
-    pursuerBoss: "Jefe perseguidor",
+    pursuerBoss: "El Coloso",
+    containmentPillar: "Pilar de contención",
     defeated: "Derrotado",
-    categories: { undead: "No muerto", human: "Humano", pursuer: "Perseguidor" } satisfies Record<EnemyCategory, string>,
+    categories: { undead: "No muerto", human: "Humano", pursuer: "Perseguidor", structure: "Estructura" } satisfies Record<EnemyCategory, string>,
+    /** Nombre de la única parte de una estructura, como los pilares de contención. */
+    structurePart: "Integridad",
   },
   /** Identidad y diálogos de los personajes reclutables (content/characters.ts). Provisional hasta definir el catálogo. */
   characters: {
@@ -173,6 +176,13 @@ export const es = {
     bribe: { label: "Soborno" },
     wrath: { label: "Cólera", hit: (enemy, target, damage) => `${enemy} desata Cólera: ${target} recibe ${damage} de daño.`, miss: (enemy) => `${enemy} desata Cólera, pero falla.` },
     hesitate: { label: "Vacilación", idle: (enemy) => `${enemy} vacila y no hace nada.` },
+    stomp: { label: "Pisotón", hit: (enemy, target, damage) => `${enemy} aplasta a ${target} con un pisotón: recibe ${damage} de daño.` },
+    discharge: { label: "Descarga", hit: (enemy, target, damage) => `${enemy} lanza una descarga sobre ${target}: recibe ${damage} de daño y queda confuso.` },
+    corrupt_flame: { label: "Llamarada corrupta", hit: (enemy, target, damage) => `${enemy} escupe una llamarada corrupta: ${target} recibe ${damage} de daño y arde.` },
+    hydraulic_claw: { label: "Garra hidráulica", hit: (enemy, target, damage) => `La garra de ${enemy} atrapa a ${target}: recibe ${damage} de daño.` },
+    corruption_whisper: { label: "Susurro de la corrupción" },
+    system_fault: { label: "Fallo de sistema", idle: (enemy) => `${enemy} se detiene entre chispazos. Un fallo de sistema.` },
+    overload: { label: "Sobrecarga", hit: (enemy, target, damage) => `${enemy} libera una Sobrecarga: ${target} recibe ${damage} de daño.`, miss: (enemy) => `${enemy} libera una Sobrecarga, pero falla.` },
   }),
   /** Piezas para describir las acciones enemigas a partir de sus parámetros (content/enemyActions.ts). */
   enemyEffects: {
@@ -185,6 +195,7 @@ export const es = {
     destroyOwnPart: (part: string) => `Se destruye su propia parte: ${part.toLowerCase()}.`,
     stealCard: (max: number, rage: boolean) => `Roba una carta del mazo del objetivo y reduce su siguiente mano (máximo ${max} por combate).${rage ? " Si no encuentra cartas, entra en Ira." : ""}`,
     nothing: "No hace nada.",
+    sanityAll: (amount: number) => `Quita ${amount} de cordura a todos los integrantes.`,
   },
   regions: {
     prisons: "Prisiones",
@@ -194,6 +205,22 @@ export const es = {
     laboratory: "Laboratorio",
     core: "El núcleo",
   } satisfies Record<RegionId, string>,
+  score: {
+    eyebrow: "Puntuación",
+    total: (points: number) => `${points} puntos`,
+    terms: {
+      vitals: "Vida, hambre y cordura del grupo",
+      cards: "Consumibles y piezas de equipo conservados",
+      layers: "Capas superadas",
+      victory: "Victoria",
+    } satisfies Record<ScoreTermId, string>,
+    subtotal: "Subtotal",
+    difficulty: (name: string) => `Dificultad ${name.toLowerCase()}`,
+    final: "Puntuación final",
+    stats: (deaths: number, fled: number, depth: string) => `Muertos: ${deaths} · Huidos: ${fled} · Profundidad: ${depth}`,
+    depth: (floor: number, layer: number | null) => layer === null ? `escaleras del piso ${floor}` : `piso ${floor}, capa ${layer}`,
+    entrance: "la entrada",
+  },
   /** Nombre de cada sección; el mismo nombre puede repetirse en regiones distintas. */
   rooms: {
     prisons_corridor: "Pasillo",
@@ -292,7 +319,7 @@ export const es = {
     layerNumber: (layer: number) => `Capa ${layer}`,
     roomNumber: (room: number) => `Sala ${room}`,
     noRoutes: "No hay rutas disponibles.",
-    startAnother: "Empezar otra expedición",
+    startAnother: "Reiniciar descenso",
     provisions: "Provisiones",
     availableConsumables: "Consumibles disponibles",
     consumableHand: "Mano de consumibles",
@@ -402,6 +429,9 @@ export const es = {
       targetTakesDamage: (target: string, damage: number) => `${target} recibe ${damage} de daño.`,
       enemyAttack: (enemy: string, action: string, target: string, damage: number) => `${enemy} usa ${action}: ${target} recibe ${damage} de daño.`,
       enemyIdle: (enemy: string) => `${enemy} no hace nada.`,
+      enemySanityAll: (enemy: string, action: string, amount: number) => `${enemy} usa ${action}: todo el grupo pierde ${amount} de cordura.`,
+      purge: (pillar: string, enemy: string, damage: number, part: string) => `El ${pillar.toLowerCase()} se rompe y libera una Purga: ${enemy} recibe ${damage} de daño en ${part.toLowerCase()}, queda confuso y entra en Ira.`,
+      partLossRage: (enemy: string) => `${enemy} pierde una parte y entra en Ira.`,
       enemyMiss: (enemy: string, action: string) => `${enemy} usa ${action}, pero falla.`,
       enemyDestroysOwnPart: (enemy: string, action: string, part: string) => `${enemy} usa ${action} y se destruye: ${part.toLowerCase()}.`,
       stealLimit: (enemy: string, action: string) => `${enemy} intenta ${action}, pero ya robó el máximo de cartas.`,
@@ -414,7 +444,7 @@ export const es = {
       enemyConfused: (enemy: string) => `${enemy} está confuso y no actúa.`,
       cardsLocked: (character: string, effect: string) => `${character} no puede usar sus cartas: ${effect}.`,
       nothingToCure: (character: string, effect: string) => `${effect} no está activo en ${character}.`,
-      bossArrives: "El jefe perseguidor irrumpe en la sala y expulsa a los enemigos.",
+      bossArrives: "El Coloso irrumpe en la sala y expulsa a los enemigos.",
     },
   },
   inventory: {

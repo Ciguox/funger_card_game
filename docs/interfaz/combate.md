@@ -36,4 +36,5 @@ Al aparecer las ilusiones, las copias se deslizan, se separan, se agrupan en el 
 ## Botín y final
 
 - Al derrotar un enemigo con pool de botín, la carta pasa a la mano común y se abre un modal: «El [enemigo] derrotado ha dejado caer [carta]. ¿Quién lo toma?». El jugador puede asignarla a un integrante vivo, incorporándola a su mano y mazo, o guardarla en el inventario general. Si todos los mazos están llenos y el inventario también, puede dejarla en la sala.
+- Al morir un integrante, su ficha y sus cartas de la mano se apagan y se desvanecen; después se retiran y el resto de fichas y cartas se desliza para ocupar el hueco.
 - Al ganar o morir en combate, se abre un modal con **Victoria** o **Has muerto** y una acción para volver a exploración.

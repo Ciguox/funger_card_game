@@ -29,7 +29,7 @@ Reglas comunes:
 
 ## Derrota y final de partida
 
-- Un personaje con cero de vida muere.
+- Un personaje con cero de vida muere. Durante la exploración, los efectos de estado no pueden matarlo (lo dejan a 1 de vida); el hambre sí. Sale del grupo y sus cartas desaparecen: las de su mazo no pasan al inventario y las que tenía en la mano se retiran. Los demás ocupan su lugar.
 - La expedición continúa mientras quede al menos un integrante vivo.
 - Si todos los personajes mueren, termina el descenso.
 - La victoria consiste en derrotar al jefe perseguidor, ya sea cuando irrumpe en un combate o en su sala, al final de la mazmorra ([jefe.md](jefe.md)).

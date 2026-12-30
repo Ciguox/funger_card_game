@@ -55,6 +55,13 @@ describe("efectos de estado", () => {
     expect(tick.character.conditions).toEqual(["poisoned"]);
   });
 
+  it("fuera de combate el sangrado no mata: deja al menos 1 de vida", () => {
+    const tick = tickBleedAndPoison(makeCharacter({ bleed: 3, health: { current: 2, max: 10 } }), false);
+    expect(tick.character.health.current).toBe(1);
+    expect(tick.character.alive).toBe(true);
+    expect(tickBleedAndPoison(makeCharacter({ bleed: 3, health: { current: 2, max: 10 } }), true).character.alive).toBe(false);
+  });
+
   it("muestra Hambre con la barra a cero y los estados sin acumulaciones", () => {
     const effects = getStatusEffects(makeCharacter({ hunger: { current: 0, max: 10 }, conditions: ["blind"] }));
     expect(effects).toEqual([{ id: "starving", value: 1 }, { id: "blind", value: 1 }]);

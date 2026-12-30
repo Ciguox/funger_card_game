@@ -3,7 +3,9 @@ export type BodyPartName = "head" | "torso" | "legs";
 export type CombatPhase = "player" | "enemy" | "victory" | "defeat";
 export type Difficulty = "easy" | "medium" | "hard";
 export type ConsumableId = "beer" | "wine" | "whisky" | "potato" | "meat" | "stew" | "bandage" | "dagger" | "antidote" | "green_herb" | "water";
-export type EnemyActionId = "zombie_attack" | "lament" | "tear" | "slash" | "smash" | "bribe" | "wrath" | "hesitate";
+export type EnemyActionId =
+  | "zombie_attack" | "lament" | "tear" | "slash" | "smash" | "bribe" | "wrath" | "hesitate"
+  | "stomp" | "discharge" | "corrupt_flame" | "hydraulic_claw" | "corruption_whisper" | "system_fault" | "overload";
 /** Secciones de la mazmorra: el lugar físico de cada sala. El nombre visible puede repetirse entre regiones. */
 export type RoomType =
   | "prisons_corridor" | "prisons_cell" | "prisons_pantry" | "prisons_armory"
@@ -146,6 +148,9 @@ export interface DungeonFloor {
   layers: RoomNode[][];
 }
 
+/** Términos de la puntuación final (content/score.ts). */
+export type ScoreTermId = "vitals" | "cards" | "layers" | "victory";
+
 export type RegionId = "prisons" | "thicket" | "caverns" | "mines" | "laboratory" | "core";
 
 export interface RoomDefinition {
@@ -223,6 +228,8 @@ export interface RunState {
   bossPursuitRounds: number;
   difficulty: Difficulty;
   fledCount: number;
+  /** Integrantes muertos: salen del grupo con sus cartas. */
+  deathCount: number;
   /** Veces que se ha presentado cada personaje reclutable sin unirse, por id de ficha. */
   characterEncounters: Record<string, number>;
   recruitedCharacterIds: string[];
@@ -305,7 +312,7 @@ export interface WeightedLootEntry {
   weight: number;
 }
 
-export type EnemyCategory = "undead" | "human" | "pursuer";
+export type EnemyCategory = "undead" | "human" | "pursuer" | "structure";
 
 /** Comportamientos que el motor sabe ejecutar; cada acción enemiga combina uno con sus parámetros. */
 export type EnemyActionEffect =
@@ -313,6 +320,8 @@ export type EnemyActionEffect =
   | { kind: "chance"; chance: number; then: EnemyActionEffect; else: EnemyActionEffect }
   | { kind: "destroyOwnPart"; part: BodyPartName }
   | { kind: "stealCard"; max: number; onEmpty?: "rage" }
+  /** Quita cordura a todos los integrantes vivos. */
+  | { kind: "sanityAll"; amount: number }
   | { kind: "nothing" };
 
 export interface EnemyActionDefinition {
@@ -331,11 +340,18 @@ export interface EnemyDefinition {
   id: string;
   name: string;
   category: EnemyCategory;
+  /** Vida de cada parte; una parte con 0 no existe (no se puede apuntar ni cuenta para derrotarlo). */
   parts: Record<BodyPartName, number>;
   /** Acciones que elige en cada fase enemiga, con su peso relativo. */
   actions: WeightedEnemyAction[];
   /** Acción forzada mientras está en Ira. */
   rageAction?: EnemyActionId;
+  /** Entra en Ira al perder una parte sin ser derrotado. */
+  rageOnPartLoss?: boolean;
+  /** Estructura (como los pilares del jefe): no actúa y no hace falta destruirla para ganar el combate. */
+  structure?: boolean;
+  /** Al ser destruido, daña una parte de los enemigos con esa ficha y opcionalmente les aplica un estado y los enfurece. */
+  onDefeat?: { enemy: string; part: BodyPartName; damage: number; condition?: ConditionId; enrages?: boolean };
   lootPool?: WeightedLootEntry[];
 }
 

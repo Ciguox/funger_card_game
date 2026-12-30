@@ -68,7 +68,9 @@ export function tickBleedAndPoison(character: CharacterState, inCombat: boolean)
   if (!character.alive) return { character, bleedDamage: 0, poisonDamage: 0 };
   const bleedDamage = character.bleed;
   const poisonDamage = inCombat && hasCondition(character, "poisoned") ? POISON_DAMAGE : 0;
-  const current = Math.max(0, character.health.current - bleedDamage - poisonDamage);
+  // Fuera de combate los efectos de estado no matan: dejan al menos 1 de vida. Solo el hambre puede matar explorando.
+  const minimum = inCombat ? 0 : Math.min(1, character.health.current);
+  const current = Math.max(minimum, character.health.current - bleedDamage - poisonDamage);
   const died = current === 0 && bleedDamage + poisonDamage > 0;
   return {
     character: {

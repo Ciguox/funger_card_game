@@ -4,13 +4,16 @@ import { getEnemyDefinition } from "../../game/content/enemies";
 import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharacterCard";
 import { STATUS_ICONS, useStatusTransitions } from "../../components/statusEffects";
 import { GameCardFace } from "../../components/GameCardFace";
-import { assignLootCard, canRestoreCharacter, discardUnassignedLoot, endPlayerPhase, getIllusionLayout, getLootRecipientError, ILLUSION_PREFIX, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot, UNASSIGNED_LOOT_OWNER_ID } from "../../game/engine/combat";
+import { useFlip } from "../../components/useFlip";
+import { assignLootCard, canRestoreCharacter, discardDeadHands, discardUnassignedLoot, endPlayerPhase, getIllusionLayout, getLootRecipientError, ILLUSION_PREFIX, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot, UNASSIGNED_LOOT_OWNER_ID } from "../../game/engine/combat";
 import { MAX_DECK_SIZE, MAX_INVENTORY_SIZE } from "../../game/content/items";
 import type { BodyPartName, CardInstance, CharacterState, CombatSetupEnemy, CombatState, EnemyState, ResourceKind } from "../../game/model/types";
 import { t } from "../../i18n";
 
 const PART_LABELS: Record<BodyPartName, string> = t.bodyParts;
 const PARTY_CAPACITY = 4;
+/** Lo que tarda en desvanecerse un integrante muerto, con sus cartas de la mano, antes de retirarlo (.party-card-leaving, .dying-card). */
+const DEATH_EXIT_MS = 520;
 type PileView = "draw" | "discard" | "consumed";
 
 interface CombatScreenProps {
@@ -86,8 +89,14 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
   const [visualEvents, setVisualEvents] = useState<CombatVisualEvent[]>([]);
   const [departingCards, setDepartingCards] = useState<DepartingCard[]>([]);
   const [drawnCardIds, setDrawnCardIds] = useState<string[]>([]);
+  // Integrantes muertos: primero se desvanecen (leaving) y después se retiran con sus cartas de la mano (gone).
+  const [leavingIds, setLeavingIds] = useState<string[]>([]);
+  const [goneIds, setGoneIds] = useState<string[]>([]);
   const visualSequence = useRef(0);
   const handLaneRef = useRef<HTMLDivElement>(null);
+  const partyListRef = useRef<HTMLDivElement>(null);
+  useFlip(partyListRef);
+  useFlip(handLaneRef);
   const drawButtonRef = useRef<HTMLButtonElement>(null);
   const discardButtonRef = useRef<HTMLButtonElement>(null);
   const consumedButtonRef = useRef<HTMLButtonElement>(null);
@@ -110,6 +119,7 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
     const enemy = game.enemies.find((item) => item.id === slotId.replace(ILLUSION_PREFIX, ""));
     return enemy ? [{ slotId, enemy }] : [];
   });
+  const visibleParty = game.party.filter((member) => !goneIds.includes(member.id));
   const pileCards = getPileCards(game, pileView);
   const drawCount = game.party.reduce((total, member) => total + member.drawPile.length, 0);
   const discardCount = game.party.reduce((total, member) => total + member.discardPile.length, 0);
@@ -268,6 +278,17 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
     if (toasts.length > 0) setEnemyToastQueue((current) => [...current, ...toasts]);
   }
 
+  useEffect(() => {
+    const newlyDead = game.party.filter((member) => !member.alive && !leavingIds.includes(member.id) && !goneIds.includes(member.id)).map((member) => member.id);
+    if (newlyDead.length === 0) return;
+    setLeavingIds((current) => [...current, ...newlyDead]);
+    window.setTimeout(() => {
+      setGoneIds((current) => [...current, ...newlyDead]);
+      setLeavingIds((current) => current.filter((id) => !newlyDead.includes(id)));
+      setGame((current) => discardDeadHands(current));
+    }, DEATH_EXIT_MS);
+  }, [game.party, leavingIds, goneIds]);
+
   function finishCombat() {
     if (game.phase === "victory" || game.phase === "defeat") {
       onFinish(game.phase, game.party, game.seed, game.roundsCompleted, game.bossArrived && game.phase === "victory");
@@ -304,8 +325,8 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
             ))}
           </div>
           <div className="section-label party-label"><span className="eyebrow">{t.common.party}</span><span>{t.combat.living(game.party.filter((member) => member.alive).length)}</span></div>
-          <div className="party-list">
-            {game.party.map((character) => {
+          <div className="party-list" ref={partyListRef}>
+            {visibleParty.map((character) => {
               const characterEvents = visualEvents.filter((event) => event.actorId === character.id || event.targetCharacterId === character.id);
               const partyEffects = characterEvents.flatMap((event) => {
                 if (event.kind === "restore" && event.targetCharacterId === character.id && event.resource) return [{ id: event.id, kind: "resource" as const, resource: event.resource }];
@@ -313,7 +334,8 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
                 return [];
               });
               return <PartyCharacterCard
-                className={`${(isSelectedLoot || canUseNonAttackCardOnCharacter(selectedDefinition, character)) && game.phase === "player" && character.alive ? "aim-target" : ""} ${(isDraggingLoot || canUseNonAttackCardOnCharacter(draggingDefinition, character)) && character.alive ? "drop-ready" : ""} ${(isDraggingLoot || canUseNonAttackCardOnCharacter(draggingDefinition, character)) && character.id === draggingOverPartyId ? "drop-target" : ""} ${draggingCard && draggingCard.ownerId === character.id && !isDraggingLoot ? "card-owner-lift" : ""} ${visualEvents.some((event) => event.actorId === character.id) ? "card-user-bump" : ""} ${visualEvents.some((event) => event.kind === "block" && event.targetCharacterId === character.id) ? "block-sheen" : ""} ${visualEvents.some((event) => event.kind === "enemy-attack" && event.targetCharacterId === character.id) ? "physical-hit" : ""}`}
+                className={`${(isSelectedLoot || canUseNonAttackCardOnCharacter(selectedDefinition, character)) && game.phase === "player" && character.alive ? "aim-target" : ""} ${(isDraggingLoot || canUseNonAttackCardOnCharacter(draggingDefinition, character)) && character.alive ? "drop-ready" : ""} ${(isDraggingLoot || canUseNonAttackCardOnCharacter(draggingDefinition, character)) && character.id === draggingOverPartyId ? "drop-target" : ""} ${draggingCard && draggingCard.ownerId === character.id && !isDraggingLoot ? "card-owner-lift" : ""} ${visualEvents.some((event) => event.actorId === character.id) ? "card-user-bump" : ""} ${visualEvents.some((event) => event.kind === "block" && event.targetCharacterId === character.id) ? "block-sheen" : ""} ${visualEvents.some((event) => event.kind === "enemy-attack" && event.targetCharacterId === character.id) ? "physical-hit" : ""} ${leavingIds.includes(character.id) ? "party-card-leaving" : ""}`}
+                data-flip-id={character.id}
                 character={character}
                 statusTransitions={statusTransitions[character.id]}
                 key={`${character.id}-${characterEvents[characterEvents.length - 1]?.id ?? "idle"}`}
@@ -351,7 +373,7 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
                 }}
               />;
             })}
-            {Array.from({ length: Math.max(0, PARTY_CAPACITY - game.party.length) }, (_, index) => <EmptyPartySlot key={`party-slot-${index}`} />)}
+            {Array.from({ length: Math.max(0, PARTY_CAPACITY - visibleParty.length) }, (_, index) => <EmptyPartySlot key={`party-slot-${index}`} />)}
           </div>
         </section>
 
@@ -498,7 +520,7 @@ function CardButton({ card, game, selected, disabled, overlap, arrival, drawButt
     cardButtonRef.current.style.setProperty("--draw-y", `${drawRect.top + drawRect.height / 2 - cardRect.top - cardRect.height / 2}px`);
   }, [arrival, card.instanceId, drawButtonRef]);
   return (
-    <button ref={cardButtonRef} className={`card-preview playable-card ${selected ? "selected" : ""} ${isLoot ? "unassigned-loot-card" : ""} ${arrival ? "card-draw-arrive" : ""}`} style={{ marginLeft: overlap > 0 ? -overlap : 0 }} disabled={disabled || (!isLoot && !owner?.alive)} draggable={!disabled && (isLoot || Boolean(owner?.alive))} onDragStart={onDragStart} onDragEnd={onDragEnd} onClick={onClick}>
+    <button ref={cardButtonRef} data-flip-id={card.instanceId} className={`card-preview playable-card ${selected ? "selected" : ""} ${isLoot ? "unassigned-loot-card" : ""} ${arrival ? "card-draw-arrive" : ""} ${!isLoot && owner && !owner.alive ? "dying-card" : ""}`} style={{ marginLeft: overlap > 0 ? -overlap : 0 }} disabled={disabled || (!isLoot && !owner?.alive)} draggable={!disabled && (isLoot || Boolean(owner?.alive))} onDragStart={onDragStart} onDragEnd={onDragEnd} onClick={onClick}>
       <GameCardFace card={card} ownerName={isLoot ? t.combat.rewardInventory : owner?.name ?? t.combat.unknownCharacter} />
     </button>
   );
@@ -539,7 +561,7 @@ function EnemyPanel({ enemy, revealing, visualEvent, selectedDefinition, draggin
         </div>
       </div>
       <div className="enemy-parts">
-        {(["head", "torso", "legs"] as BodyPartName[]).map((part) => {
+        {(["head", "torso", "legs"] as BodyPartName[]).filter((part) => enemy.parts[part].max > 0).map((part) => {
           const value = enemy.parts[part];
           return (
             <div
@@ -572,7 +594,7 @@ function EnemyPanel({ enemy, revealing, visualEvent, selectedDefinition, draggin
               }}
             >
               {visualEvent?.kind === "attack" && visualEvent.part === part && <ParticleBurst className="enemy-part-burst" turn={(visualEvent.id * 53) % 360} />}
-              <div className="part-line"><span>{PART_LABELS[part]}</span><strong>{value.current}/{value.max}</strong></div>
+              <div className="part-line"><span>{getEnemyDefinition(enemy.definitionId).structure ? t.enemies.structurePart : PART_LABELS[part]}</span><strong>{value.current}/{value.max}</strong></div>
               <div className="part-meter"><span style={{ width: `${(value.current / value.max) * 100}%` }} /></div>
             </div>
           );

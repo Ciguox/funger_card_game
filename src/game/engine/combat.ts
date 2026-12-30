@@ -100,8 +100,51 @@ function drawCards(
 
 function finalPhase(party: CharacterState[], enemies: EnemyState[]): CombatState["phase"] {
   if (party.every((character) => !character.alive)) return "defeat";
-  if (enemies.length > 0 && enemies.every((enemy) => enemy.defeated)) return "victory";
+  // Las estructuras (los pilares del jefe) no hace falta destruirlas para ganar.
+  const fighters = enemies.filter((enemy) => !getEnemyDefinition(enemy.definitionId).structure);
+  if (fighters.length > 0 && fighters.every((enemy) => enemy.defeated)) return "victory";
   return "player";
+}
+
+/** Un enemigo cae cuando su cabeza (si la tiene) o su torso llegan a cero. */
+function isDefeated(parts: EnemyState["parts"]): boolean {
+  return (parts.head.max > 0 && parts.head.current === 0) || parts.torso.current === 0;
+}
+
+/** Pone al enemigo en Ira y cambia ya su intención a la acción de Ira, para que el jugador lo vea venir. */
+function enrage(enemy: EnemyState, party: CharacterState[]): EnemyState {
+  const rageAction = getEnemyDefinition(enemy.definitionId).rageAction;
+  const target = party.find((member) => member.id === enemy.intent?.targetCharacterId && member.alive) ?? party.find((member) => member.alive);
+  return { ...enemy, rage: true, intent: rageAction && target ? makeIntent(rageAction, target.id) : enemy.intent };
+}
+
+/**
+ * Reacciones al daño recibido: un enemigo destruido con `onDefeat` daña a otros (la Purga de los pilares) y uno con
+ * `rageOnPartLoss` entra en Ira al perder una parte.
+ */
+function reactToEnemyDamage(state: CombatState, before: EnemyState[]): CombatState {
+  let enemies = state.enemies;
+  const log = [...state.log];
+  for (const destroyed of enemies.filter((enemy) => enemy.defeated && !before.find((item) => item.id === enemy.id)?.defeated)) {
+    const effect = getEnemyDefinition(destroyed.definitionId).onDefeat;
+    if (!effect) continue;
+    enemies = enemies.map((enemy) => {
+      if (enemy.definitionId !== effect.enemy || enemy.defeated) return enemy;
+      const part = enemy.parts[effect.part];
+      const parts = { ...enemy.parts, [effect.part]: { ...part, current: Math.max(0, part.current - effect.damage) } };
+      log.push(t.combat.messages.purge(destroyed.name, enemy.name, effect.damage, t.bodyParts[effect.part]));
+      const hurt = { ...enemy, parts, defeated: isDefeated(parts), conditions: effect.condition && !enemy.conditions.includes(effect.condition) ? [...enemy.conditions, effect.condition] : enemy.conditions };
+      return effect.enrages && !hurt.defeated ? enrage(hurt, state.party) : hurt;
+    });
+  }
+  enemies = enemies.map((enemy) => {
+    const previous = before.find((item) => item.id === enemy.id);
+    const lostPart = previous && (["head", "torso", "legs"] as const).some((part) => previous.parts[part].current > 0 && enemy.parts[part].current === 0);
+    if (!lostPart || enemy.defeated || enemy.rage || !getEnemyDefinition(enemy.definitionId).rageOnPartLoss) return enemy;
+    log.push(t.combat.messages.partLossRage(enemy.name));
+    return enrage(enemy, state.party);
+  });
+  return { ...state, enemies, log };
 }
 
 function finishCombat(state: CombatState, phase: "victory" | "defeat"): CombatState {
@@ -133,9 +176,9 @@ function prepareEnemyIntents(state: CombatState): CombatState {
 
   let seed = state.seed;
   const enemies = state.enemies.map((enemy) => {
-    if (enemy.defeated) return { ...enemy, intent: null };
-
     const definition = getEnemyDefinition(enemy.definitionId);
+    if (enemy.defeated || definition.structure) return { ...enemy, intent: null };
+
     let action: EnemyActionId;
     if (enemy.rage && definition.rageAction) {
       action = definition.rageAction;
@@ -339,14 +382,18 @@ export function playCard(
     }
 
     let enemies = nextState.enemies;
+    let reactionLog: string[] = [];
     if (hit) {
       enemies = enemies.map((item) => {
         if (item.id !== enemy.id) return item;
         const part = item.parts[targetPart];
         const current = Math.max(0, part.current - damage);
         const parts = { ...item.parts, [targetPart]: { ...part, current } };
-        return { ...item, parts, defeated: parts.head.current === 0 || parts.torso.current === 0 };
+        return { ...item, parts, defeated: isDefeated(parts) };
       });
+      const reacted = reactToEnemyDamage({ ...nextState, enemies }, nextState.enemies);
+      enemies = reacted.enemies;
+      reactionLog = reacted.log.slice(nextState.log.length);
     }
 
     const newLoot: CardInstance[] = [];
@@ -376,7 +423,7 @@ export function playCard(
       : hit
       ? t.combat.messages.playerAttackHit(actor.name, definition.name, damage, enemy.name, t.bodyParts[targetPart])
       : t.combat.messages.playerAttackMiss(actor.name);
-    nextState = finishIfNeeded({ ...nextState, log: [...nextState.log, message] });
+    nextState = finishIfNeeded({ ...nextState, log: [...nextState.log, message, ...reactionLog] });
     return { state: nextState, message, succeeded: true };
   }
 
@@ -510,6 +557,10 @@ function applyEnemyEffect(state: CombatState, context: EnemyActionContext, effec
   switch (effect.kind) {
     case "nothing":
       return withLog(state, texts.idle?.(enemyName) ?? t.combat.messages.enemyIdle(enemyName));
+    case "sanityAll": {
+      const party = state.party.map((member) => member.alive ? changeResource(member, "sanity", -effect.amount) : member);
+      return withLog({ ...state, party }, t.combat.messages.enemySanityAll(enemyName, context.label, effect.amount));
+    }
     case "chance": {
       const roll = nextRandom(state.seed);
       return applyEnemyEffect({ ...state, seed: roll.seed }, context, roll.value < effect.chance ? effect.then : effect.else);
@@ -660,6 +711,13 @@ export function resolveEnemyPhase(state: CombatState, pursuit?: BossPursuitSetup
   }
   if (nextState.phase === "enemy") nextState = beginPlayerPhase({ ...nextState, roundsCompleted: nextState.roundsCompleted + 1 });
   return { state: nextState, message: t.combat.messages.enemyPhaseEnded, succeeded: true };
+}
+
+/** Retira de la mano las cartas de los integrantes muertos, que ya no pueden jugarse. */
+export function discardDeadHands(state: CombatState): CombatState {
+  const dead = new Set(state.party.filter((member) => !member.alive).map((member) => member.id));
+  const hand = state.hand.filter((card) => !dead.has(card.ownerId));
+  return hand.length === state.hand.length ? state : { ...state, hand };
 }
 
 export function endEnemyPhase(state: CombatState): ActionResult {

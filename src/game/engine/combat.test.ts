@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ENEMY_DEFINITIONS } from "../content/enemies";
-import { applyEnemyDamage, discardUnassignedLoot, endPlayerPhase, getIllusionLayout, getLootRecipientError, NO_DEFENSE, playCard, resolveEnemyPhase, startCombat } from "./combat";
+import { getBossRoomEncounter } from "../run/run";
+import { applyEnemyDamage, discardDeadHands, discardUnassignedLoot, endPlayerPhase, getIllusionLayout, getLootRecipientError, NO_DEFENSE, playCard, resolveEnemyPhase, startCombat } from "./combat";
 import type { CardInstance, CombatSetupCharacter, CombatSetupEnemy, CombatState } from "../model/types";
 
 function makeCard(definitionId: string): CardInstance {
@@ -310,5 +311,75 @@ describe("ilusiones", () => {
     const layout = getIllusionLayout(state, "hero")!;
     const defeated: CombatState = { ...state, enemies: state.enemies.map((enemy) => enemy.id === "zombie" ? { ...enemy, defeated: true } : enemy) };
     expect(getIllusionLayout(defeated, "hero")).toEqual(layout.filter((id) => id !== "illusion:zombie"));
+  });
+});
+
+describe("integrantes muertos", () => {
+  it("retira de la mano las cartas de los muertos y deja las de los vivos", () => {
+    const hero: CombatSetupCharacter = { id: "hero", name: "Explorador", deck: [makeCard("short_sword")] };
+    const ally: CombatSetupCharacter = { id: "ally", name: "Aliado", deck: [{ instanceId: "ally-block", definitionId: "basic_block", ownerId: "ally" }] };
+    const enemy: CombatSetupEnemy = { id: "enemy", definitionId: "zombie", name: "Zombi", parts: { head: 1, torso: 6, legs: 3 } };
+    const state = startCombat([hero, ally], [enemy], 1729);
+    expect(discardDeadHands(state)).toBe(state);
+    const dead = { ...state, party: state.party.map((member) => member.id === "ally" ? { ...member, alive: false } : member) };
+    expect(discardDeadHands(dead).hand.map((card) => card.ownerId)).toEqual(["hero"]);
+  });
+});
+
+describe("el Coloso", () => {
+  // Combate en la sala del jefe, con las partes indicadas ya rebajadas para que la espada corta (4 de daño) las rompa.
+  function createBossRoom(lowered: Record<string, Partial<Record<"head" | "torso" | "legs", number>>>) {
+    const card = makeCard("short_sword");
+    const state = startCombat([{ id: "hero", name: "Explorador", deck: [card] }], getBossRoomEncounter(), 1729, true);
+    const enemies = state.enemies.map((enemy) => {
+      const parts = { ...enemy.parts };
+      for (const [part, current] of Object.entries(lowered[enemy.id] ?? {})) parts[part as "head"] = { ...parts[part as "head"], current: current! };
+      return { ...enemy, parts };
+    });
+    return { card, state: { ...state, enemies } };
+  }
+  const boss = (state: CombatState) => state.enemies.find((enemy) => enemy.id === "pursuer-boss")!;
+
+  it("lucha entre dos pilares que no actúan y solo tienen una parte", () => {
+    const { state } = createBossRoom({});
+    const pillars = state.enemies.filter((enemy) => enemy.definitionId === "containment_pillar");
+    expect(pillars).toHaveLength(2);
+    expect(pillars.every((pillar) => pillar.intent === null && pillar.parts.head.max === 0 && pillar.parts.legs.max === 0)).toBe(true);
+    expect(boss(state).intent).not.toBeNull();
+  });
+
+  it("romper un pilar libera la Purga: 40 de daño al torso del Coloso, que queda confuso y en Sobrecarga", () => {
+    const { card, state } = createBossRoom({ "containment-pillar-1": { torso: 4 } });
+    const result = playCard(state, card.instanceId, "containment-pillar-1", "torso");
+    expect(result.succeeded).toBe(true);
+    expect(boss(result.state).parts.torso.current).toBe(110);
+    expect(boss(result.state).conditions).toContain("confused");
+    expect(boss(result.state).rage).toBe(true);
+    expect(boss(result.state).intent?.action).toBe("overload");
+  });
+
+  it("se gana al derrotar al Coloso aunque queden pilares en pie", () => {
+    const { card, state } = createBossRoom({ "pursuer-boss": { torso: 4 } });
+    expect(playCard(state, card.instanceId, "pursuer-boss", "torso").state.phase).toBe("victory");
+  });
+
+  it("la Purga puede acabar con el Coloso", () => {
+    const { card, state } = createBossRoom({ "containment-pillar-2": { torso: 4 }, "pursuer-boss": { torso: 40 } });
+    expect(playCard(state, card.instanceId, "containment-pillar-2", "torso").state.phase).toBe("victory");
+  });
+
+  it("entra en Sobrecarga al perder las piernas", () => {
+    const { card, state } = createBossRoom({ "pursuer-boss": { legs: 4 } });
+    const result = playCard(state, card.instanceId, "pursuer-boss", "legs");
+    expect(boss(result.state).rage).toBe(true);
+    expect(boss(result.state).intent?.action).toBe("overload");
+  });
+
+  it("el Susurro de la corrupción quita cordura a todo el grupo", () => {
+    const party: CombatSetupCharacter[] = [{ id: "hero", name: "Explorador", deck: [] }, { id: "ally", name: "Aliado", deck: [] }];
+    const state = startCombat(party, getBossRoomEncounter(), 1729, true);
+    const whispering = { ...state, phase: "enemy" as const, enemies: state.enemies.map((enemy) => enemy.id === "pursuer-boss" ? { ...enemy, intent: { ...enemy.intent!, action: "corruption_whisper" as const } } : enemy) };
+    const result = resolveEnemyPhase(whispering).state;
+    expect(result.party.map((member) => member.sanity.current)).toEqual(state.party.map((member) => member.sanity.current - 2));
   });
 });

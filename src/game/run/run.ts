@@ -1,4 +1,4 @@
-import { getEnemyDefinition, PURSUER_BOSS_ID } from "../content/enemies";
+import { CONTAINMENT_PILLAR_ID, getEnemyDefinition, PURSUER_BOSS_ID } from "../content/enemies";
 import { getEventEffect } from "../content/events";
 import { isCombatEvent } from "../content/rooms";
 import { getCardDefinition } from "../content/cards";
@@ -47,6 +47,7 @@ export function createInitialRun(seed = Date.now() >>> 0): RunState {
     bossPursuitRounds: 0,
     difficulty: "medium",
     fledCount: 0,
+    deathCount: 0,
     characterEncounters: {},
     recruitedCharacterIds: [],
     betrayedCharacterIds: [],
@@ -75,11 +76,15 @@ export function enterRoom(run: RunState, roomId: string): RunState {
   const roomsEntered = run.roomsEntered + 1;
   const decayNow = roomsEntered % 2 === 0;
   let fledCount = run.fledCount;
+  let deathCount = run.deathCount;
   const party = run.party.flatMap((member) => {
-    if (!member.alive) return [member];
     // El sangrado actúa al entrar en cada sala, igual que al comenzar una fase del jugador; el veneno no.
-    const character = tickBleedAndPoison(member, false).character;
-    if (!character.alive) return [character];
+    const character = member.alive ? tickBleedAndPoison(member, false).character : member;
+    // Un muerto sale del grupo con sus cartas.
+    if (!character.alive) {
+      deathCount += 1;
+      return [];
+    }
     const hunger = decayNow ? Math.max(0, character.hunger.current - 1) : character.hunger.current;
     const sanity = decayNow ? Math.max(0, character.sanity.current - 1) : character.sanity.current;
     const sanityZeroRooms = sanity > 0 ? 0 : character.sanity.current > 0 ? 0 : character.sanityZeroRooms + 1;
@@ -96,6 +101,7 @@ export function enterRoom(run: RunState, roomId: string): RunState {
     ...run,
     party,
     fledCount,
+    deathCount,
     characterEncounters: countEncounter(run, pending.interaction),
     seed: pending.seed,
     pendingRoomInteraction: pending.interaction,
@@ -577,7 +583,9 @@ export function finishRoomCombat(
   return {
     ...run,
     seed: reward?.seed ?? seed,
-    party,
+    // Los muertos en combate salen del grupo con sus cartas.
+    party: party.filter((member) => member.alive),
+    deathCount: run.deathCount + party.filter((member) => !member.alive).length,
     pendingRoomInteraction: reward?.interaction ?? run.pendingRoomInteraction,
     characterEncounters: countEncounter(run, reward?.interaction ?? null),
     bossPursuitRounds: run.bossPursuitRounds + roundsCompleted,
@@ -601,6 +609,13 @@ export function reachBoss(run: RunState): RunState {
 export function getBossEncounter(): CombatSetupEnemy[] {
   const boss = getEnemyDefinition(PURSUER_BOSS_ID);
   return [{ id: "pursuer-boss", definitionId: boss.id, name: boss.name, parts: { ...boss.parts } }];
+}
+
+/** En su sala, el jefe lucha entre dos pilares de contención; cuando irrumpe en otro combate llega solo. */
+export function getBossRoomEncounter(): CombatSetupEnemy[] {
+  const pillar = getEnemyDefinition(CONTAINMENT_PILLAR_ID);
+  const pillars = [1, 2].map((index) => ({ id: `containment-pillar-${index}`, definitionId: pillar.id, name: pillar.name, parts: { ...pillar.parts } }));
+  return [pillars[0], ...getBossEncounter(), pillars[1]];
 }
 
 export function getRoomEncounter(event: EventId, floor: number, initialSeed: number): { enemies: CombatSetupEnemy[]; nextSeed: number } {

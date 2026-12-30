@@ -10,6 +10,8 @@ import { canRestoreCharacter } from "../../game/engine/combat";
 import { GameCardFace } from "../../components/GameCardFace";
 import { MAX_INVENTORY_SIZE } from "../../game/content/items";
 import { getRoomIcon, getRoomTypeName } from "../../game/generation/map";
+import { calculateScore } from "../../game/run/score";
+import { useFlip } from "../../components/useFlip";
 import type { CardInstance, CharacterState, Difficulty, PendingRoomInteraction, RecruitRequirement, RoomNode, RunState } from "../../game/model/types";
 import {
   createInitialRun,
@@ -28,6 +30,7 @@ import {
   getRoomEncounter,
   getExplorationConsumables,
   getBossEncounter,
+  getBossRoomEncounter,
   dismissRoomInteraction,
   moveCards,
   resolveRoomInteraction,
@@ -58,6 +61,9 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
   const handLaneRef = useRef<HTMLDivElement>(null);
   const [handLaneWidth, setHandLaneWidth] = useState(0);
   const [compactHand, setCompactHand] = useState(false);
+  const [restarting, setRestarting] = useState(false);
+  const partyListRef = useRef<HTMLDivElement>(null);
+  useFlip(partyListRef);
   const statusTransitions = useStatusTransitions(run.party, { paused: run.status === "combat" || run.status === "boss_combat" });
   const currentRoom = getRoom(run, run.currentRoomId);
   const modalRoom = getRoom(run, openRoomModalId);
@@ -66,7 +72,8 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
   const shouldDecay = run.roomsEntered > 0 && run.roomsEntered % 2 === 0;
   const isCombatStatus = run.status === "combat" || run.status === "boss_combat";
   const isBossFight = run.status === "boss_combat";
-  const encounter = isBossFight ? { enemies: getBossEncounter(), nextSeed: run.seed }
+  const finished = run.status === "defeat" || run.status === "victory";
+  const encounter = isBossFight ? { enemies: getBossRoomEncounter(), nextSeed: run.seed }
     : currentRoom && run.status === "combat" ? getRoomEncounter(currentRoom.event, currentRoom.floor, run.seed) : null;
   // Las Escaleras ya muestran los colores del piso al que bajan.
   const activeRegion = run.dungeon.floors[currentRoom?.type === "stairs" ? activeFloorIndex + 1 : activeFloorIndex].region;
@@ -175,12 +182,18 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
     setRun(result.run);
   }
 
+  /** Reinicia tras la animación de descenso (.descent-restart). */
+  function restartDescent() {
+    setRestarting(true);
+    window.setTimeout(onReturnToTitle, RESTART_ANIMATION_MS);
+  }
+
   function canReceiveSelectedConsumable(character: CharacterState, definition = selectedConsumableDefinition) {
     return Boolean(character.alive && definition?.kind === "restore" && canRestoreCharacter(character, definition));
   }
 
   return (
-    <main className="app-shell exploration-screen">
+    <main className={`app-shell exploration-screen ${restarting ? "descent-restart" : ""}`}>
       {!isCombatStatus && <section className="intro-panel exploration-intro">
         <div>
           <p className="eyebrow">{t.exploration.dungeonFloors(run.dungeon.floors.length)}</p>
@@ -213,7 +226,8 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
 
       {!isCombatStatus && (
         <div className="exploration-board">
-          <section className="panel route-panel">
+          {finished && <ScorePanel run={run} restarting={restarting} onRestart={restartDescent} />}
+          {!finished && <section className="panel route-panel">
             <div className="panel-heading route-panel-heading">
               <div><span className="eyebrow">{t.exploration.routes}</span><h2>{currentRoom?.type === "stairs" ? t.exploration.floorTransition(activeFloorIndex + 1, activeFloorIndex + 2) : currentRoom ? t.exploration.floor(activeFloorIndex + 1) : t.exploration.entranceFloor}</h2></div>
               <div className="route-tools">
@@ -225,18 +239,19 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
             </div>
             <FloorProgress run={run} activeFloorIndex={activeFloorIndex} />
             <LocalRouteChoices run={run} availableIds={availableIds} showContent={showNextRoomContent} onChooseRoom={chooseRoom} onReachBoss={() => setRun((current) => reachBoss(current))} />
-          </section>
+          </section>}
 
           <aside className="panel party-travel-panel">
             <div className="panel-heading party-travel-heading">
               <div><span className="eyebrow">{t.common.party}</span><h2>{t.exploration.aliveCount(run.party.filter((member) => member.alive).length)}{run.fledCount > 0 && <small className="fled-count">{t.exploration.fledCount(run.fledCount)}</small>}</h2></div>
             </div>
-            <div className="party-travel-list">
+            <div className="party-travel-list" ref={partyListRef}>
               {run.party.map((character) => {
                 const selectedTarget = canReceiveSelectedConsumable(character);
                 const draggingTarget = canReceiveSelectedConsumable(character, draggingConsumableDefinition);
                 return <PartyCharacterCard
                   key={character.id}
+                  data-flip-id={character.id}
                   character={character}
                   statusTransitions={statusTransitions[character.id]}
                   visualEffect={resourceEffect?.targetCharacterId === character.id ? { ...resourceEffect, kind: "resource" } : undefined}
@@ -270,10 +285,9 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
               })}
               {Array.from({ length: emptyPartySlots }, (_, index) => <EmptyPartySlot key={`empty-party-${index}`} />)}
             </div>
-            {(run.status === "defeat" || run.status === "victory") && <button className="restart-button new-run-button" onClick={onReturnToTitle}>{t.exploration.startAnother}</button>}
           </aside>
 
-          {explorationConsumables.length > 0 && <section className="panel hand-panel combat-hand exploration-consumable-hand" aria-label={t.exploration.availableConsumables}>
+          {!finished && explorationConsumables.length > 0 && <section className="panel hand-panel combat-hand exploration-consumable-hand" aria-label={t.exploration.availableConsumables}>
             <div className="exploration-hand-heading"><div><span className="eyebrow">{t.exploration.provisions}</span><h3>{t.exploration.consumableHand}</h3></div><p>{selectedConsumableId ? t.exploration.chooseTarget : t.exploration.selectCardAndTarget}</p></div>
             {roomInteractionMessage && <p className="room-interaction-message">{roomInteractionMessage}</p>}
             <div className="hand-card-lane exploration-hand-lane" ref={handLaneRef}>
@@ -316,6 +330,32 @@ export function ExplorationScreen({ initialDifficulty, onReturnToTitle }: Explor
       {inventoryOpen && <InventoryModal run={run} onMove={(cardIds, destinationId) => setRun((current) => moveCards(current, cardIds, destinationId))} onClose={() => setInventoryOpen(false)} />}
 
     </main>
+  );
+}
+
+/** Lo que dura la animación de reinicio antes de volver al título. */
+const RESTART_ANIMATION_MS = 900;
+
+/** Puntuación final como una operación: cada término con lo que suma, el multiplicador de dificultad y el total. */
+function ScorePanel({ run, restarting, onRestart }: { run: RunState; restarting: boolean; onRestart: () => void }) {
+  const score = calculateScore(run);
+  const texts = t.score;
+  const multiplier = score.multiplier.toLocaleString("es-ES");
+  const room = getRoom(run, run.currentRoomId);
+  return (
+    <section className="panel score-panel" aria-labelledby="score-title">
+      <span className="eyebrow">{texts.eyebrow}</span>
+      <h2 id="score-title">{texts.total(score.total)}</h2>
+      <ol className="score-operation">
+        {score.terms.map((term, index) => <li key={term.id}><span className="score-operator">{index === 0 ? "" : "+"}</span><span>{texts.terms[term.id]}</span><span className="score-detail">{term.points === 1 ? "" : `${term.count} × ${term.points}`}</span><strong>{term.value}</strong></li>)}
+        <li className="score-subtotal"><span className="score-operator">=</span><span>{texts.subtotal}</span><span /><strong>{score.subtotal}</strong></li>
+        <li><span className="score-operator">×</span><span>{texts.difficulty(t.exploration[run.difficulty])}</span><span /><strong>{multiplier}</strong></li>
+        <li className="score-total"><span className="score-operator">=</span><span>{texts.final}</span><span /><strong>{score.total}</strong></li>
+      </ol>
+      <p className="score-formula">{`(${score.terms.map((term) => term.value).join(" + ")}) × ${multiplier} = ${score.total}`}</p>
+      <p className="score-stats">{texts.stats(run.deathCount, run.fledCount, room ? texts.depth(room.floor + 1, room.type === "stairs" ? null : room.layer + 1) : texts.entrance)}</p>
+      <button className="restart-button new-run-button" disabled={restarting} onClick={onRestart}>{t.exploration.startAnother}</button>
+    </section>
   );
 }
 

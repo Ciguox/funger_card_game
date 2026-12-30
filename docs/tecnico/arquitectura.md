@@ -51,11 +51,11 @@ Los nombres son una guía, no una obligación de crear todos esos archivos desde
 
 Los enemigos son datos; el motor (`engine/combat.ts`) no conoce ningún enemigo por su nombre.
 
-1. **Acciones** (`content/enemyActions.ts`): si la acción no existe, añádela a `ENEMY_ACTIONS` con su icono y su efecto. Los efectos disponibles son `attack` (daño, y opcionalmente probabilidad de fallo, sangrado o condición), `chance` (una tirada que elige entre dos efectos), `destroyOwnPart`, `stealCard` y `nothing`. Añade su id a `EnemyActionId` en `model/types.ts` y su nombre en `enemyIntents` de `i18n/es.ts`. La descripción del tooltip se genera a partir del efecto; los textos propios del registro (`hit`, `miss`, `idle`, `selfHarm`) son opcionales. Solo un comportamiento nuevo, no cubierto por esos efectos, necesita un caso nuevo en `applyEnemyEffect`.
-2. **Ficha** (`content/enemies.ts`): añade una entrada a `ENEMY_DEFINITIONS` con su categoría, la vida de cada parte, las acciones con su peso, la acción de Ira (`rageAction`, opcional) y el botín con sus pesos (`lootPool`, opcional). Los pesos son relativos: 33/33/33/1 equivale a 33%, 33%, 33% y 1%.
+1. **Acciones** (`content/enemyActions.ts`): si la acción no existe, añádela a `ENEMY_ACTIONS` con su icono y su efecto. Los efectos disponibles son `attack` (daño, y opcionalmente probabilidad de fallo, sangrado o condición), `chance` (una tirada que elige entre dos efectos), `destroyOwnPart`, `stealCard`, `sanityAll` (cordura a todo el grupo) y `nothing`. Añade su id a `EnemyActionId` en `model/types.ts` y su nombre en `enemyIntents` de `i18n/es.ts`. La descripción del tooltip se genera a partir del efecto; los textos propios del registro (`hit`, `miss`, `idle`, `selfHarm`) son opcionales. Solo un comportamiento nuevo, no cubierto por esos efectos, necesita un caso nuevo en `applyEnemyEffect`.
+2. **Ficha** (`content/enemies.ts`): añade una entrada a `ENEMY_DEFINITIONS` con su categoría, la vida de cada parte, las acciones con su peso, la acción de Ira (`rageAction`, opcional) y el botín con sus pesos (`lootPool`, opcional). Los pesos son relativos: 33/33/33/1 equivale a 33%, 33%, 33% y 1%. Una parte con vida 0 no existe: no se muestra ni se puede apuntar, y sin cabeza el enemigo solo cae por el torso. Opcionales: `rageOnPartLoss` (entra en Ira al perder una parte), `structure` (no actúa ni cuenta para ganar, como los pilares) y `onDefeat` (al caer, daña una parte de otra ficha y puede confundirla y enfurecerla, como la Purga).
 3. **Encuentros** (`content/events.ts`): añade el enemigo a los `encounters` del evento de combate donde aparece, con su peso. Si un evento tiene un solo enemigo posible no se gasta tirada para elegirlo, de modo que las semillas existentes siguen dando las mismas partidas.
 
-El jefe perseguidor es una ficha más (`PURSUER_BOSS_ID`); `run/run.ts` lo prepara a partir de ella.
+El jefe perseguidor es una ficha más (`PURSUER_BOSS_ID`); `run/run.ts` lo prepara a partir de ella: `getBossEncounter` para la irrupción y `getBossRoomEncounter` para su sala, con los dos pilares.
 
 ## Cómo añadir una sección o un evento
 
@@ -72,6 +72,14 @@ Una sala es una **sección** (`RoomType`, el lugar) con un **evento** (`EventId`
 2. **Contenido** (`content/rooms.ts` y `content/events.ts`): sus secciones, con la región en `regions`, y sus eventos. Necesita al menos un evento de combate con enemigos; `rooms.test.ts` lo comprueba.
 3. **Colores** (`styles/global.css`): una regla `:root[data-region="<id>"]` con su fondo (`--region-glow`, `--region-top`) y el giro de tono de la interfaz (`--ui-hue`, un número de grados sin unidad: con `deg` el color relativo es inválido y se pinta transparente). Los colores cálidos de la hoja se escriben como `oklch(from #hex l c calc(h + var(--ui-hue)))`, así que Prisiones (giro 0) conserva los originales; un color nuevo que deba seguir a la región usa esa misma forma. Las superficies oscuras (fondos de paneles, tarjetas y botones) se escriben como `color-mix(in srgb, <color>, var(--region-glow) var(--surface-mix))`: `--surface-mix` es `0%` en Prisiones y `30%` en las demás.
 4. **Progresión** (`content/regions.ts`): añádela a las opciones de algún piso en `FLOOR_REGIONS`; cada entrada de la lista es un piso. Un piso con varias opciones gasta una tirada para sortear la suya, así que cambiar la lista altera los mapas de cada semilla.
+
+## Cómo añadir un término de puntuación
+
+1. **Id** (`model/types.ts`): añade su id a `ScoreTermId`.
+2. **Regla** (`content/score.ts`): una entrada en `SCORE_TERMS` con sus puntos por unidad y una función `count(run)` que cuenta las unidades. El orden de la lista es el de la pantalla final. Los multiplicadores de dificultad están en `DIFFICULTY_SCORE_MULTIPLIERS`.
+3. **Texto** (`i18n/es.ts`): su nombre en `score.terms`; el mapa exige todos los términos, así que `tsc` avisa si falta.
+
+`run/score.ts` (`calculateScore`) suma los términos, aplica el multiplicador y redondea.
 
 ## Cómo añadir un personaje reclutable
 

@@ -22,7 +22,7 @@ describe("fichas de enemigo", () => {
 
     const [boss] = getBossEncounter();
     expect(boss.definitionId).toBe("pursuer_boss");
-    expect(boss.parts).toEqual({ head: 15, torso: 120, legs: 30 });
+    expect(boss.parts).toEqual({ head: 20, torso: 150, legs: 40 });
   });
 
   it("genera la descripción de cada acción a partir de sus parámetros", () => {

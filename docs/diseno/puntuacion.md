@@ -1,11 +1,13 @@
 # Puntuación
 
 - Al terminar una partida, se registra la puntuación tanto si el grupo muere como si derrota al jefe.
-- **Fórmula (provisional):**
+- **Fórmula (provisional):** una suma de términos, cada uno una cantidad por sus puntos, multiplicada por la dificultad. Se pueden añadir términos nuevos sin cambiar los demás. Los actuales son:
   1. Sumar la vida, el hambre y la cordura actuales de los personajes que siguen en la party.
-  2. Sumar las cartas no usadas que conservan en sus mazos y en el inventario: cada consumible no usado vale 1 punto (por ejemplo, 20 patatas valen 20 puntos) y cada pieza de equipo vale 1 punto (por ejemplo, dos espadas largas valen 2 puntos), sin sumar otra vez las copias de ataque o bloqueo que aporta. El equipo inicial también cuenta.
-  3. Añadir **10 puntos por capa superada** y **50 puntos por victoria**.
+  2. Sumar las cartas no usadas que conservan en sus mazos y en el inventario: cada consumible no usado vale 1 punto (por ejemplo, 20 patatas valen 20 puntos) y cada pieza de equipo vale 1 punto (por ejemplo, dos espadas largas valen 2 puntos), sin sumar otra vez las copias de ataque o bloqueo que aporta. El equipo inicial también cuenta. En un mazo, todas las copias de una misma pieza cuentan como una; en el inventario, cada copia cuenta como una pieza.
+  3. Añadir **10 puntos por capa superada** (una capa con alguna sala completada; las Escaleras no cuentan) y **50 puntos por victoria**.
   4. Multiplicar el total según la dificultad: **×1** en fácil, **×1,5** en medio y **×2** en difícil.
 - Los personajes muertos o huidos no aportan sus barras ni sus cartas a la puntuación, pero se registra por separado cuántos murieron y cuántos huyeron.
 - También se guardan la profundidad alcanzada y la ruta elegida. Al consultar el resultado, se podrá mostrar la ruta con una animación de una línea avanzando por los nodos recorridos.
 - La puntuación se calcula en el motor, no en la interfaz ([../tecnico/backend.md](../tecnico/backend.md)).
+- La pantalla final la muestra como una operación: cada término con lo que ha sumado (por ejemplo, «Capas superadas 17 × 10 = 170»), el subtotal, el multiplicador de la dificultad y el total, junto a la fórmula completa en una línea, los muertos, los huidos y la profundidad. La mano de consumibles no aparece en esa pantalla.
+- **Reiniciar descenso** vuelve a la pantalla de título tras una animación en la que la pantalla se hunde y se funde a negro. La pantalla de título aparece siempre desde negro, también al abrir el juego.
