@@ -5,7 +5,20 @@ export type Difficulty = "easy" | "medium" | "hard";
 export type ConsumableId = "beer" | "wine" | "whisky" | "potato" | "meat" | "stew" | "bandage" | "dagger" | "antidote" | "green_herb" | "water";
 export type EnemyActionId =
   | "zombie_attack" | "lament" | "tear" | "slash" | "smash" | "bribe" | "wrath" | "hesitate"
-  | "stomp" | "discharge" | "corrupt_flame" | "hydraulic_claw" | "corruption_whisper" | "system_fault" | "overload";
+  | "stomp" | "discharge" | "corrupt_flame" | "hydraulic_claw" | "corruption_whisper" | "system_fault" | "overload"
+  // Enemigos por región (docs/diseno/enemigos.md).
+  | "hound_bite" | "hound_snap" | "hound_howl" | "snake_lash" | "stone_gaze" | "hiss"
+  | "thrust" | "command_shout" | "prayer" | "anathema" | "censer"
+  | "vampire_bite" | "screech" | "dive" | "colony_call" | "great_vampire_bite" | "deafening_screech"
+  | "wolf_bite" | "wolf_tear" | "pack_howl" | "feral_snap"
+  | "ritual_sickle" | "night_gaze" | "chant" | "ecstasy" | "ceremonial_sickle" | "owl_vision" | "leader_ecstasy"
+  | "rooted_slash" | "spores" | "roots"
+  | "shadow_meld" | "dark_claw" | "shadow_whisper" | "pick_strike" | "cave_in_lament" | "icy_touch"
+  | "club_smash" | "dweller_stomp" | "roar" | "fury" | "yellow_sign" | "ceremonial_dagger" | "yellow_flame"
+  | "red_punch" | "burning_skin" | "blinding_steam" | "venom_bite" | "tail_whip" | "regenerate"
+  | "brutal_tear" | "blood_vomit" | "scalpel" | "extraction" | "plunder" | "butchery"
+  | "swarm" | "infected_sting" | "rot" | "plague" | "psychic_pulse" | "absorption" | "mental_scream"
+  | "grow" | "heartbeat" | "tendril" | "hydraulic_fist" | "overheat" | "judgment" | "radiance" | "hymn" | "divine_wrath";
 /** Secciones de la mazmorra: el lugar físico de cada sala. El nombre visible puede repetirse entre regiones. */
 export type RoomType =
   | "prisons_corridor" | "prisons_cell" | "prisons_pantry" | "prisons_armory"
@@ -45,7 +58,7 @@ export interface DefenseEffect {
 }
 
 /** Estados sin acumulaciones: están activos o no. */
-export type ConditionId = "confused" | "broken_bones" | "poisoned" | "gangrene" | "blind" | "burned" | "paralyzed";
+export type ConditionId = "confused" | "broken_bones" | "poisoned" | "gangrene" | "blind" | "burned" | "paralyzed" | "hidden";
 export type StatusEffectId = "bleed" | "despair" | "madness" | "panic" | "starving" | "bribe" | "armor" | "charges" | ConditionId;
 /** Efectos que una carta puede curar directamente. */
 export type CurableEffectId = "bleed" | "poisoned" | "gangrene" | "burned";
@@ -322,16 +335,25 @@ export interface WeightedLootEntry {
   weight: number;
 }
 
-export type EnemyCategory = "undead" | "human" | "pursuer" | "structure";
+export type EnemyCategory = "undead" | "human" | "beast" | "cultist" | "spirit" | "monster" | "experiment" | "construct" | "pursuer" | "structure";
 
 /** Comportamientos que el motor sabe ejecutar; cada acción enemiga combina uno con sus parámetros. */
 export type EnemyActionEffect =
-  | { kind: "attack"; damage: number; missChance?: number; bleed?: number; condition?: ConditionId }
+  /** `sanity` y `hunger` se restan solo al integrante golpeado; con `damage` 0 la acción no hiere. */
+  | { kind: "attack"; damage: number; missChance?: number; bleed?: number; condition?: ConditionId; sanity?: number; hunger?: number }
   | { kind: "chance"; chance: number; then: EnemyActionEffect; else: EnemyActionEffect }
   | { kind: "destroyOwnPart"; part: BodyPartName }
   | { kind: "stealCard"; max: number; onEmpty?: "rage" }
   /** Quita cordura a todos los integrantes vivos. */
   | { kind: "sanityAll"; amount: number }
+  /** Cura la parte más dañada (sin devolver las destruidas) de sí mismo o del enemigo más herido, él incluido. */
+  | { kind: "heal"; amount: number; target: "self" | "mostWounded" }
+  /** Grito de mando: los demás enemigos con acción de Ira entran en Ira. */
+  | { kind: "enrageAllies" }
+  /** Añade un enemigo si hay menos de tres en pie; si no, resuelve `otherwise`. */
+  | { kind: "summon"; enemy: string; otherwise: EnemyActionEffect }
+  /** El enemigo queda Oculto hasta que ataque. */
+  | { kind: "hide" }
   | { kind: "nothing" };
 
 export interface EnemyActionDefinition {
@@ -350,6 +372,10 @@ export interface EnemyDefinition {
   id: string;
   name: string;
   category: EnemyCategory;
+  /** Ilustración provisional del bestiario hasta que haya arte. */
+  icon: string;
+  /** Estados con los que empieza cada combate, como el Oculto del Acechante. */
+  conditions?: ConditionId[];
   /** Vida de cada parte; una parte con 0 no existe (no se puede apuntar ni cuenta para derrotarlo). */
   parts: Record<BodyPartName, number>;
   /** Acciones que elige en cada fase enemiga, con su peso relativo. */

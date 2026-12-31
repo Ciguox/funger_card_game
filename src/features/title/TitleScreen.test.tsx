@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { BESTIARY_ENEMY_IDS } from "../../game/content/enemies";
 import { describe, expect, it, vi } from "vitest";
 import { recordDefeats } from "../../persistence/bestiary";
 import { getSettings, reloadSettings, updateSettings } from "../../persistence/settings";
@@ -28,7 +29,7 @@ describe("TitleScreen", () => {
     const title = screen.getByRole("heading", { level: 1 });
     fireEvent.click(screen.getByRole("button", { name: "Bestiario" }));
     expect(screen.getByRole("dialog", { name: "Bestiario" })).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "???" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "???" })).toHaveLength(BESTIARY_ENEMY_IDS.length - 1);
     const backdrop = document.querySelector(".room-modal-backdrop");
     fireEvent.click(screen.getByRole("button", { name: "Simulador" }));
     expect(screen.getByRole("dialog", { name: "Simulador de combate" })).toBeTruthy();
@@ -48,9 +49,9 @@ describe("TitleScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bestiario" }));
     expect(screen.queryAllByRole("button", { name: "???" })).toHaveLength(0);
     expect(screen.getByRole("article", { name: "Zombi" }).textContent).toContain("Derrotado 2 veces");
-    fireEvent.click(screen.getByRole("button", { name: /Guardia/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Guardia×/ }));
     expect(screen.getByRole("article", { name: "Guardia" }).textContent).toContain("Derrotado 0 veces");
-    expect(screen.getByText("Descubiertos: 1/3")).toBeTruthy();
+    expect(screen.getByText(`Descubiertos: 1/${BESTIARY_ENEMY_IDS.length}`)).toBeTruthy();
   });
 
   it("la carta del bestiario gira entre la ilustración con sus partes y la ficha, y las no descubiertas no se ven", () => {

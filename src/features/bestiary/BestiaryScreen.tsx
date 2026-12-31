@@ -10,9 +10,6 @@ import { TitleModal } from "../title/TitleModal";
 
 const PARTS: BodyPartName[] = ["head", "torso", "legs"];
 
-/** Ilustraciones provisionales, como las de las cartas, hasta tener el arte de cada enemigo. */
-const ILLUSTRATIONS: Record<string, string> = { zombie: "🧟", guard: "💂", pursuer_boss: "🤖" };
-
 interface BestiaryScreenProps {
   onClose: () => void;
   onOpenSimulator: () => void;
@@ -96,7 +93,7 @@ function BestiaryCard({ enemy, defeats, turns, onFlip }: BestiaryCardProps) {
           <span className="eyebrow">{t.enemies.categories[enemy.category]}</span>
           <h2>{enemy.name}</h2>
           <div className="bestiary-figure">
-            <div className="bestiary-illustration" role="img" aria-label={t.bestiary.illustration(enemy.name)}><span>{ILLUSTRATIONS[enemy.id] ?? "👁️"}</span></div>
+            <div className="bestiary-illustration" role="img" aria-label={t.bestiary.illustration(enemy.name)}><span>{enemy.icon}</span></div>
             <ul className="bestiary-figure-parts">
               {PARTS.filter((part) => enemy.parts[part] > 0).map((part) => (
                 <li key={part} className={`bestiary-figure-part ${part}`}><span>{t.bodyParts[part]}</span><strong>{enemy.parts[part]}</strong></li>

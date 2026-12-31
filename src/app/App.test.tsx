@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { BESTIARY_ENEMY_IDS } from "../game/content/enemies";
 import { describe, expect, it } from "vitest";
 import { updateSettings } from "../persistence/settings";
 import { App } from "./App";
@@ -42,11 +43,11 @@ describe("App", () => {
 
     // El jefe derrotado queda desbloqueado en el bestiario, con su contador.
     fireEvent.click(screen.getByRole("button", { name: "Bestiario" }));
-    expect(screen.getByText("Descubiertos: 1/3")).toBeTruthy();
+    expect(screen.getByText(`Descubiertos: 1/${BESTIARY_ENEMY_IDS.length}`)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /El Coloso/ }));
     expect(within(screen.getByRole("article", { name: "El Coloso" })).getByText("Derrotado 1 vez")).toBeTruthy();
     // Con el modo desarrollador se ven todas, aunque solo una esté descubierta.
-    fireEvent.click(screen.getByRole("button", { name: /Zombi/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Zombi×/ }));
     expect(within(screen.getByRole("article", { name: "Zombi" })).getByText("Derrotado 0 veces")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
     expect(screen.queryByRole("dialog")).toBeNull();

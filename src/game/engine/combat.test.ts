@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ENEMY_DEFINITIONS } from "../content/enemies";
 import { getBossRoomEncounter } from "../run/run";
 import { applyEnemyDamage, discardDeadHands, discardUnassignedLoot, endPlayerPhase, getIllusionLayout, getLootRecipientError, NO_DEFENSE, playCard, resolveEnemyPhase, startCombat } from "./combat";
-import type { CardInstance, CombatSetupCharacter, CombatSetupEnemy, CombatState } from "../model/types";
+import type { CardInstance, CombatSetupCharacter, CombatSetupEnemy, CombatState, EnemyActionId } from "../model/types";
 
 function makeCard(definitionId: string): CardInstance {
   return { instanceId: `card-${definitionId}`, definitionId, ownerId: "hero" };
@@ -399,5 +399,58 @@ describe("tiradas visibles", () => {
     const ended = endPlayerPhase(state).state;
     const wrath = { ...ended, enemies: ended.enemies.map((enemy) => ({ ...enemy, intent: { ...enemy.intent!, action: "wrath" as const } })) };
     expect(resolveEnemyPhase(wrath).state.rolls).toEqual([expect.objectContaining({ kind: "coin", ownerId: "enemy", meaning: "hit" })]);
+  });
+});
+
+describe("mecánicas de los enemigos por región", () => {
+  function setup(definitionId: string, id = definitionId): CombatSetupEnemy {
+    const definition = ENEMY_DEFINITIONS[definitionId];
+    return { id, definitionId, name: definition.name, parts: { ...definition.parts } };
+  }
+
+  /** Resuelve una fase enemiga en la que solo actúan los enemigos indicados, con la acción indicada. */
+  function enemyTurn(enemies: CombatSetupEnemy[], actions: Record<string, EnemyActionId>, prepare: (state: CombatState) => CombatState = (state) => state) {
+    const start = startCombat([{ id: "hero", name: "Explorador", health: 30, deck: [makeCard("basic_block")] }], enemies, 1729);
+    const ended = prepare(endPlayerPhase(start).state);
+    const acting = { ...ended, enemies: ended.enemies.map((enemy) => actions[enemy.id] ? { ...enemy, intent: { ...enemy.intent!, action: actions[enemy.id] } } : { ...enemy, intent: null }) };
+    return resolveEnemyPhase(acting).state;
+  }
+
+  it("un ataque puede quitar cordura o hambre solo al integrante golpeado, sin herirlo si no tiene daño", () => {
+    const gazed = enemyTurn([setup("owl_cultist")], { owl_cultist: "night_gaze" }).party[0];
+    expect(gazed.health.current).toBe(30);
+    expect(gazed.sanity.current).toBe(8);
+    const bitten = enemyTurn([setup("bat")], { bat: "vampire_bite" }).party[0];
+    expect(bitten.health.current).toBe(29);
+    expect(bitten.hunger.current).toBe(9);
+  });
+
+  it("la Plegaria cura la parte más dañada del enemigo más herido sin superar su máximo", () => {
+    const wound = (state: CombatState) => ({ ...state, enemies: state.enemies.map((enemy) => enemy.id === "guard" ? { ...enemy, parts: { ...enemy.parts, torso: { current: 36, max: 40 } } } : enemy) });
+    const healed = enemyTurn([setup("priest"), setup("guard")], { priest: "prayer" }, wound);
+    expect(healed.enemies.find((enemy) => enemy.id === "guard")!.parts.torso.current).toBe(40);
+  });
+
+  it("el Grito de mando pone en Ira a los aliados con acción de Ira", () => {
+    const state = enemyTurn([setup("guard"), setup("zombie"), setup("sergeant")], { sergeant: "command_shout" });
+    expect(state.enemies.find((enemy) => enemy.id === "guard")).toMatchObject({ rage: true, intent: { action: "wrath" } });
+    expect(state.enemies.find((enemy) => enemy.id === "zombie")!.rage).toBe(false);
+  });
+
+  it("la Madre Murciélago invoca un Murciélago mientras haya menos de tres enemigos en pie", () => {
+    const summoned = enemyTurn([setup("mother_bat")], { mother_bat: "colony_call" });
+    expect(summoned.enemies.map((enemy) => enemy.definitionId)).toEqual(["mother_bat", "bat"]);
+    const full = enemyTurn([setup("mother_bat"), setup("bat", "bat-1"), setup("bat", "bat-2")], { mother_bat: "colony_call" });
+    expect(full.enemies).toHaveLength(3);
+  });
+
+  it("el Acechante empieza oculto, los ataques contra él lanzan una moneda y se delata al atacar", () => {
+    const sword = makeCard("short_sword");
+    const start = startCombat([{ id: "hero", name: "Explorador", health: 30, deck: [sword] }], [setup("shadow_stalker")], 1729);
+    expect(start.enemies[0].conditions).toEqual(["hidden"]);
+    expect(playCard(start, sword.instanceId, "shadow_stalker", "torso").state.rolls).toEqual([expect.objectContaining({ kind: "coin", ownerId: "hero", meaning: "hit" })]);
+    expect(enemyTurn([setup("shadow_stalker")], { shadow_stalker: "dark_claw" }).enemies[0].conditions).toEqual([]);
+    const melded = enemyTurn([setup("shadow_stalker")], { shadow_stalker: "shadow_meld" }, (state) => ({ ...state, enemies: state.enemies.map((enemy) => ({ ...enemy, conditions: [] })) }));
+    expect(melded.enemies[0].conditions).toEqual(["hidden"]);
   });
 });

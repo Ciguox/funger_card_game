@@ -91,6 +91,11 @@ describe("generación y avance de partida", () => {
     }
   });
 
+  it("cada región combate contra sus propios enemigos", () => {
+    const picked = new Set(Array.from({ length: 40 }, (_, seed) => getRoomEncounter("caverns_creatures", 2, (seed + 1) * 104729).enemies[0].definitionId));
+    expect([...picked].sort()).toEqual(["bat", "mother_bat", "wolf"]);
+  });
+
   it("configura los límites de rondas del jefe por dificultad", () => {
     expect(getBossRoundLimit("easy")).toBe(120);
     expect(getBossRoundLimit("medium")).toBe(60);

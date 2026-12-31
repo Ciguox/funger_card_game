@@ -9,7 +9,7 @@ Documentación de diseño y técnica de un roguelite deckbuilder para navegador.
 | Entender el juego | [diseno/vision.md](diseno/vision.md) |
 | Vida, hambre, cordura, muerte y final de partida | [diseno/supervivencia.md](diseno/supervivencia.md) |
 | Aliados y reclutamiento | [diseno/personajes.md](diseno/personajes.md), [diseno/mazmorra.md](diseno/mazmorra.md) |
-| Reglas de combate y enemigos | [diseno/combate.md](diseno/combate.md), [diseno/efectos-de-estado.md](diseno/efectos-de-estado.md) |
+| Reglas de combate y enemigos | [diseno/combate.md](diseno/combate.md), [diseno/enemigos.md](diseno/enemigos.md), [diseno/efectos-de-estado.md](diseno/efectos-de-estado.md) |
 | Cartas, mazos, equipo, consumibles e inventario | [diseno/cartas-y-equipo.md](diseno/cartas-y-equipo.md) |
 | Mapa, salas, eventos y botín | [diseno/mazmorra.md](diseno/mazmorra.md) |
 | Jefe perseguidor | [diseno/jefe.md](diseno/jefe.md) |

@@ -40,7 +40,7 @@ Cada piso pertenece a una **región**, que decide qué secciones pueden aparecer
 - Cada sección indica en qué regiones puede aparecer. Las Escaleras existen en todas.
 - Mientras no haya arte, cada región cambia el color del fondo y lleva los tonos cálidos de la interfaz (dorados, bordes y paneles) hacia su color: Prisiones conserva el ámbar de antorcha; Cavernas, azul pizarra; Espesura, verde musgo; Minas, cobre; Laboratorio, verde químico, y El núcleo, carmesí. Los colores de hambre, vida, cordura y peligro no cambian. Los colores de la región siguiente se aplican ya en las Escaleras que bajan a ella (Provisional).
 
-**Por definir:** los enemigos propios de cada región salvo Prisiones; mientras tanto, sus combates usan zombis y guardias.
+Los enemigos de cada región y los de cada combate están en [enemigos.md](enemigos.md).
 
 ## Secciones y eventos por región
 
@@ -77,7 +77,7 @@ Los pesos son provisionales: el de la sección decide cuánto sale en el piso, y
 - **Caballero acorralado:** un combate contra monstruos; si se gana, el Caballero se une sin pedir nada.
 - **El Héroe** es un personaje no jugable: no estará entre los personajes iniciales.
 
-**Por definir:** los enemigos de cada combate (ahora, zombis en Bestias, Criaturas, Monstruos y Experimentos, y guardias en los que acorralan al Caballero y en Guardianes); el personaje de la Cavidad (provisionalmente, el Aliado); la historia, el diálogo, el mazo y los requisitos del Cazador, el Caballero, el Doctor y el Héroe (ahora, fichas provisionales); y los pesos.
+**Por definir:** el personaje de la Cavidad (provisionalmente, el Aliado); la historia, el diálogo, el mazo y los requisitos del Cazador, el Caballero, el Doctor y el Héroe (ahora, fichas provisionales); y los pesos.
 
 ### Garantías
 

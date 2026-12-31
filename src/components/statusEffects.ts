@@ -5,11 +5,11 @@ import { t } from "../i18n";
 
 export const STATUS_ICONS: Record<StatusEffectId, string> = {
   bleed: "🩸", despair: "😞", madness: "🌀", panic: "😱", starving: "🍽️", bribe: "🃏", armor: "🛡", charges: "🛡",
-  confused: "💫", broken_bones: "🦴", poisoned: "🤢", gangrene: "🦠", blind: "🕶️", burned: "🔥", paralyzed: "⚡",
+  confused: "💫", broken_bones: "🦴", poisoned: "🤢", gangrene: "🦠", blind: "🕶️", burned: "🔥", paralyzed: "⚡", hidden: "🌑",
 };
 
 /** Estados sin acumulaciones: la insignia muestra solo el icono. */
-const ICON_ONLY = new Set<StatusEffectId>(["starving", "confused", "broken_bones", "poisoned", "gangrene", "blind", "burned", "paralyzed"]);
+const ICON_ONLY = new Set<StatusEffectId>(["starving", "confused", "broken_bones", "poisoned", "gangrene", "blind", "burned", "paralyzed", "hidden"]);
 /** Las defensas cambian con cada golpe: se muestran, pero no se resaltan. */
 const QUIET_EFFECTS = new Set<StatusEffectId>(["armor", "charges"]);
 const SANITY_EFFECTS = new Set<StatusEffectId>(SANITY_STATES);

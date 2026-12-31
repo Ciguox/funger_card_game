@@ -30,10 +30,11 @@ En la interfaz, cada efecto activo aparece junto al nombre del afectado con un i
 | Armadura | Personaje | Acumulable: cada carta de reducción directa suma puntos. Absorbe daño golpe a golpe y pierde tantos puntos como daño absorbe. | — | Caduca al final de la fase enemiga |
 | Cargas de bloqueo | Personaje | Acumulable: cada carta de reducción porcentual suma cargas. Cada golpe recibido aplica la reducción y gasta una carga. | — | Caduca al final de la fase enemiga |
 | Soborno | Personaje | Reduce en 1 la siguiente mano. | Se gasta al robar | Combate |
-| Ira | Guardia | Su siguiente acción es Cólera. | Se gasta al actuar | Combate |
+| Ira | Enemigo con acción de Ira | Su siguiente acción es la de Ira (Cólera en el guardia). | Se gasta al actuar | Combate |
+| Oculto | Enemigo | No acumulable: cada ataque contra él tiene un 50% de probabilidad de fallar, con su moneda. El Acechante en las sombras empieza el combate oculto y vuelve a ocultarse con una acción. | Se pierde al atacar | Combate |
 
 **Fuera de combate los efectos de estado no matan:** dejan al personaje como mínimo a 1 de vida. Solo el hambre puede matar durante la exploración ([supervivencia.md](supervivencia.md)).
 
 Las reglas de armadura y cargas, y su orden de aplicación, están en [cartas-y-equipo.md](cartas-y-equipo.md#bloqueo).
 
-**Por definir:** si las Vendas eliminan todas las acumulaciones de sangrado o solo algunas; qué otros enemigos, eventos o cartas aplican Confuso, Huesos rotos y Quemadura (hoy solo el Coloso, en [jefe.md](jefe.md#el-coloso), y la Purga, que confunde al Coloso) y cuáles aplican Envenenado, Gangrena, Ceguera y Paralizado, y si los enemigos pueden sufrir otros estados además de Confuso.
+**Por definir:** si las Vendas eliminan todas las acumulaciones de sangrado o solo algunas; qué eventos o cartas aplican efectos de estado (hoy solo los aplican los enemigos de [enemigos.md](enemigos.md), el Coloso de [jefe.md](jefe.md#el-coloso) y la Purga, que confunde al Coloso); qué aplica Paralizado, que no usa ningún enemigo; y si los enemigos pueden sufrir otros estados además de Confuso y Oculto.

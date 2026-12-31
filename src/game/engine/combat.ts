@@ -27,6 +27,9 @@ import { applyCondition, CARD_LOCK_CONDITIONS, COMBAT_ONLY_CONDITIONS, cureEffec
 const HAND_SIZE_PER_CHARACTER = 3;
 export const UNASSIGNED_LOOT_OWNER_ID = "unassigned-loot";
 export const NO_DEFENSE: ActiveDefense = { armor: 0, charges: 0, percentage: 0 };
+/** Una invocación solo añade enemigos mientras haya menos de tres en pie. */
+const MAX_STANDING_ENEMIES = 3;
+const BODY_PARTS = ["head", "torso", "legs"] as const;
 
 function makeEnemy(setup: CombatSetupEnemy): EnemyState {
   return {
@@ -43,7 +46,7 @@ function makeEnemy(setup: CombatSetupEnemy): EnemyState {
     rage: false,
     stealCount: 0,
     stolenCards: [],
-    conditions: [],
+    conditions: [...(ENEMY_DEFINITIONS[setup.definitionId]?.conditions ?? [])],
   };
 }
 
@@ -379,6 +382,12 @@ export function playCard(
       hit = blindRoll.value >= 0.5;
       rolls.push({ kind: "coin", ownerId: actor.id, meaning: "hit", heads: hit });
     }
+    if (hit && hasCondition(enemy, "hidden")) {
+      const hiddenRoll = nextRandom(seed);
+      seed = hiddenRoll.seed;
+      hit = hiddenRoll.value >= 0.5;
+      rolls.push({ kind: "coin", ownerId: actor.id, meaning: "hit", heads: hit });
+    }
     if (hit && targetPart === "head" && enemy.parts.legs.current > 0) {
       const result = rollD20(seed);
       seed = result.seed;
@@ -590,13 +599,48 @@ function applyEnemyEffect(state: CombatState, context: EnemyActionContext, effec
         nextState = { ...nextState, seed: roll.seed, rolls: withCoin(nextState, enemyId, effect.missChance, "hit", roll.value >= effect.missChance) };
         if (roll.value < effect.missChance) return withLog(nextState, texts.miss?.(enemyName) ?? t.combat.messages.enemyMiss(enemyName, context.label));
       }
-      const result = hurtCharacter(nextState, target!.id, effect.damage);
+      const result = effect.damage > 0 ? hurtCharacter(nextState, target!.id, effect.damage) : { state: nextState, damage: 0 };
       const party = result.state.party.map((member) => {
         if (member.id !== target!.id) return member;
-        const bled = effect.bleed ? { ...member, bleed: member.bleed + effect.bleed } : member;
-        return effect.condition ? applyCondition(bled, effect.condition) : bled;
+        let hit = effect.bleed ? { ...member, bleed: member.bleed + effect.bleed } : member;
+        if (effect.sanity) hit = changeResource(hit, "sanity", -effect.sanity);
+        if (effect.hunger) hit = changeResource(hit, "hunger", -effect.hunger);
+        return effect.condition ? applyCondition(hit, effect.condition) : hit;
       });
-      return withLog({ ...result.state, party }, texts.hit?.(enemyName, target!.name, result.damage) ?? t.combat.messages.enemyAttack(enemyName, context.label, target!.name, result.damage));
+      const message = effect.damage === 0
+        ? t.combat.messages.enemyAffects(enemyName, context.label, target!.name)
+        : texts.hit?.(enemyName, target!.name, result.damage) ?? t.combat.messages.enemyAttack(enemyName, context.label, target!.name, result.damage);
+      return withLog({ ...result.state, party }, message);
+    }
+    case "heal": {
+      const missing = (enemy: EnemyState, part: BodyPartName) => enemy.parts[part].current > 0 ? enemy.parts[part].max - enemy.parts[part].current : 0;
+      const wounds = (enemy: EnemyState) => BODY_PARTS.reduce((total, part) => total + missing(enemy, part), 0);
+      const healed = state.enemies
+        .filter((item) => !item.defeated && (effect.target === "mostWounded" || item.id === enemyId))
+        .reduce<EnemyState | null>((best, item) => wounds(item) > (best ? wounds(best) : 0) ? item : best, null);
+      if (!healed) return withLog(state, t.combat.messages.enemyHealsNothing(enemyName, context.label));
+      const part = BODY_PARTS.reduce((best, item) => missing(healed, item) > missing(healed, best) ? item : best);
+      const amount = Math.min(effect.amount, missing(healed, part));
+      const enemies = state.enemies.map((item) => item.id === healed.id
+        ? { ...item, parts: { ...item.parts, [part]: { ...item.parts[part], current: item.parts[part].current + amount } } }
+        : item);
+      return withLog({ ...state, enemies }, t.combat.messages.enemyHeals(enemyName, context.label, healed.name, amount, t.bodyParts[part]));
+    }
+    case "enrageAllies": {
+      const allies = state.enemies.filter((item) => item.id !== enemyId && !item.defeated && !item.rage && getEnemyDefinition(item.definitionId).rageAction);
+      const enemies = state.enemies.map((item) => allies.includes(item) ? enrage(item, state.party) : item);
+      return withLog({ ...state, enemies }, t.combat.messages.enemyEnragesAllies(enemyName, context.label, allies.length));
+    }
+    case "summon": {
+      const standing = state.enemies.filter((item) => !item.defeated && !getEnemyDefinition(item.definitionId).structure).length;
+      if (standing >= MAX_STANDING_ENEMIES) return applyEnemyEffect(state, context, effect.otherwise);
+      const definition = getEnemyDefinition(effect.enemy);
+      const summoned = makeEnemy({ id: `${enemyId}-summon-${state.round}`, definitionId: definition.id, name: definition.name, parts: { ...definition.parts } });
+      return withLog({ ...state, enemies: [...state.enemies, summoned] }, t.combat.messages.enemySummons(enemyName, context.label, definition.name));
+    }
+    case "hide": {
+      const enemies = state.enemies.map((item) => item.id === enemyId && !hasCondition(item, "hidden") ? { ...item, conditions: [...item.conditions, "hidden" as const] } : item);
+      return withLog({ ...state, enemies }, t.combat.messages.enemyHides(enemyName, context.label));
     }
     case "stealCard": {
       const enemy = state.enemies.find((item) => item.id === enemyId)!;
@@ -640,6 +684,8 @@ function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyInte
 
   if (action.endsRage) nextState = { ...nextState, enemies: nextState.enemies.map((item) => item.id === enemyId ? { ...item, rage: false } : item) };
   nextState = applyEnemyEffect(nextState, { enemyId, enemyName: enemy.name, action: intent.action, label: intent.label, target }, action.effect);
+  // Atacar delata a un enemigo oculto.
+  if (needsTarget(action.effect)) nextState = { ...nextState, enemies: nextState.enemies.map((item) => item.id === enemyId ? { ...item, conditions: item.conditions.filter((id) => id !== "hidden") } : item) };
 
   const currentEnemy = nextState.enemies.find((item) => item.id === enemyId);
   if (currentEnemy && !currentEnemy.rage) {
