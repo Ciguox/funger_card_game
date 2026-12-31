@@ -412,6 +412,11 @@ export const es = {
   },
   combat: {
     battlefield: "Campo de combate",
+    rolls: {
+      d20: (value: number, bonus: number, success: boolean) => `${value}${bonus ? ` +${bonus}` : ""} · ${success ? "Acierta" : "Falla"}`,
+      hit: (heads: boolean) => heads ? "☀ Acierta" : "☾ Falla",
+      chance: (heads: boolean) => heads ? "☀ Cara" : "☾ Cruz",
+    },
     round: (round: string) => `Ronda ${round}`,
     visitedRooms: (count: number) => `Salas visitadas: ${count}`,
     enemies: "Enemigos",

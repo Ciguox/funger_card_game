@@ -742,7 +742,7 @@ body {
 }
 
 @keyframes card-travel-to-pile {
-  0% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); }
+  0% { opacity: 1; transform: translate(calc(-50% + var(--start-x, 0px)), calc(-50% + var(--start-y, 0px))) scale(1) rotate(0); }
   55% { opacity: .9; transform: translate(calc(-50% + var(--exit-mid-x)), calc(-50% + var(--exit-mid-y))) scale(.72) rotate(4deg); }
   100% { opacity: 0; transform: translate(calc(-50% + var(--exit-x)), calc(-50% + var(--exit-y))) scale(.16) rotate(12deg); }
 }
@@ -925,3 +925,21 @@ body {
 .bestiary-figure-part span { color: var(--muted); font-size: 11px; }
 .bestiary-figure-part strong { color: #ead9b7; font: 600 18px ui-monospace, monospace; }
 @media (max-width: 720px) { .bestiary-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }.bestiary-list { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
+/* Tiradas visibles: d20 que gira o moneda que se lanza sobre quien tira (interfaz/combate.md#tiradas-visibles). */
+.roll-blocker { position: fixed; z-index: 60; inset: 0; cursor: wait; }
+.roll-tokens { position: absolute; z-index: 30; top: 10px; left: 50%; display: flex; gap: 10px; transform: translateX(-50%); pointer-events: none; }
+.roll-token { display: grid; justify-items: center; gap: 5px; animation: roll-token-in .18s ease-out both; }
+.roll-token small { padding: 2px 8px; border: 1px solid #6d5631; border-radius: 999px; background: #120f0ce6; color: #ead9b7; font: 700 10px ui-monospace, monospace; letter-spacing: .04em; white-space: nowrap; animation: roll-caption-in .2s .6s ease-out both; }
+.roll-token.success small { border-color: #5f8f55; color: #b9e3a6; }
+.roll-token.failure small { border-color: #9a4a3e; color: #f0a796; }
+.roll-die { display: grid; width: 52px; height: 52px; place-items: center; background: linear-gradient(145deg, #f3d48a, #b8862f 55%, #7a5418); clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); filter: drop-shadow(0 6px 10px #000c); animation: roll-die-spin .6s cubic-bezier(.2, .7, .3, 1) both; }
+.roll-die span { color: #2a1b08; font: 800 19px ui-monospace, monospace; animation: roll-caption-in .12s .5s ease-out both; }
+.roll-coin { position: relative; width: 46px; height: 46px; transform-style: preserve-3d; animation: roll-coin-heads .6s cubic-bezier(.25, .8, .35, 1) both; }
+.roll-coin.tails { animation-name: roll-coin-tails; }
+.roll-coin-face { position: absolute; display: grid; inset: 0; place-items: center; border: 3px solid #8a6424; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fbe3a0, #c9973c 60%, #8a6424); box-shadow: 0 6px 12px #000c; color: #4a3108; font-size: 22px; backface-visibility: hidden; }
+.roll-coin-face.back { transform: rotateY(180deg); }
+@keyframes roll-token-in { from { opacity: 0; transform: translateY(-8px) scale(.7); } }
+@keyframes roll-caption-in { from { opacity: 0; transform: translateY(-3px); } }
+@keyframes roll-die-spin { from { transform: rotate(-720deg) scale(.55); } 70% { transform: rotate(18deg) scale(1.12); } to { transform: none; } }
+@keyframes roll-coin-heads { from { transform: translateY(0) rotateY(0); } 45% { transform: translateY(-22px) rotateY(900deg); } to { transform: translateY(0) rotateY(1800deg); } }
+@keyframes roll-coin-tails { from { transform: translateY(0) rotateY(0); } 45% { transform: translateY(-22px) rotateY(990deg); } to { transform: translateY(0) rotateY(1980deg); } }

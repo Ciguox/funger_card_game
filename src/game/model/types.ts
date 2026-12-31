@@ -124,7 +124,17 @@ export interface CombatState {
    * una copia ilusoria (`illusion:<id>`) de cada enemigo en pie. Se coloca al empezar cada fase del jugador.
    */
   illusions: Record<string, string[]>;
+  /** Tiradas que han decidido un resultado, en orden, para mostrarlas (interfaz/combate.md#tiradas-visibles). */
+  rolls: CombatRoll[];
 }
+
+/**
+ * Tirada visible: un d20 (apuntar a la cabeza) o una moneda (probabilidades del 50%). `ownerId` es el integrante o
+ * enemigo que tira. En la moneda, `heads` es acertar (`hit`) o la primera rama de una probabilidad (`chance`).
+ */
+export type CombatRoll =
+  | { kind: "d20"; ownerId: string; value: number; bonus: number; success: boolean }
+  | { kind: "coin"; ownerId: string; meaning: "hit" | "chance"; heads: boolean };
 
 export interface PendingLootChoice {
   cardInstanceId: string;

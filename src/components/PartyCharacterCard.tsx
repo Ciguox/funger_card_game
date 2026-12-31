@@ -16,7 +16,7 @@ interface PartyCharacterCardProps extends HTMLAttributes<HTMLElement> {
   statusTransitions?: StatusTransitions;
 }
 
-export function PartyCharacterCard({ character, visualEffect, statusTransitions, className = "", ...articleProps }: PartyCharacterCardProps) {
+export function PartyCharacterCard({ character, visualEffect, statusTransitions, className = "", children, ...articleProps }: PartyCharacterCardProps) {
   const visualEffects = visualEffect ? Array.isArray(visualEffect) ? visualEffect : [visualEffect] : [];
   return (
     <article className={`panel party-character-card party-card ${character.alive ? "" : "fallen"} ${className}`} {...articleProps}>
@@ -34,6 +34,7 @@ export function PartyCharacterCard({ character, visualEffect, statusTransitions,
         <PartyResource label={t.resourceLabels.hunger} current={character.hunger.current} max={character.hunger.max} color="gold" />
         <PartyResource label={t.resourceLabels.sanity} current={character.sanity.current} max={character.sanity.max} color="blue" />
       </div>
+      {children}
     </article>
   );
 }

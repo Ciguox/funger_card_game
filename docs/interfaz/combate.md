@@ -23,13 +23,18 @@ Las reglas que representa esta pantalla están en [../diseno/combate.md](../dise
 - Las cartas se muestran centradas, una junto a otra y sin barra de desplazamiento mientras quepan en el ancho disponible. Cuando la mano excede ese espacio, se solapan proporcionalmente al número de cartas y al espacio; siguen pudiéndose seleccionar y arrastrar.
 - Los botones de **Robo**, **Descarte** y, si corresponde, **Consumidas** flanquean la mano: Robo a la izquierda; Descarte y Consumidas a la derecha, apilados junto a **Terminar fase**. Las cartas se centran en el espacio restante. Cada botón abre una vista de las cartas de esa zona, con su cantidad; la vista se cierra con la X, con Esc o al pulsar fuera de ella.
 - No se muestra un panel de registro de acciones de combate.
-- **Tiradas visibles:** las tiradas que deciden un resultado (la tirada de 20 caras al apuntar a la cabeza, el 50% de la Ceguera, los fallos de Cólera y Sobrecarga y las probabilidades de Destrozo y Garra hidráulica) se muestran siempre, con animaciones propias que enseñan el resultado y si acierta o falla. **Por definir:** la forma y la duración de esas animaciones.
+- **Tiradas visibles:** las tiradas que deciden un resultado (la tirada de 20 caras al apuntar a la cabeza, el 50% de la Ceguera, los fallos de Cólera y Sobrecarga y las probabilidades de Destrozo y Garra hidráulica) se muestran siempre, con animaciones propias que enseñan el resultado y si acierta o falla. Aparecen sobre quien tira, sea un integrante o un enemigo, son breves y no se pueden saltar:
+  - **Dado:** la tirada de 20 caras es un d20 dorado que gira unos 0,6 s y se detiene en el resultado; debajo, el resultado con el modificador (la Daga) y «Acierta» o «Falla».
+  - **Moneda:** cada tirada del 50% es una moneda que se lanza al aire y cae en cara (☀) o cruz (☾). Si decide un acierto (Ceguera, Cólera, Sobrecarga), cara es «Acierta» y cruz «Falla»; si elige entre dos efectos (Destrozo, Garra hidráulica), se lee «Cara» o «Cruz».
+  - **Duración:** el giro sigue la velocidad de animación de los ajustes y el resultado queda a la vista 0,6 s más. Mientras dura la tirada de un integrante no se puede jugar: la carta viaja al descarte a la vez que gira la tirada y su efecto se aplica al terminar; la moneda de un enemigo sale con su aviso y el aviso aparece al caer la moneda.
+  - **Por definir:** cómo se muestran las probabilidades distintas del 50%, que ahora no tiene ninguna acción.
 
 ## Selección de objetivo
 
 - Al seleccionar una carta, una flecha visual indica quién la usa y hacia qué objetivo.
 - Al seleccionar una carta válida, los objetivos se marcan con un borde dorado oscuro que se ilumina al pasar el cursor; se elige haciendo clic directamente en la parte o el personaje.
 - Las cartas también se pueden arrastrar desde la mano: al pasar sobre una parte del enemigo o un personaje válido, el objetivo se resalta con borde dorado y al soltar se ejecuta la carta. Los bloqueos y consumibles se sueltan sobre el personaje objetivo.
+- La carta jugada viaja al Descarte (o a Consumidas) desde donde se soltó; si se jugó con clic, desde su sitio en la mano.
 
 ## Ilusiones
 

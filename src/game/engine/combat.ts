@@ -4,6 +4,7 @@ import { ENEMY_DEFINITIONS, getEnemyDefinition } from "../content/enemies";
 import { EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE } from "../content/items";
 import { t } from "../../i18n";
 import type {
+  CombatRoll,
   ActionResult,
   ActiveDefense,
   BodyPartName,
@@ -215,6 +216,7 @@ export function startCombat(
     roundsCompleted: 0,
     bossArrived,
     illusions: {},
+    rolls: [],
   };
 
   for (const character of state.party) {
@@ -370,16 +372,20 @@ export function playCard(
     let damage = definition.damage;
     if (starving) damage = Math.floor(damage / 2);
     let seed = nextState.seed;
+    const rolls: CombatRoll[] = [];
     if (hit && hasCondition(actor, "blind")) {
       const blindRoll = nextRandom(seed);
       seed = blindRoll.seed;
       hit = blindRoll.value >= 0.5;
+      rolls.push({ kind: "coin", ownerId: actor.id, meaning: "hit", heads: hit });
     }
     if (hit && targetPart === "head" && enemy.parts.legs.current > 0) {
       const result = rollD20(seed);
       seed = result.seed;
       hit = result.roll + definition.headBonus >= 20;
+      rolls.push({ kind: "d20", ownerId: actor.id, value: result.roll, bonus: definition.headBonus, success: hit });
     }
+    nextState = { ...nextState, rolls: [...nextState.rolls, ...rolls] };
 
     let enemies = nextState.enemies;
     let reactionLog: string[] = [];
@@ -546,6 +552,11 @@ function needsTarget(effect: EnemyActionEffect): boolean {
   return effect.kind === "attack" || effect.kind === "stealCard";
 }
 
+/** Solo las probabilidades del 50% se muestran con una moneda; las demás aún no tienen tirada visible. */
+function withCoin(state: CombatState, ownerId: string, chance: number, meaning: "hit" | "chance", heads: boolean): CombatRoll[] {
+  return chance === 0.5 ? [...state.rolls, { kind: "coin", ownerId, meaning, heads }] : state.rolls;
+}
+
 function withLog(state: CombatState, message: string): CombatState {
   return { ...state, log: [...state.log, message] };
 }
@@ -563,7 +574,8 @@ function applyEnemyEffect(state: CombatState, context: EnemyActionContext, effec
     }
     case "chance": {
       const roll = nextRandom(state.seed);
-      return applyEnemyEffect({ ...state, seed: roll.seed }, context, roll.value < effect.chance ? effect.then : effect.else);
+      const heads = roll.value < effect.chance;
+      return applyEnemyEffect({ ...state, seed: roll.seed, rolls: withCoin(state, enemyId, effect.chance, "chance", heads) }, context, heads ? effect.then : effect.else);
     }
     case "destroyOwnPart": {
       const enemies = state.enemies.map((item) => item.id === enemyId
@@ -575,7 +587,7 @@ function applyEnemyEffect(state: CombatState, context: EnemyActionContext, effec
       let nextState = state;
       if (effect.missChance !== undefined) {
         const roll = nextRandom(nextState.seed);
-        nextState = { ...nextState, seed: roll.seed };
+        nextState = { ...nextState, seed: roll.seed, rolls: withCoin(nextState, enemyId, effect.missChance, "hit", roll.value >= effect.missChance) };
         if (roll.value < effect.missChance) return withLog(nextState, texts.miss?.(enemyName) ?? t.combat.messages.enemyMiss(enemyName, context.label));
       }
       const result = hurtCharacter(nextState, target!.id, effect.damage);

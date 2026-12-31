@@ -8,7 +8,7 @@ Este es el único documento que recoge el avance. Al terminar una tarea, actuali
 ## Fases
 
 1. **Modelo de datos y motor mínimo — completada.** Estructura React/TypeScript/Vite, modelo de partida, mazos, recursos, combate por partes, turnos y condiciones de victoria y derrota.
-2. **Combate jugable — completada.** Zombi y guardia; intenciones enemigas, ataques, Ira, Soborno, sangrado, selección de objetivos, arrastrar y soltar, tooltips y vistas de robo, descarte y consumibles usados.
+2. **Combate jugable — completada.** Zombi y guardia; intenciones enemigas, ataques, Ira, Soborno, sangrado, selección de objetivos, arrastrar y soltar, tiradas visibles (d20 y moneda sobre quien tira), tooltips y vistas de robo, descarte y consumibles usados.
 3. **Exploración — completada.** Mapa reproducible de cinco pisos con la progresión de regiones (Prisiones, Cavernas o Espesura, Minas o Espesura, Laboratorio y El núcleo), cada uno con 4–6 capas de 1–4 salas; conexiones entre capas y pisos; máximo de 1/2/3 enemigos, requisito de reclutamiento de 1/2/3 puntos y comida escalada hasta el tercer piso; party persistente y desgaste de hambre y cordura cada dos salas. Vista horizontal de destinos y modal para las salas sin combate.
 4. **Sistemas de partida — implementada.** Despensas escaladas por piso, botín ponderado asignable durante el combate, Daga, eventos de susurros y alijo, reclutamiento con consumibles del inventario o de cualquier integrante, inventario general, equipamiento con límites de mazo y copias, huida por cordura, carne por inanición, jefe perseguidor y selección de dificultad.
 5. **Presentación — parcial.** Los colores por región son provisionales: cambian el degradado del fondo y el tono de la interfaz (los de Prisiones son los originales). Falta la exploración en primera persona, las ilustraciones por capas, las transiciones, «Mirar atrás», el acabado del inventario y la coreografía completa de las ilusiones de [interfaz/combate.md](interfaz/combate.md#ilusiones) (ahora los paneles solo aparecen desde el centro y se reparten).
@@ -47,9 +47,8 @@ El mapa y la partida actual solo viven en memoria; no hay guardado ni reanudaci�
 
 Cambios decididos que el código aún no refleja. Al implementar uno, quítalo de esta lista.
 
-1. **Tiradas visibles** ([interfaz/combate.md](interfaz/combate.md#mano)): las tiradas de dado y los fallos se resuelven en el motor, pero la interfaz no las muestra con animaciones propias, cuya forma está «Por definir».
-2. **Simulador de balance** ([tecnico/herramientas.md](tecnico/herramientas.md#herramientas-de-balance-previstas)): el bot de reglas sencillas, el resumen de métricas y los valores ajustables agrupados en `content/tuning.ts`.
-3. **Telemetría local** ([tecnico/herramientas.md](tecnico/herramientas.md#herramientas-de-balance-previstas)): el resumen de cada partida real guardado en el navegador y su exportación en JSON.
+1. **Simulador de balance** ([tecnico/herramientas.md](tecnico/herramientas.md#herramientas-de-balance-previstas)): el bot de reglas sencillas, el resumen de métricas y los valores ajustables agrupados en `content/tuning.ts`.
+2. **Telemetría local** ([tecnico/herramientas.md](tecnico/herramientas.md#herramientas-de-balance-previstas)): el resumen de cada partida real guardado en el navegador y su exportación en JSON.
 
 ## Decisiones pendientes
 

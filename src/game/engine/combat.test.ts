@@ -383,3 +383,21 @@ describe("el Coloso", () => {
     expect(result.party.map((member) => member.sanity.current)).toEqual(state.party.map((member) => member.sanity.current - 2));
   });
 });
+
+describe("tiradas visibles", () => {
+  it("registra el d20 del golpe a la cabeza y la moneda de la ceguera de quien juega", () => {
+    const { card, state } = createCombat("short_sword", { conditions: ["blind"] });
+    const result = playCard(state, card.instanceId, "enemy", "head").state;
+    const [coin, ...rest] = result.rolls;
+    expect(coin).toMatchObject({ kind: "coin", ownerId: "hero", meaning: "hit" });
+    if (coin.kind === "coin" && coin.heads) expect(rest).toEqual([expect.objectContaining({ kind: "d20", ownerId: "hero", bonus: 0 })]);
+    else expect(rest).toEqual([]);
+  });
+
+  it("lanza una moneda por el enemigo cuyo ataque tiene un 50 % de fallar", () => {
+    const { state } = createCombat("basic_block", { health: 30 });
+    const ended = endPlayerPhase(state).state;
+    const wrath = { ...ended, enemies: ended.enemies.map((enemy) => ({ ...enemy, intent: { ...enemy.intent!, action: "wrath" as const } })) };
+    expect(resolveEnemyPhase(wrath).state.rolls).toEqual([expect.objectContaining({ kind: "coin", ownerId: "enemy", meaning: "hit" })]);
+  });
+});
