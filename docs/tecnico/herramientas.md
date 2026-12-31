@@ -34,6 +34,10 @@ Las pruebas de React Testing Library recorren los flujos principales en jsdom: t
 
 Para probar un flujo, conviene activar el modo desarrollador y saltar al punto que interesa con las funciones de depuración en lugar de jugar hasta él. Con la velocidad «Sin animaciones», los temporizadores de animación duran 0 ms.
 
+## Versión publicada
+
+Cada push a `main` o `development` ejecuta los tests, compila y publica el juego en GitHub Pages (`.github/workflows/pages.yml`), en `https://ciguox.github.io/funger_card_game/`, para probarlo desde el móvil. El build usa rutas relativas (`base: "./"` en `vite.config.ts`). Los ajustes, el bestiario y el modo desarrollador se guardan en el navegador de cada dispositivo.
+
 ## Herramientas de balance previstas
 
 Los objetivos de balance de [../estado.md](../estado.md#valores-provisionales-para-validar-en-pruebas) aún no se pueden medir. Están planificadas, sin implementar:
