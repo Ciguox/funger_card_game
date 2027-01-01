@@ -17,6 +17,16 @@ const DOOR_ART = byFileName(import.meta.glob<string>("../assets/images/environme
 /** Personajes cuyo archivo no se llama como su id. */
 const CHARACTER_FILES: Record<string, string> = { explorer: "thief" };
 
+/** Ilustraciones de enemigo cuyo archivo no se llama como su id: las piezas del Coloso. */
+const ENEMY_FILES: Record<string, string> = {
+  pursuer_boss: "colosus",
+  pursuer_boss_torso: "colosus_body",
+  shock_tentacle: "colosus_tentacle_1",
+  burning_tentacle: "colosus_tentacle_2",
+  crushing_tentacle: "colosus_tentacle_3",
+  constricting_tentacle: "colosus_tentacle_4",
+};
+
 /** Ilustración de respaldo de las puertas y de las regiones. */
 const DEFAULT_ART = "default";
 
@@ -37,16 +47,25 @@ export interface EnemyArtLayer {
   url: string;
 }
 
+function findEnemyArt(name: string): string | undefined {
+  return ENEMY_ART[ENEMY_FILES[name] ?? name];
+}
+
+/** Capa de una extremidad, con el mismo lienzo que el cuerpo de su dueño. */
+export function getLimbArt(limbId: string): string | undefined {
+  return findEnemyArt(limbId);
+}
+
 /**
  * Ilustración de un enemigo: por capas (`<id>_<parte>.webp`) o de cuerpo entero (`<id>.webp`). Si falta la forma
  * preferida se usa la otra; vacío si no tiene ninguna.
  */
 export function getEnemyArt(enemyId: string, prefer: "layers" | "whole"): EnemyArtLayer[] {
   const layers = LAYER_ORDER.flatMap((part) => {
-    const url = ENEMY_ART[`${enemyId}_${part}`];
+    const url = findEnemyArt(`${enemyId}_${part}`);
     return url ? [{ part, url }] : [];
   });
-  const whole = ENEMY_ART[enemyId];
+  const whole = findEnemyArt(enemyId);
   if (whole && (prefer === "whole" || layers.length === 0)) return [{ part: null, url: whole }];
   return layers;
 }

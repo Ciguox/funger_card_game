@@ -34,10 +34,12 @@ export function getActionThreat(effect: EnemyActionEffect): number {
   }
 }
 
+/** Amenaza media por ronda. La de un enemigo con extremidades es la de todas ellas, contando lo que tardan en recargar. */
 export function getEnemyThreat(definitionId: string): number {
-  const { actions } = getEnemyDefinition(definitionId);
+  const { actions, limbs, limb } = getEnemyDefinition(definitionId);
+  if (limbs) return limbs.reduce((sum, id) => sum + getEnemyThreat(id), 0);
   const total = actions.reduce((sum, action) => sum + action.weight, 0);
-  return total === 0 ? 0 : actions.reduce((sum, { action, weight }) => sum + weight * getActionThreat(ENEMY_ACTIONS[action].effect), 0) / total;
+  return total === 0 ? 0 : actions.reduce((sum, { action, weight }) => sum + weight * getActionThreat(ENEMY_ACTIONS[action].effect), 0) / total / ((limb?.recharge ?? 0) + 1);
 }
 
 /** La forma más corta de derrotar a un enemigo: romper las piernas y rematar la cabeza, o ir al torso. */

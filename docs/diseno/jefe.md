@@ -17,28 +17,29 @@
 
 ## El Coloso
 
-Un autómata gigante poseído por la corrupción, custodio del Núcleo. No suelta botín. Valores provisionales.
+Un autómata gigante poseído por la corrupción, custodio del Núcleo. No suelta botín. Se compone de un **cuerpo** y **cuatro tentáculos**, cada uno con su propia vida. Valores provisionales.
 
-| Cabeza | Torso | Piernas |
-| ---: | ---: | ---: |
-| 20 | 150 | 40 |
+- **Cuerpo:** 150 de vida en una sola parte. No tiene acciones por ahora. **Destruirlo es la única forma de derrotar al Coloso**; los tentáculos caen con él.
+- **Tentáculos:** 12 de vida cada uno. Son los que atacan, cada uno siempre con la misma acción:
 
-| Acción | Peso | Efecto |
-| --- | ---: | --- |
-| Pisotón | 30 | 6 de daño. |
-| Descarga | 20 | 3 de daño y Confuso. |
-| Llamarada corrupta | 20 | 4 de daño y Quemadura. |
-| Garra hidráulica | 15 | 5 de daño; con un 50% de probabilidad, además Huesos rotos. |
-| Susurro de la corrupción | 14 | Todos los integrantes vivos pierden 2 de cordura. |
-| Fallo de sistema | 1 | Sin efecto. |
+| Tentáculo | Acción | Recarga |
+| --- | --- | ---: |
+| Eléctrico | **Descarga:** 3 de daño y Confuso. | 1 turno |
+| Ardiente | **Llamarada corrupta:** 4 de daño y Quemadura. | 1 turno |
+| Aplastante | **Aplastamiento:** 6 de daño. | 2 turnos |
+| Constrictor | **Constricción:** 5 de daño; con un 50% de probabilidad, además Huesos rotos. | 2 turnos |
 
-- **Ira — Sobrecarga:** 10 de daño con un 50% de probabilidad de fallar; la Ira termina después. Entra en Ira al **perder una parte** sin caer (en la práctica, las piernas) y al recibir una **Purga**. Su intención cambia a Sobrecarga en ese momento, para que el jugador la vea venir.
-- Los efectos de estado están en [efectos-de-estado.md](efectos-de-estado.md).
+- **Recarga:** tras atacar, un tentáculo pasa sin actuar los turnos de su recarga. Al empezar el combate, los de 1 turno tienen el ataque preparado y los de 2 atacan desde la segunda ronda.
+- **Regeneración:** un tentáculo destruido pierde el ataque que preparaba y no actúa durante **2 turnos**: la fase enemiga de esa ronda y la de la siguiente. Después vuelve con toda su vida y el ataque preparado. No hay límite de veces.
+- **En solitario:** el tentáculo eléctrico apunta siempre al único personaje y puede dejarlo sin cartas una ronda de cada dos. Es intencionado: penaliza enfrentarse solo al Coloso.
+- **Puntería:** los ataques contra el cuerpo y los tentáculos aciertan siempre, salvo por los efectos de estado de quien ataca.
+- **Ilusiones:** el cuerpo y los pilares no se duplican; solo se copian los tentáculos en pie ([combate.md](combate.md#ilusiones)).
+- No tiene Ira. Los efectos de estado están en [efectos-de-estado.md](efectos-de-estado.md).
 
 ## Pilares de contención
 
 - Solo en la sala del jefe: el Coloso aparece entre dos pilares. Si irrumpe en otro combate, llega sin ellos.
 - Cada pilar tiene **25 de vida** en una sola parte, que los ataques siempre aciertan. No actúan y no hace falta romperlos para ganar: el combate termina al derrotar al Coloso.
-- **Purga:** al romperse un pilar, el Coloso recibe **40 de daño en el torso**, queda **Confuso** una ronda y entra en Ira. La Purga puede derrotarlo.
+- **Purga:** al romperse un pilar, el cuerpo del Coloso recibe **40 de daño** y **todos los tentáculos en pie quedan destruidos** y empiezan a regenerarse. Los que ya lo estaban no reinician su regeneración. La Purga puede derrotarlo.
 
-**Por definir:** los valores definitivos del Coloso, los pilares, el Altar y la Traición.
+**Por definir:** las habilidades del cuerpo del Coloso y los valores definitivos del Coloso, los pilares, el Altar y la Traición.

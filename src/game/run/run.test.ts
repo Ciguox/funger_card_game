@@ -230,6 +230,9 @@ describe("armería", () => {
     expect(choices).toHaveLength(1);
     expect(["long_sword", "shield"]).toContain(choices[0]);
     expect(finishRoomCombat(run, "defeat", run.party, run.seed).pendingRoomInteraction).toBeNull();
+    // Los tentáculos no se nombran aparte en la causa de la derrota.
+    const defeat = finishRoomCombat(run, "defeat", run.party, run.seed, 0, false, ["containment_pillar", "pursuer_boss", "shock_tentacle", "crushing_tentacle"]).defeat;
+    expect(defeat?.enemyIds).toEqual(["containment_pillar", "pursuer_boss"]);
   });
 });
 

@@ -18,16 +18,14 @@ export const ENEMY_ACTIONS: Record<EnemyActionId, EnemyActionDefinition> = {
   bribe: { icon: "🃏", effect: { kind: "stealCard", max: 3, onEmpty: "rage" } },
   wrath: { icon: "🔥", effect: { kind: "attack", damage: 8, missChance: 0.5 }, endsRage: true },
   hesitate: { icon: "…", effect: { kind: "nothing" } },
-  // El Coloso (docs/diseno/jefe.md). Valores provisionales.
-  stomp: { icon: "🦶", effect: { kind: "attack", damage: 6 } },
+  // Los tentáculos del Coloso (docs/diseno/jefe.md). Valores provisionales.
+  crush: { icon: "💥", effect: { kind: "attack", damage: 6 } },
   discharge: { icon: "⚡", effect: { kind: "attack", damage: 3, condition: "confused" } },
   corrupt_flame: { icon: "☄️", effect: { kind: "attack", damage: 4, condition: "burned" } },
-  hydraulic_claw: {
-    icon: "🦾",
+  constriction: {
+    icon: "🦴",
     effect: { kind: "chance", chance: 0.5, then: { kind: "attack", damage: 5, condition: "broken_bones" }, else: { kind: "attack", damage: 5 } },
   },
-  corruption_whisper: { icon: "🌀", effect: { kind: "sanityAll", amount: 2 } },
-  system_fault: { icon: "⚙️", effect: { kind: "nothing" } },
   overload: { icon: "💢", effect: { kind: "attack", damage: 10, missChance: 0.5 }, endsRage: true },
   // Enemigos por región (docs/diseno/enemigos.md). Valores provisionales.
   hound_bite: { icon: "🦷", effect: { kind: "attack", damage: 3 } },

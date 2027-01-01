@@ -6,7 +6,7 @@ Cada región tiene sus propios enemigos en sus combates ([mazmorra.md](mazmorra.
 
 - **Partes:** vida de cabeza / torso / piernas. Como referencia, un integrante tiene 15 de vida y la Espada corta hace 4 de daño (la Espada larga, 6). La vida total crece con el piso: unos 10–55 en Prisiones y hasta 60–90 en El núcleo.
 - **Acciones:** cada enemigo tiene tres acciones con un 33% de probabilidad cada una y **Vacilación** con un 1%, salvo que se indiquen otros pesos.
-- **Ira:** la acción que usa en Ira y qué la provoca. «Al perder una parte» es la regla del Coloso: si pierde una parte sin caer, su siguiente acción es la de Ira.
+- **Ira:** la acción que usa en Ira y qué la provoca. «Al perder una parte»: si pierde una parte sin caer, su siguiente acción es la de Ira.
 - **🆕** marca una mecánica propia de estas fichas ([lista](#mecánicas-propias)). Todo lo demás usa los efectos de los demás enemigos: daño, sangrado, efectos de estado, probabilidades del 50% (con moneda), robar cartas del mazo y quitar cordura a todo el grupo.
 - **Ilustración:** el emoji provisional del bestiario hasta que haya arte.
 
@@ -60,7 +60,7 @@ Cada región tiene sus propios enemigos en sus combates ([mazmorra.md](mazmorra.
 | 🪰 **Señor de las moscas** | Monstruo | 6 / 45 / 12 | **Enjambre:** todos pierden 2 de cordura. **Picadura infecta:** 3 de daño y Envenenado. **Podredumbre:** 3 de daño y Gangrena. | Plaga (10 de daño, 50% de fallar), al perder una parte | Antídoto 3 · Hierba verde 2 · Whisky 2 |
 | 🧫 **In vitro** | Experimento | 3 / 30 / 6 | **Pulso psíquico:** el objetivo pierde 3 de cordura 🆕. **Absorción** 🆕: recupera 6 de vida. **Grito mental:** 50% de dejar Confuso. | — | Agua 3 · Antídoto 2 |
 | 🥚 **Embrión** | Experimento | 2 / 12 / 3 | **Crecer** 🆕: recupera 4 de vida. **Latido:** todos pierden 1 de cordura. **Zarcillo:** 3 de daño y Gangrena. | — | Carne 2 · Hierba verde 2 |
-| ⚙️ **Prototipo de Guardián** | Constructo | 8 / 60 / 16 | **Puño hidráulico:** 7 de daño. **Descarga:** 3 de daño y Confuso. **Sobrecalentamiento:** 50% de causar 8 de daño; 50% de destruir sus propias piernas. | Sobrecarga (como el Coloso), al perder una parte | Escudo 2 · Espada larga 2 · Guiso 2 · Agua 2 |
+| ⚙️ **Prototipo de Guardián** | Constructo | 8 / 60 / 16 | **Puño hidráulico:** 7 de daño. **Descarga:** 3 de daño y Confuso. **Sobrecalentamiento:** 50% de causar 8 de daño; 50% de destruir sus propias piernas. | Sobrecarga (10 de daño con un 50% de fallar), al perder una parte | Escudo 2 · Espada larga 2 · Guiso 2 · Agua 2 |
 | 👼 **Ángel Blanco** | Espectro | 8 / 55 / 14 | **Juicio:** 8 de daño. **Resplandor:** 3 de daño; con un 50%, además Ceguera. **Himno:** todos pierden 3 de cordura. | Ira divina (12 de daño, 50% de fallar), al perder una parte | Whisky 2 · Vino 2 · Agua 2 · Escudo 1 |
 
 ## Encuentros
@@ -81,7 +81,7 @@ Cada combate elige con estos pesos un tipo de enemigo y lo repite tantas veces c
 
 1. **Quitar cordura o hambre al objetivo:** un ataque puede restar cordura o hambre al integrante golpeado, además del daño.
 2. **Curar:** el enemigo recupera vida en su parte más dañada sin superar el máximo; nunca devuelve una parte destruida. La Plegaria del Sacerdote elige al enemigo más herido, incluido él mismo; Regenerar, Absorción y Crecer solo le curan a él.
-3. **Grito de mando:** los demás enemigos vivos que tengan acción de Ira entran en Ira y cambian su intención a esa acción, como el Coloso al perder una parte. Si no hay ninguno, no hace nada.
+3. **Grito de mando:** los demás enemigos vivos que tengan acción de Ira entran en Ira y cambian su intención a esa acción. Si no hay ninguno, no hace nada.
 4. **Invocar:** la Madre Murciélago añade un Murciélago al combate si hay menos de tres enemigos. El invocado cuenta para el bestiario y suelta botín como cualquier otro.
 5. **Oculto:** un efecto de estado de los enemigos. Cada ataque contra un enemigo oculto tiene un 50% de fallar, con su moneda, como la Ceguera. Se pierde al atacar y dura hasta entonces.
 

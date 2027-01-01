@@ -4,19 +4,18 @@ import { ROLL_HOLD_MS, ROLL_SPIN_MS, RollTokens } from "../../components/RollTok
 import { loseCombat, winCombat } from "../../game/debug/debug";
 import { useSettings } from "../../persistence/settings";
 import { getCardDefinition } from "../../game/content/cards";
-import { getEnemyDefinition } from "../../game/content/enemies";
+import { getEnemyDefinition, getPartName } from "../../game/content/enemies";
 import { EmptyPartySlot, PartyCharacterCard, type PartyVisualEffect } from "../../components/PartyCharacterCard";
 import { STATUS_ICONS, useStatusTransitions } from "../../components/statusEffects";
 import { EnemyFigure } from "../../components/EnemyFigure";
 import { GameCardFace } from "../../components/GameCardFace";
 import { useEscape } from "../../components/useEscape";
 import { useFlip } from "../../components/useFlip";
-import { assignLootCard, canRestoreCharacter, discardDeadHands, discardUnassignedLoot, endPlayerPhase, getIllusionLayout, getLootRecipientError, ILLUSION_PREFIX, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot, UNASSIGNED_LOOT_OWNER_ID } from "../../game/engine/combat";
+import { assignLootCard, canRestoreCharacter, discardDeadHands, discardUnassignedLoot, endPlayerPhase, getCardLockMessage, getIllusionLayout, getLootRecipientError, ILLUSION_PREFIX, isLimbBehind, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot, UNASSIGNED_LOOT_OWNER_ID } from "../../game/engine/combat";
 import { MAX_DECK_SIZE, MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../../game/content/items";
-import type { ActionResult, BodyPartName, CardInstance, CharacterState, CombatRoll, CombatSetupEnemy, CombatState, EnemyState, ResourceKind } from "../../game/model/types";
+import type { ActionResult, BodyPartName, CardInstance, CharacterState, CombatRoll, CombatSetupEnemy, CombatState, EnemyIntent, EnemyState, ResourceKind } from "../../game/model/types";
 import { t } from "../../i18n";
 
-const PART_LABELS: Record<BodyPartName, string> = t.bodyParts;
 const BODY_PARTS: BodyPartName[] = ["head", "torso", "legs"];
 /** Lo que tarda en desvanecerse un integrante muerto, con sus cartas de la mano, antes de retirarlo (.party-card-leaving, .dying-card). */
 const DEATH_EXIT_MS = 520;
@@ -101,6 +100,8 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
   const statusTransitions = useStatusTransitions(game.party, { announceSanityOnMount: !isBossFight });
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
+  /** El último integrante sin cordura que usó las ilusiones: siguen a la vista mientras a alguien sin cordura le queden ataques. */
+  const [illusionHolderId, setIllusionHolderId] = useState<string | null>(null);
   const [draggingOverPartyId, setDraggingOverPartyId] = useState<string | null>(null);
   const [pileView, setPileView] = useState<PileView | null>(null);
   const [message, setMessage] = useState("");
@@ -136,12 +137,35 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
   );
   const isDraggingLoot = draggingCard?.ownerId === UNASSIGNED_LOOT_OWNER_ID;
   const draggingDefinition = draggingCard && !isDraggingLoot ? getCardDefinition(draggingCard.definitionId) : null;
-  // Un ataque de un integrante sin cordura muestra sus ilusiones; al soltarlo o cambiar de carta, los enemigos reales vuelven a su sitio.
+  // Un ataque de un integrante sin cordura muestra las ilusiones, que siguen ahí entre un ataque y el siguiente, también
+  // del resto sin cordura. Al cancelar, pasar a alguien con cordura o quedarse sin ataques, los reales vuelven a su sitio.
+  const isAttack = (card: CardInstance) => card.ownerId !== UNASSIGNED_LOOT_OWNER_ID && getCardDefinition(card.definitionId).kind === "attack";
   const aimingCard = selectedCard ?? draggingCard;
-  const illusionLayout = aimingCard && (selectedDefinition ?? draggingDefinition)?.kind === "attack" && game.phase === "player" ? getIllusionLayout(game, aimingCard.ownerId) : null;
-  const enemySlots = (illusionLayout ?? game.enemies.map((enemy) => enemy.id)).flatMap((slotId) => {
+  const illusionOwnerId = aimingCard && isAttack(aimingCard) ? aimingCard.ownerId
+    : illusionHolderId !== null ? game.hand.find((card) => isAttack(card) && getLockMessage(game, card) === null && getIllusionLayout(game, card.ownerId) !== null)?.ownerId ?? null : null;
+  const illusionLayout = illusionOwnerId !== null && game.phase === "player" ? getIllusionLayout(game, illusionOwnerId) : null;
+  // Las que ya se veían no repiten su aparición.
+  const illusionsEntering = illusionLayout !== null && illusionHolderId === null;
+  const enemySlots = (illusionLayout ?? game.enemies.filter((enemy) => !enemy.hostId).map((enemy) => enemy.id)).flatMap((slotId) => {
     const enemy = game.enemies.find((item) => item.id === slotId.replace(ILLUSION_PREFIX, ""));
-    return enemy ? [{ slotId, enemy }] : [];
+    // Las extremidades se dibujan con su dueño.
+    if (!enemy || enemy.hostId) return [];
+    const limbs = game.enemies.filter((item) => item.hostId === enemy.id);
+    const limbSlotIds = illusionLayout?.filter((id) => limbs.some((limb) => limb.id === id.replace(ILLUSION_PREFIX, ""))) ?? limbs.map((limb) => limb.id);
+    // Una ilusión no recibe golpes ni actúa: los efectos se ven solo sobre el enemigo real.
+    const memberIds = slotId === enemy.id ? [enemy.id, ...limbs.map((limb) => limb.id)] : [];
+    return [{
+      slotId,
+      enemy,
+      limbs: limbSlotIds.map((id): LimbSlot => {
+        const index = limbs.findIndex((limb) => limb.id === id.replace(ILLUSION_PREFIX, ""));
+        return { id, limb: limbs[index], index, behind: illusionLayout !== null && isLimbBehind(game, id) };
+      }),
+      // Solo se recolocan los enemigos que se copian enteros.
+      mixed: illusionLayout !== null && limbs.length === 0 && !getEnemyDefinition(enemy.definitionId).structure,
+      events: visualEvents.filter((event) => event.enemyId !== undefined && memberIds.includes(event.enemyId)),
+      toast: activeEnemyToast && memberIds.includes(activeEnemyToast.enemyId) ? activeEnemyToast : null,
+    }];
   });
   const visibleParty = game.party.filter((member) => !goneIds.includes(member.id));
   const pileCards = getPileCards(game, pileView);
@@ -187,6 +211,11 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
     return () => window.clearTimeout(timeout);
   }, [enemyToastQueue]);
 
+  /** Al elegir una carta, las ilusiones a la vista siguen ahí si su dueño tampoco tiene cordura. */
+  function keepIllusionsFor(card: CardInstance) {
+    setIllusionHolderId(illusionLayout !== null && getIllusionLayout(game, card.ownerId) !== null ? card.ownerId : null);
+  }
+
   function useCard(cardId: string, targetId: string, part?: BodyPartName) {
     const card = game.hand.find((item) => item.instanceId === cardId);
     const definition = card ? getCardDefinition(card.definitionId) : null;
@@ -194,6 +223,7 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
     const dropPoint = dropPointRef.current;
     dropPointRef.current = null;
     if (result.succeeded && card && definition) {
+      if (definition.kind === "attack") setIllusionHolderId(getIllusionLayout(game, card.ownerId) ? card.ownerId : null);
       const departureVisualId = ++visualSequence.current;
       const lane = handLaneRef.current?.getBoundingClientRect();
       const cardRect = handLaneRef.current?.querySelector(`[data-flip-id="${CSS.escape(cardId)}"]`)?.getBoundingClientRect();
@@ -311,6 +341,7 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
     });
     setVisualEvents(enemyVisuals);
     setSelectedCardId(null);
+    setIllusionHolderId(null);
     setMessage("");
     const enemyMessages = resolved.state.log.slice(ended.state.log.length);
     const toasts = mapEnemyMessagesToToasts(resolved.state.enemies, enemyMessages, game.round, ended.state.log.length, resolved.state.rolls.slice(ended.state.rolls.length));
@@ -354,18 +385,21 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
         <section className="battlefield" aria-label={t.combat.battlefield}>
           <div className="enemy-stage">
           <div className="enemy-list">
-            {enemySlots.map(({ slotId, enemy }) => (
+            {enemySlots.map(({ slotId, enemy, limbs, mixed, events, toast }) => (
               <EnemyPanel
-                key={`${slotId}-${illusionLayout ? "illusions" : "real"}-${visualEvents.find((event) => event.enemyId === slotId)?.id ?? "idle"}`}
+                // Una figura con extremidades no se vuelve a montar: cada una repite sus animaciones por separado.
+                key={limbs.length > 0 ? slotId : `${slotId}-${mixed ? "illusions" : "real"}-${events[0]?.id ?? "idle"}`}
                 enemy={enemy}
-                revealing={illusionLayout !== null}
-                visualEvent={visualEvents.find((event) => event.enemyId === slotId) ?? null}
+                limbs={limbs}
+                revealing={mixed && illusionsEntering}
+                limbsEntering={illusionsEntering}
+                visualEvents={events}
                 selectedDefinition={selectedDefinition}
                 draggingDefinition={draggingDefinition}
-                toast={activeEnemyToast?.enemyId === slotId ? activeEnemyToast : null}
+                toast={toast}
                 phase={game.phase}
-                onTarget={(part) => selectedCard && useCard(selectedCard.instanceId, slotId, part)}
-                onDropCard={(cardId, part) => useCard(cardId, slotId, part)}
+                onTarget={(limbId, part) => selectedCard && useCard(selectedCard.instanceId, limbId ?? slotId, part)}
+                onDropCard={(cardId, limbId, part) => useCard(cardId, limbId ?? slotId, part)}
               />
             ))}
           </div>
@@ -430,8 +464,8 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
         {(selectedDefinition || message || selectedCard) && <div className="hand-action-status">
           {isSelectedLoot && <p>{hasLootRecipientAvailable ? t.combat.lootNeedsRecipient : t.combat.lootNoRecipient}</p>}
           {isSelectedLoot && !hasLootRecipientAvailable && <button className="quiet-button" onClick={() => leaveLootInRoom(selectedCard.instanceId)}>{t.combat.leaveLoot}</button>}
-          {(selectedDefinition || message) && <p>{selectedDefinition ? selectedDefinition.kind === "attack" ? t.combat.chooseEnemyPart : t.combat.chooseCharacterTarget : message}</p>}
-          {selectedCard && <button className="quiet-button" onClick={() => setSelectedCardId(null)}>{t.combat.cancelSelection}</button>}
+          {(selectedDefinition || message) && <p>{message || (selectedDefinition?.kind === "attack" ? t.combat.chooseEnemyPart : t.combat.chooseCharacterTarget)}</p>}
+          {selectedCard && <button className="quiet-button" onClick={() => { setSelectedCardId(null); setIllusionHolderId(null); }}>{t.combat.cancelSelection}</button>}
         </div>}
         <div className="combat-hand-layout">
           <aside className="hand-left-controls"><PileHandButton buttonRef={drawButtonRef} label={t.combat.pileButtons.draw} count={drawCount} onClick={() => setPileView("draw")} /></aside>
@@ -446,10 +480,19 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
                 overlap={index === 0 ? 0 : cardOverlap}
                 arrival={drawnCardIds.includes(card.instanceId)}
                 drawButtonRef={drawButtonRef}
-                onClick={() => setSelectedCardId(card.instanceId)}
+                lockMessage={getLockMessage(game, card)}
+                onClick={() => {
+                  // Una carta bloqueada no se elige: se explica por qué.
+                  const lockMessage = getLockMessage(game, card);
+                  setSelectedCardId(lockMessage ? null : card.instanceId);
+                  keepIllusionsFor(card);
+                  setMessage(lockMessage ?? "");
+                }}
                 onDragStart={(event) => {
                   event.dataTransfer.setData("text/plain", card.instanceId);
                   event.dataTransfer.effectAllowed = "move";
+                  setMessage("");
+                  keepIllusionsFor(card);
                   setDraggingCardId(card.instanceId);
                   setSelectedCardId(card.instanceId);
                 }}
@@ -553,7 +596,7 @@ function PileHandButton({ label, count, onClick, buttonRef }: { label: string; c
   return <button ref={buttonRef} className="pile-hand-button" aria-label={t.combat.turnTooltip(label, count)} onClick={onClick}><span>{label}</span><strong>{count}</strong></button>;
 }
 
-function CardButton({ card, game, selected, disabled, overlap, arrival, drawButtonRef, onClick, onDragStart, onDragEnd }: { card: CardInstance; game: CombatState; selected: boolean; disabled: boolean; overlap: number; arrival: boolean; drawButtonRef: { current: HTMLButtonElement | null }; onClick: () => void; onDragStart: DragEventHandler<HTMLButtonElement>; onDragEnd: DragEventHandler<HTMLButtonElement> }) {
+function CardButton({ card, game, lockMessage, selected, disabled, overlap, arrival, drawButtonRef, onClick, onDragStart, onDragEnd }: { card: CardInstance; game: CombatState; lockMessage: string | null; selected: boolean; disabled: boolean; overlap: number; arrival: boolean; drawButtonRef: { current: HTMLButtonElement | null }; onClick: () => void; onDragStart: DragEventHandler<HTMLButtonElement>; onDragEnd: DragEventHandler<HTMLButtonElement> }) {
   const cardButtonRef = useRef<HTMLButtonElement>(null);
   const owner = game.party.find((member) => member.id === card.ownerId);
   const isLoot = card.ownerId === UNASSIGNED_LOOT_OWNER_ID;
@@ -565,10 +608,15 @@ function CardButton({ card, game, selected, disabled, overlap, arrival, drawButt
     cardButtonRef.current.style.setProperty("--draw-y", `${drawRect.top + drawRect.height / 2 - cardRect.top - cardRect.height / 2}px`);
   }, [arrival, card.instanceId, drawButtonRef]);
   return (
-    <button ref={cardButtonRef} data-flip-id={card.instanceId} className={`card-preview playable-card ${selected ? "selected" : ""} ${isLoot ? "unassigned-loot-card" : ""} ${arrival ? "card-draw-arrive" : ""} ${!isLoot && owner && !owner.alive ? "dying-card" : ""}`} style={{ marginLeft: overlap > 0 ? -overlap : 0 }} disabled={disabled || (!isLoot && !owner?.alive)} draggable={!disabled && (isLoot || Boolean(owner?.alive))} onDragStart={onDragStart} onDragEnd={onDragEnd} onClick={onClick}>
+    <button ref={cardButtonRef} data-flip-id={card.instanceId} className={`card-preview playable-card ${selected ? "selected" : ""} ${isLoot ? "unassigned-loot-card" : ""} ${arrival ? "card-draw-arrive" : ""} ${!isLoot && owner && !owner.alive ? "dying-card" : ""} ${lockMessage ? "locked-card" : ""}`} aria-disabled={lockMessage ? true : undefined} title={lockMessage ?? undefined} style={{ marginLeft: overlap > 0 ? -overlap : 0 }} disabled={disabled || (!isLoot && !owner?.alive)} draggable={!disabled && !lockMessage && (isLoot || Boolean(owner?.alive))} onDragStart={onDragStart} onDragEnd={onDragEnd} onClick={onClick}>
       <GameCardFace card={card} ownerName={isLoot ? t.combat.rewardInventory : owner?.name ?? t.combat.unknownCharacter} />
     </button>
   );
+}
+
+function getLockMessage(game: CombatState, card: CardInstance): string | null {
+  const owner = game.party.find((member) => member.id === card.ownerId);
+  return owner?.alive ? getCardLockMessage(owner) : null;
 }
 
 function canUseNonAttackCardOnCharacter(definition: ReturnType<typeof getCardDefinition> | null, character: CharacterState): boolean {
@@ -587,23 +635,62 @@ function pileTitle(pile: PileView): string {
   return t.combat.pile[pile];
 }
 
-function EnemyPanel({ enemy, revealing, visualEvent, selectedDefinition, draggingDefinition, toast, phase, onTarget, onDropCard }: { enemy: EnemyState; revealing: boolean; visualEvent: CombatVisualEvent | null; selectedDefinition: ReturnType<typeof getCardDefinition> | null; draggingDefinition: ReturnType<typeof getCardDefinition> | null; toast: EnemyToast | null; phase: CombatState["phase"]; onTarget: (part: BodyPartName) => void; onDropCard: (cardId: string, part: BodyPartName) => void }) {
+type AttackableDefinition = ReturnType<typeof getCardDefinition> | null;
+
+/** Zona a la que se puede apuntar: una parte del cuerpo de un enemigo o una de sus extremidades. */
+interface AimZone {
+  key: string;
+  enemy: EnemyState;
+  part: BodyPartName;
+  slot: LimbSlot | null;
+}
+
+/** Extremidad que se ve en una figura: la real o, sin cordura, también su copia (`illusion:<id>`). */
+interface LimbSlot {
+  id: string;
+  limb: EnemyState;
+  index: number;
+  behind: boolean;
+}
+
+function EnemyPanel({ enemy, limbs, revealing, limbsEntering, visualEvents, selectedDefinition, draggingDefinition, toast, phase, onTarget, onDropCard }: {
+  enemy: EnemyState;
+  /** Sus extremidades y las copias que se vean, que se apuntan aparte. */
+  limbs: LimbSlot[];
+  revealing: boolean;
+  /** Las copias de sus extremidades acaban de aparecer. */
+  limbsEntering: boolean;
+  /** Los del enemigo y los de sus extremidades, con el id real de cada uno. */
+  visualEvents: CombatVisualEvent[];
+  selectedDefinition: AttackableDefinition;
+  draggingDefinition: AttackableDefinition;
+  toast: EnemyToast | null;
+  phase: CombatState["phase"];
+  /** Sin extremidad, el objetivo es el propio enemigo. */
+  onTarget: (limbId: string | null, part: BodyPartName) => void;
+  onDropCard: (cardId: string, limbId: string | null, part: BodyPartName) => void;
+}) {
   const targetable = selectedDefinition?.kind === "attack" && !enemy.defeated;
   const canDropAttack = draggingDefinition?.kind === "attack" && !enemy.defeated && phase === "player";
-  const intent = enemy.intent;
-  const [dragOverPart, setDragOverPart] = useState<BodyPartName | null>(null);
-  const [hoveredPart, setHoveredPart] = useState<BodyPartName | null>(null);
+  const [dragOverZone, setDragOverZone] = useState<string | null>(null);
+  const [hoveredZone, setHoveredZone] = useState<string | null>(null);
   const definition = getEnemyDefinition(enemy.definitionId);
   const parts = BODY_PARTS.filter((part) => enemy.parts[part].max > 0);
+  const zones: AimZone[] = [...parts.map((part) => ({ key: part, enemy, part, slot: null })), ...limbs.map((slot) => ({ key: slot.id, enemy: slot.limb, part: "torso" as const, slot }))];
+  const aimedZone = dragOverZone ?? (targetable ? hoveredZone : null);
+  const findEvent = (enemyId: string, kind: CombatVisualEvent["kind"]) => visualEvents.find((event) => event.enemyId === enemyId && event.kind === kind) ?? null;
+  const strike = findEvent(enemy.id, "enemy-attack");
+  const bodyHit = findEvent(enemy.id, "attack");
+  const hitPart = bodyHit?.part ?? null;
   return (
-    <article className={`enemy-panel ${revealing ? "illusion-reveal" : ""} ${enemy.rage ? "is-raging" : ""} ${enemy.defeated ? "defeated" : ""} ${visualEvent?.kind === "enemy-attack" ? "enemy-strike" : ""}`}>
-      {visualEvent?.kind === "enemy-attack" && <ParticleBurst className="enemy-attack-burst" turn={(visualEvent.id * 53) % 360} />}
+    <article className={`enemy-panel ${limbs.length > 0 ? "has-limbs" : ""} ${limbs.some((slot) => slot.behind) ? "has-copies" : ""} ${revealing ? "illusion-reveal" : ""} ${enemy.rage ? "is-raging" : ""} ${enemy.defeated ? "defeated" : ""} ${strike ? "enemy-strike" : ""}`}>
+      {strike && <ParticleBurst className="enemy-attack-burst" turn={(strike.id * 53) % 360} />}
       {toast && toast.rolls.length > 0 && <RollTokens key={`rolls-${toast.id}`} rolls={toast.rolls} />}
       {toast && <div key={toast.id} className="enemy-toast" role="status" style={toast.rolls.length > 0 ? { animationDelay: `${motionMs(ROLL_SPIN_MS)}ms` } : undefined}>{toast.message}</div>}
       <div className="enemy-panel-top">
         <h2>{enemy.name}</h2>
         <div className="enemy-right">
-          {intent && !enemy.defeated && <button className="intent-icon" type="button" aria-label={t.combat.intentAriaLabel(intent.label, intent.description)} data-tooltip={t.combat.intentAriaLabel(intent.label, intent.description)}><span className="intent-emoji" aria-hidden="true">{intent.icon}</span><span className="intent-label">{intent.label}</span></button>}
+          {!enemy.defeated && enemy.intent && <IntentIcon intent={enemy.intent} />}
           {enemy.rage && <span className="rage-label">{t.combat.rage}</span>}
           {enemy.conditions.map((id) => <span key={id} className={`status-badge status-${id}`} role="img" aria-label={t.statusEffects[id].name} title={`${t.statusEffects[id].name}: ${t.statusEffects[id].description(1, 0)}`}>{STATUS_ICONS[id]}</span>)}
           {enemy.defeated && <span className="defeated-label">{t.combat.defeated}</span>}
@@ -615,49 +702,67 @@ function EnemyPanel({ enemy, revealing, visualEvent, selectedDefinition, draggin
         icon={definition.icon}
         label={t.common.illustration(enemy.name)}
         destroyedParts={parts.filter((part) => enemy.parts[part].current === 0)}
-        aimedPart={dragOverPart ?? (targetable ? hoveredPart : null)}
-        hitPart={visualEvent?.kind === "attack" ? visualEvent.part : null}
+        aimedPart={parts.find((part) => part === aimedZone) ?? null}
+        hitPart={hitPart}
+        hitId={bodyHit?.id ?? null}
+        limbs={limbs.map(({ id, limb, index, behind }) => ({
+          // Por sitio: lo que ya estaba delante no cambia al aparecer las ilusiones.
+          key: `${index}-${behind ? "behind" : "front"}`,
+          definitionId: limb.definitionId,
+          index,
+          behind,
+          entering: behind && limbsEntering,
+          lost: limb.defeated,
+          aimed: aimedZone === id,
+          hitId: findEvent(limb.id, "attack")?.id ?? null,
+          strikeId: findEvent(limb.id, "enemy-attack")?.id ?? null,
+        }))}
       />
       <div className="enemy-parts">
-        {parts.map((part) => {
-          const value = enemy.parts[part];
+        {zones.map(({ key, enemy: owner, part, slot }) => {
+          const value = owner.parts[part];
+          const alive = value.current > 0;
+          const hitEvent = visualEvents.find((event) => event.enemyId === owner.id && event.kind === "attack" && event.part === part) ?? null;
+          const limbStrike = slot ? findEvent(owner.id, "enemy-attack") : null;
           return (
             <div
-              className={`enemy-part enemy-part-${part} ${value.current === 0 ? "destroyed" : ""} ${targetable && value.current > 0 ? "aim-target" : ""} ${canDropAttack && value.current > 0 ? "drop-ready" : ""} ${dragOverPart === part ? "drop-target" : ""} ${visualEvent?.kind === "attack" && visualEvent.part === part ? "physical-impact" : ""}`}
-              key={`${part}-${visualEvent?.kind === "attack" && visualEvent.part === part ? visualEvent.id : "idle"}`}
-              role={targetable && value.current > 0 ? "button" : undefined}
-              tabIndex={targetable && value.current > 0 ? 0 : undefined}
-              onMouseEnter={() => setHoveredPart(part)}
-              onMouseLeave={() => setHoveredPart(null)}
-              onFocus={() => setHoveredPart(part)}
-              onBlur={() => setHoveredPart(null)}
-              onClick={() => { if (targetable && value.current > 0) onTarget(part); }}
+              className={`enemy-part ${slot ? `enemy-limb enemy-limb-${slot.index + 1} ${slot.behind ? "behind" : ""}` : `enemy-part-${part}`} ${alive ? "" : "destroyed"} ${targetable && alive ? "aim-target" : ""} ${canDropAttack && alive ? "drop-ready" : ""} ${dragOverZone === key ? "drop-target" : ""} ${hitEvent ? "physical-impact" : ""}`}
+              key={`${key}-${hitEvent?.id ?? "idle"}`}
+              role={targetable && alive ? "button" : undefined}
+              tabIndex={targetable && alive ? 0 : undefined}
+              onMouseEnter={() => setHoveredZone(key)}
+              onMouseLeave={() => setHoveredZone(null)}
+              onFocus={() => setHoveredZone(key)}
+              onBlur={() => setHoveredZone(null)}
+              onClick={() => { if (targetable && alive) onTarget(slot?.id ?? null, part); }}
               onKeyDown={(event) => {
-                if ((event.key === "Enter" || event.key === " ") && targetable && value.current > 0) {
+                if ((event.key === "Enter" || event.key === " ") && targetable && alive) {
                   event.preventDefault();
-                  onTarget(part);
+                  onTarget(slot?.id ?? null, part);
                 }
               }}
               onDragOver={(event) => {
-                if (!canDropAttack || value.current <= 0) return;
+                if (!canDropAttack || !alive) return;
                 event.preventDefault();
                 event.dataTransfer.dropEffect = "move";
-                setDragOverPart(part);
+                setDragOverZone(key);
               }}
               onDragLeave={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragOverPart(null);
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragOverZone(null);
               }}
               onDrop={(event) => {
-                if (!canDropAttack || value.current <= 0) return;
+                if (!canDropAttack || !alive) return;
                 event.preventDefault();
                 const cardId = event.dataTransfer.getData("text/plain");
-                if (cardId) onDropCard(cardId, part);
-                setDragOverPart(null);
+                if (cardId) onDropCard(cardId, slot?.id ?? null, part);
+                setDragOverZone(null);
               }}
             >
-              {visualEvent?.kind === "attack" && visualEvent.part === part && <ParticleBurst className="enemy-part-burst" turn={(visualEvent.id * 53) % 360} />}
+              {hitEvent && <ParticleBurst className="enemy-part-burst" turn={(hitEvent.id * 53) % 360} />}
+              {limbStrike && <ParticleBurst key={limbStrike.id} className="enemy-attack-burst" turn={(limbStrike.id * 53) % 360} />}
+              {slot && phase === "player" && <LimbStatus limb={owner} />}
               <div className="part-tag">
-              <div className="part-line"><span>{definition.structure ? t.enemies.structurePart : PART_LABELS[part]}</span><strong>{value.current}/{value.max}</strong></div>
+              <div className="part-line"><span>{getPartName(getEnemyDefinition(owner.definitionId), part)}</span><strong>{value.current}/{value.max}</strong></div>
               <div className="part-meter"><span style={{ width: `${(value.current / value.max) * 100}%` }} /></div>
               </div>
             </div>
@@ -668,6 +773,21 @@ function EnemyPanel({ enemy, revealing, visualEvent, selectedDefinition, draggin
       {enemy.stealCount > 0 && <p className="stolen-note">{t.combat.stolenCards(enemy.stealCount)}</p>}
     </article>
   );
+}
+
+function IntentIcon({ intent }: { intent: EnemyIntent }) {
+  const description = t.combat.intentAriaLabel(intent.label, intent.description);
+  return <button className="intent-icon" type="button" aria-label={description} data-tooltip={description}><span className="intent-emoji" aria-hidden="true">{intent.icon}</span><span className="intent-label">{intent.label}</span></button>;
+}
+
+/** Sobre cada extremidad: el ataque que prepara o los turnos que le faltan para atacar o para regenerarse. */
+function LimbStatus({ limb }: { limb: EnemyState }) {
+  const [icon, label, description] = limb.intent
+    ? [limb.intent.icon, limb.intent.label, t.combat.intentAriaLabel(limb.intent.label, limb.intent.description)]
+    : limb.defeated ? ["♻️", String(limb.regeneration), t.combat.limbRegenerating(limb.regeneration)]
+    : ["⏳", String(limb.recharge), t.combat.limbRecharging(limb.recharge)];
+  // No es un botón: está dentro de la zona donde se apunta, que ya lo es.
+  return <span className={`intent-icon limb-status ${limb.intent ? "" : "waiting"}`} role="img" aria-label={`${limb.name}. ${description}`} data-tooltip={description}><span className="intent-emoji" aria-hidden="true">{icon}</span><span className="intent-label">{label}</span></span>;
 }
 
 function ParticleBurst({ className, turn }: { className: string; turn: number }) {

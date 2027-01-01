@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { pickWeighted } from "../engine/random";
 import { getBossEncounter, getRoomEncounter } from "../run/run";
 import { ENEMY_ACTIONS, describeEnemyEffect } from "./enemyActions";
-import { ENEMY_DEFINITIONS } from "./enemies";
+import { BESTIARY_ENEMY_IDS, ENEMY_DEFINITIONS } from "./enemies";
 
 describe("fichas de enemigo", () => {
   it("la elección ponderada reproduce los umbrales 33/66/99 que usaba el motor", () => {
@@ -22,7 +22,7 @@ describe("fichas de enemigo", () => {
 
     const [boss] = getBossEncounter();
     expect(boss.definitionId).toBe("pursuer_boss");
-    expect(boss.parts).toEqual({ head: 20, torso: 150, legs: 40 });
+    expect(boss.parts).toEqual({ head: 0, torso: 150, legs: 0 });
   });
 
   it("genera la descripción de cada acción a partir de sus parámetros", () => {
@@ -36,5 +36,16 @@ describe("fichas de enemigo", () => {
       for (const { action } of definition.actions) expect(ENEMY_ACTIONS[action]).toBeDefined();
       if (definition.rageAction) expect(ENEMY_ACTIONS[definition.rageAction]).toBeDefined();
     }
+  });
+
+  it("las extremidades de una ficha tienen una sola parte y no salen aparte en el bestiario", () => {
+    const limbs = Object.values(ENEMY_DEFINITIONS).flatMap((definition) => definition.limbs ?? []).map((id) => ENEMY_DEFINITIONS[id]);
+    expect(limbs).toHaveLength(4);
+    for (const limb of limbs) {
+      expect(limb.limb).toBeDefined();
+      expect(limb.parts).toEqual({ head: 0, torso: 12, legs: 0 });
+      expect(BESTIARY_ENEMY_IDS).not.toContain(limb.id);
+    }
+    expect(BESTIARY_ENEMY_IDS).toContain("pursuer_boss");
   });
 });

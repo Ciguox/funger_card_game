@@ -37,4 +37,4 @@ En la interfaz, cada efecto activo aparece junto al nombre del afectado con un i
 
 Las reglas de armadura y cargas, y su orden de aplicación, están en [cartas-y-equipo.md](cartas-y-equipo.md#bloqueo).
 
-**Por definir:** si las Vendas eliminan todas las acumulaciones de sangrado o solo algunas; qué eventos o cartas aplican efectos de estado (hoy solo los aplican los enemigos de [enemigos.md](enemigos.md), el Coloso de [jefe.md](jefe.md#el-coloso) y la Purga, que confunde al Coloso); qué aplica Paralizado, que no usa ningún enemigo; y si los enemigos pueden sufrir otros estados además de Confuso y Oculto.
+**Por definir:** si las Vendas eliminan todas las acumulaciones de sangrado o solo algunas; qué eventos o cartas aplican efectos de estado (hoy solo los aplican los enemigos de [enemigos.md](enemigos.md), los tentáculos del Coloso de [jefe.md](jefe.md#el-coloso); a los enemigos no los confunde nada); qué aplica Paralizado, que no usa ningún enemigo; y si los enemigos pueden sufrir otros estados además de Confuso y Oculto.

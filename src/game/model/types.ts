@@ -5,7 +5,7 @@ export type Difficulty = "easy" | "medium" | "hard";
 export type ConsumableId = "beer" | "wine" | "whisky" | "potato" | "meat" | "stew" | "bandage" | "dagger" | "antidote" | "green_herb" | "water";
 export type EnemyActionId =
   | "zombie_attack" | "lament" | "tear" | "slash" | "smash" | "bribe" | "wrath" | "hesitate"
-  | "stomp" | "discharge" | "corrupt_flame" | "hydraulic_claw" | "corruption_whisper" | "system_fault" | "overload"
+  | "crush" | "discharge" | "corrupt_flame" | "constriction" | "overload"
   // Enemigos por región (docs/diseno/enemigos.md).
   | "hound_bite" | "hound_snap" | "hound_howl" | "snake_lash" | "stone_gaze" | "hiss"
   | "thrust" | "command_shout" | "prayer" | "anathema" | "censer"
@@ -110,6 +110,12 @@ export interface EnemyState {
   stealCount: number;
   stolenCards: CardInstance[];
   conditions: ConditionId[];
+  /** Solo en una extremidad: el enemigo al que pertenece. */
+  hostId?: string;
+  /** Turnos que le faltan a una extremidad para volver a atacar; con 0 tiene su ataque preparado. */
+  recharge: number;
+  /** Turnos que le faltan a una extremidad cortada para volver al combate; 0 si está en pie. */
+  regeneration: number;
 }
 
 export interface EnemyIntent {
@@ -135,10 +141,13 @@ export interface CombatState {
   /** Multiplicador de vida de la dificultad; también se aplica a los enemigos invocados y al jefe si irrumpe. */
   enemyHealthMultiplier: number;
   /**
-   * Orden de los enemigos que ve cada integrante sin cordura al seleccionar un ataque: los reales mezclados con
-   * una copia ilusoria (`illusion:<id>`) de cada enemigo en pie. Se coloca al empezar cada fase del jugador.
+   * Orden de los enemigos que ven los integrantes sin cordura al seleccionar un ataque, el mismo para todos: los reales mezclados con
+   * una copia ilusoria (`illusion:<id>`) de cada enemigo en pie. De un enemigo con extremidades solo se copian estas, y
+   * de las estructuras, nada. Se coloca al empezar cada fase del jugador.
    */
-  illusions: Record<string, string[]>;
+  illusions: string[];
+  /** Extremidades reales que se ven en el sitio de atrás, con su copia en el suyo. */
+  displacedLimbs: string[];
   /** Tiradas que han decidido un resultado, en orden, para mostrarlas (interfaz/combate.md#tiradas-visibles). */
   rolls: CombatRoll[];
 }
@@ -424,8 +433,18 @@ export interface EnemyDefinition {
   rageOnPartLoss?: boolean;
   /** Estructura (como los pilares del jefe): no actúa y no hace falta destruirla para ganar el combate. */
   structure?: boolean;
-  /** Al ser destruido, daña una parte de los enemigos con esa ficha y opcionalmente les aplica un estado y los enfurece. */
-  onDefeat?: { enemy: string; part: BodyPartName; damage: number; condition?: ConditionId; enrages?: boolean };
+  /** Al ser destruido, daña una parte de los enemigos con esa ficha y opcionalmente les corta todas las extremidades. */
+  onDefeat?: { enemy: string; part: BodyPartName; damage: number; cutsLimbs?: boolean };
+  /**
+   * Fichas de sus extremidades, como los tentáculos del Coloso: entran con él en combate y cada una tiene su vida y sus
+   * ataques. Cortarlas no lo derrota, y caen con él.
+   */
+  limbs?: string[];
+  /**
+   * Solo en la ficha de una extremidad, en turnos: lo que recarga tras atacar, lo que le falta al empezar el combate y
+   * lo que tarda en regenerarse si la cortan.
+   */
+  limb?: { recharge: number; initialRecharge: number; regeneration: number };
   lootPool?: WeightedLootEntry[];
 }
 

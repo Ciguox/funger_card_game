@@ -263,6 +263,8 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
 .playable-cards .pile-hand-button:hover { border-color: oklch(from #a07a4b l c calc(h + var(--ui-hue))); color: oklch(from #f0d091 l c calc(h + var(--ui-hue))); }
 .playable-cards .pile-hand-button strong { color: var(--gold); font: 10px ui-monospace, monospace; }
 .hand-overlap .playable-card ~ .playable-card { margin-left: -124px; }
+/* Su dueño no puede usar cartas (Confuso, Paralizado). */
+.playable-card.locked-card { filter: grayscale(.85) brightness(.55); cursor: not-allowed; }
 .playable-card.selected { z-index: 12; transform: translateY(-12px); }
 .playable-card.unassigned-loot-card { border-color: oklch(from #b99052 l c calc(h + var(--ui-hue))); box-shadow: inset 0 0 0 1px oklch(from #b9905266 l c calc(h + var(--ui-hue))), 0 0 16px oklch(from #b9905233 l c calc(h + var(--ui-hue))); }
 .hand-overlap .playable-card:nth-child(odd), .hand-overlap .playable-card:nth-child(even) { transform: none; }
@@ -956,7 +958,7 @@ body {
 .enemy-panel.is-raging .enemy-figure { filter: drop-shadow(0 0 12px #d23c2c) drop-shadow(0 12px 22px #000c); }
 .enemy-panel .stolen-note { position: absolute; z-index: 2; bottom: 6px; left: 0; width: 100%; margin: 0; text-align: center; text-shadow: 0 1px 4px #000; pointer-events: none; }
 
-.enemy-body { position: relative; display: grid; min-height: 0; }
+.enemy-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
 .enemy-body > * { grid-area: 1 / 1; }
 /* Zonas donde se apunta, con las proporciones de una figura de cuerpo entero. */
 .enemy-body .enemy-parts { z-index: 1; display: flex; flex-direction: column; gap: 0; min-height: 0; margin: 0; }
@@ -972,9 +974,72 @@ body {
 .enemy-panel:not(.defeated) .destroyed .part-tag { filter: brightness(.55); }
 .enemy-part:is(.aim-target:hover, .aim-target:focus-visible, .drop-target) .part-tag { border-color: #e0b45e; }
 .part-tag .part-line { margin-bottom: 5px; }
+/*
+ * Enemigo con extremidades (el Coloso): una sola figura con el lienzo de sus capas (745 × 708). Cada extremidad ocupa una
+ * esquina, en el orden de su ficha (arriba izquierda, abajo derecha, abajo izquierda y arriba derecha), y el cuerpo, el centro.
+ */
+.enemy-stage .enemy-panel.has-limbs { flex: 2 1 380px; max-width: 480px; }
+.has-limbs .enemy-body { width: auto; max-width: 100%; height: 100%; aspect-ratio: 745 / 708; justify-self: center; }
+.has-limbs .enemy-parts { position: relative; display: block; }
+.enemy-stage .has-limbs .enemy-body .enemy-parts .enemy-part { position: absolute; }
+.has-limbs .enemy-part-torso { inset: 24% 27% 14%; z-index: 1; justify-content: center; border-radius: 50%; }
+.has-limbs .enemy-limb { width: 50%; height: 50%; flex-direction: column; justify-content: flex-start; gap: 4px; }
+.has-limbs .enemy-limb-1 { top: 0; left: 0; align-items: flex-start; }
+/* Abajo, el aviso va a la esquina y la vida, encima de él. */
+.has-limbs :is(.enemy-limb-2, .enemy-limb-3) { flex-direction: column-reverse; }
+.has-limbs .enemy-limb-2 { right: 0; bottom: 0; align-items: flex-end; }
+.has-limbs .enemy-limb-3 { bottom: 0; left: 0; align-items: flex-start; }
+.has-limbs .enemy-limb-4 { top: 0; right: 0; align-items: flex-end; }
+/*
+ * Ilusiones: las extremidades de atrás giran 45° en torno al cuerpo y quedan entre las otras (arriba, derecha, abajo e
+ * izquierda). Con ocho, cada una se apunta en un tercio del lado.
+ */
+.has-copies .enemy-part-torso { inset: 30% 29%; }
+.has-copies .enemy-limb { width: 34%; height: 34%; }
+.has-copies .enemy-limb.behind { width: 32%; height: 32%; justify-content: flex-start; align-items: center; }
+.has-copies .enemy-limb-1.behind { left: 34%; }
+.has-copies .enemy-limb-2.behind { right: 34%; }
+.has-copies .enemy-limb-3.behind { bottom: 34%; align-items: flex-start; justify-content: center; }
+.has-copies .enemy-limb-4.behind { top: 34%; align-items: flex-end; justify-content: center; }
+/* Con ocho avisos los rótulos no caben: queda el icono, con su explicación. */
+.has-copies .limb-status:not(.waiting) .intent-label { display: none; }
+.has-limbs .enemy-part:hover, .has-limbs .enemy-part:focus-within { z-index: 3; }
+/* Solo la vida de lo que se señala: las cinco a la vez taparían la figura. */
+.has-limbs .part-tag { width: max-content; min-width: 84px; }
+.has-limbs .part-line { gap: 12px; white-space: nowrap; }
+.enemy-stage .enemy-panel.has-limbs:not(.defeated) .enemy-part:not(:hover, :focus-within, .drop-target) .part-tag { opacity: 0; }
+.has-limbs .enemy-part.destroyed .part-tag { display: none; }
+/* La explicación de cada aviso se abre hacia el centro de la figura. */
+.enemy-panel .limb-status::after { right: auto; left: 0; margin-right: 0; }
+.enemy-panel :is(.enemy-limb-2, .enemy-limb-4) .limb-status::after { right: 0; left: auto; }
+.enemy-panel :is(.enemy-limb-2, .enemy-limb-3) .limb-status::after { top: auto; bottom: calc(100% + 8px); }
+.limb-status { padding: 3px 6px; border-radius: 4px; background: #0e0c12b8; }
+.limb-status .intent-label { color: #d8cfc2; white-space: nowrap; }
+.limb-status.waiting { flex-direction: row; font-size: 14px; opacity: .85; }
+.limb-status.waiting .intent-label { font-size: 13px; }
+.enemy-figure > .layer-limb { z-index: 2; }
+/* El de arriba a la derecha nace detrás del cuerpo. */
+.enemy-figure > .layer-limb-4 { z-index: 0; }
+.enemy-figure > .layer-limb.behind { z-index: 0; transform: rotate(45deg); }
+/* El golpe no usa la sacudida general, que le quitaría el giro. */
+.enemy-figure > .layer-limb.behind.hit { animation: limb-hit 360ms ease-out; }
+@keyframes limb-hit { from { filter: brightness(2.4) drop-shadow(0 0 8px #c65a4e); } }
+.enemy-figure > .layer-limb.entering { animation: illusion-limb .35s ease-out; }
+@keyframes illusion-limb { from { opacity: 0; transform: rotate(0deg); } }
+/* Una copia que se va deshace el giro con el que apareció; si estaba delante, solo se desvanece. */
+.enemy-figure > .layer-limb.leaving { opacity: 0; animation: limb-leave .35s ease-in; }
+.enemy-figure > .layer-limb.behind.leaving { animation-name: limb-leave-behind; }
+@keyframes limb-leave { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(3px); } }
+@keyframes limb-leave-behind { from { opacity: 1; transform: rotate(45deg); } to { opacity: 0; transform: rotate(0deg); } }
+/* Una extremidad cortada recibe el golpe y se desvanece. */
+.enemy-figure > .layer-limb.lost.hit { animation: limb-cut .4s ease-in; }
+@keyframes limb-cut { from { opacity: 1; filter: brightness(2.4) drop-shadow(0 0 8px #c65a4e); } to { opacity: 0; filter: blur(3px); } }
+.enemy-figure > .layer-limb.striking { animation: enemy-lunge 360ms cubic-bezier(.2, .75, .3, 1); }
+
 /* En pantallas táctiles no hay ratón: la vida se ve al elegir una carta de ataque. */
-@media (hover: none) { .enemy-panel:not(.defeated) .aim-target .part-tag { opacity: 1; } }
-@media (max-width: 680px) { .enemy-stage .enemy-panel { flex-basis: 104px; height: 270px; }.enemy-panel-top { flex-direction: column; gap: 0; }.enemy-panel-top h2 { font-size: 13px; text-align: center; }.part-tag { width: min(104px, 70%); padding: 4px 6px; } }
+@media (hover: none) { .enemy-panel:not(.defeated) .aim-target .part-tag { opacity: 1; }
+  .enemy-stage .enemy-panel.has-limbs:not(.defeated) .enemy-part.aim-target:not(.drop-target) .part-tag { min-width: 0; opacity: 1; }.has-limbs .part-line span { display: none; } }
+@media (max-width: 680px) { .enemy-stage .enemy-panel { flex-basis: 104px; height: 270px; }.enemy-panel-top { flex-direction: column; gap: 0; }.enemy-panel-top h2 { font-size: 13px; text-align: center; }.part-tag { width: min(104px, 70%); padding: 4px 6px; }.enemy-stage .enemy-panel.has-limbs { flex: 1 0 184px; }.enemy-list:has(.has-limbs) { flex-wrap: nowrap; }.enemy-list:has(.has-limbs) .enemy-panel:not(.has-limbs) { flex: 1 1 56px; grid-template-columns: minmax(0, 1fr); min-width: 0; }.enemy-list:has(.has-limbs) .enemy-panel:not(.has-limbs) h2 { font-size: 11px; }.limb-status:not(.waiting) .intent-label { display: none; }.has-limbs .enemy-body { height: auto; width: 100%; align-self: center; }.limb-status { padding: 2px 3px; font-size: 14px; }.limb-status .intent-label { font-size: 8px; } }
 
 /*
  * Exploración en primera persona (DoorScene). La escena recorta la ilustración de 1920 × 1080 entre y = 90 e y = 800.

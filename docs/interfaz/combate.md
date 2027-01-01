@@ -8,7 +8,8 @@ Las reglas que representa esta pantalla están en [../diseno/combate.md](../dise
 - Los enemigos están de pie en la sala, grandes y sin ficha ni marco, sobre la escena de la región y en una fila centrada, al estilo de *Fear & Hunger*. Encima de cada uno solo se ven su nombre y su intención. Se apunta directamente sobre su cuerpo, dividido de arriba abajo en cabeza, torso y piernas.
 - **La vida de un enemigo no está a la vista.** La de sus partes aparece al pasar el ratón por él, al enfocarlo con el teclado o al arrastrar una carta encima. En pantallas táctiles, al elegir una carta de ataque. Las estructuras, como los Pilares de contención, tienen una sola parte («Integridad»).
 - La ilustración tiene una capa por parte del cuerpo: la parte a la que se apunta se resalta, la que recibe un golpe parpadea y la destruida desaparece. El torso queda siempre detrás de las piernas y la cabeza, también resaltado, para que no se vean sus muñones. Mientras un enemigo no tenga arte, se ve su emoji.
-- El pie de la pantalla indica el avance del jefe perseguidor, o que ha irrumpido. En la sala del jefe recuerda que romper los pilares desata la Purga.
+- **El Coloso es una sola figura** con sus cuatro tentáculos, que se apuntan por separado igual que el cuerpo. Junto a cada uno se lee su ataque preparado o, con un reloj (⏳), los turnos que le faltan para atacar. Al cortarlo desaparece de la figura y se leen los turnos que le faltan para volver (♻️). Con ratón solo se ve la vida de la parte señalada, para no tapar la figura.
+- El pie de la pantalla indica el avance del jefe perseguidor, o que ha irrumpido. En la sala del jefe recuerda que solo cae al destruir su cuerpo y que romper los pilares desata la Purga.
 - La party muestra cuatro espacios; los vacíos se indican solo con un icono. Exploración y combate reutilizan el mismo componente de tarjeta de party, con el retrato a la izquierda del nombre y las barras de vida, hambre y cordura. El retrato ilustrado ocupa el alto de la tarjeta; sin ilustración se ve un emoji.
 - **Los cuatro espacios ocupan siempre una sola fila**, también en móvil y en ventanas verticales, para dejar sitio a la mano. Al estrecharse, las tarjetas reducen el retrato y las barras; en móvil, el retrato pasa arriba, con los efectos de estado encima.
 - Los efectos de estado se indican junto al nombre con un icono, su número y un tooltip. Las defensas activas se muestran con su valor (por ejemplo, 🛡 4 de armadura y ½ ×2 cargas), que baja con cada golpe recibido.
@@ -26,9 +27,9 @@ Las reglas que representa esta pantalla están en [../diseno/combate.md](../dise
 - Las cartas se muestran centradas, una junto a otra y sin barra de desplazamiento mientras quepan en el ancho disponible. Cuando la mano excede ese espacio, se solapan proporcionalmente al número de cartas y al espacio; siguen pudiéndose seleccionar y arrastrar.
 - Los botones de **Robo**, **Descarte** y, si corresponde, **Consumidas** flanquean la mano: Robo a la izquierda; Descarte y Consumidas a la derecha, apilados junto a **Terminar fase**. Las cartas se centran en el espacio restante. Cada botón abre una vista de las cartas de esa zona, con su cantidad; la vista se cierra con la X, con Esc o al pulsar fuera de ella.
 - No se muestra un panel de registro de acciones de combate.
-- **Tiradas visibles:** las tiradas que deciden un resultado (la tirada de 20 caras al apuntar a la cabeza, el 50% de la Ceguera, los fallos de Cólera y Sobrecarga y las probabilidades de Destrozo y Garra hidráulica) se muestran siempre, con animaciones propias que enseñan el resultado y si acierta o falla. Aparecen sobre quien tira, sea un integrante o un enemigo, son breves y no se pueden saltar:
+- **Tiradas visibles:** las tiradas que deciden un resultado (la tirada de 20 caras al apuntar a la cabeza, el 50% de la Ceguera, los fallos de Cólera y Sobrecarga y las probabilidades de Destrozo y Constricción) se muestran siempre, con animaciones propias que enseñan el resultado y si acierta o falla. Aparecen sobre quien tira, sea un integrante o un enemigo, son breves y no se pueden saltar:
   - **Dado:** la tirada de 20 caras es un d20 dorado que gira unos 0,6 s y se detiene en el resultado; debajo, el resultado con el modificador (la Daga) y «Acierta» o «Falla».
-  - **Moneda:** cada tirada del 50% es una moneda que se lanza al aire y cae en cara (☀) o cruz (☾). Si decide un acierto (Ceguera, Cólera, Sobrecarga), cara es «Acierta» y cruz «Falla»; si elige entre dos efectos (Destrozo, Garra hidráulica), se lee «Cara» o «Cruz».
+  - **Moneda:** cada tirada del 50% es una moneda que se lanza al aire y cae en cara (☀) o cruz (☾). Si decide un acierto (Ceguera, Cólera, Sobrecarga), cara es «Acierta» y cruz «Falla»; si elige entre dos efectos (Destrozo, Constricción), se lee «Cara» o «Cruz».
   - **Duración:** el giro sigue la velocidad de animación de los ajustes y el resultado queda a la vista 0,6 s más. Mientras dura la tirada de un integrante no se puede jugar: la carta viaja al descarte a la vez que gira la tirada y su efecto se aplica al terminar; la moneda de un enemigo sale con su aviso y el aviso aparece al caer la moneda.
   - **Por definir:** cómo se muestran las probabilidades distintas del 50%, que ahora no tiene ninguna acción.
 
@@ -37,11 +38,16 @@ Las reglas que representa esta pantalla están en [../diseno/combate.md](../dise
 - Al seleccionar una carta, una flecha visual indica quién la usa y hacia qué objetivo.
 - Al seleccionar una carta válida, los objetivos se marcan con un borde dorado oscuro que se ilumina al pasar el cursor; se elige haciendo clic directamente en la parte o el personaje.
 - Las cartas también se pueden arrastrar desde la mano: al pasar sobre una parte del enemigo o un personaje válido, el objetivo se resalta con borde dorado y al soltar se ejecuta la carta. Los bloqueos y consumibles se sueltan sobre el personaje objetivo.
+- Las cartas de un integrante que no puede usarlas (Confuso, Paralizado) se ven apagadas: no se eligen ni se arrastran y, al pulsarlas, se lee el motivo. Si un intento se rechaza por otra razón, el motivo sustituye a la indicación de elegir objetivo.
 - La carta jugada viaja al Descarte (o a Consumidas) desde donde se soltó; si se jugó con clic, desde su sitio en la mano.
 
 ## Ilusiones
 
 Al aparecer las ilusiones, las copias se deslizan, se separan, se agrupan en el centro y se distribuyen de forma equidistante por el área enemiga. Al desaparecer, los enemigos reales vuelven a sus posiciones.
+
+Siguen a la vista entre un ataque y el siguiente, sin repetir su aparición ni cambiar al pasar de un personaje sin cordura a otro. Se ocultan cuando no queda ningún ataque suyo por usar, se cancela la selección, se elige una carta de alguien con cordura o termina la fase.
+
+Con el Coloso no se mueve nadie: por cada tentáculo en pie aparece otro igual detrás del cuerpo, girado 45° en torno a él, de modo que los ocho quedan repartidos. El de atrás puede ser la copia o el real. Las copias de atrás giran y se aclaran al aparecer y hacen lo contrario al desaparecer, tanto al desvanecerse una como al ocultarse todas. Mientras se ven, los ataques se indican solo con su icono.
 
 ## Botín y final
 

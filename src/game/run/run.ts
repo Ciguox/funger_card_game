@@ -656,7 +656,8 @@ export function finishRoomCombat(
     ...(result === "defeat" ? {
       defeat: {
         cause: party.length > 0 && party.every((member) => member.deathCause === "starvation") ? "starvation" : "combat",
-        enemyIds: [...new Set(remainingEnemyIds)],
+        // Una extremidad no se nombra aparte: va con su dueño.
+        enemyIds: [...new Set(remainingEnemyIds)].filter((id) => !getEnemyDefinition(id).limb),
       },
     } : {}),
   };

@@ -1,4 +1,4 @@
-import type { EnemyDefinition } from "../model/types";
+import type { BodyPartName, EnemyDefinition } from "../model/types";
 import { t } from "../../i18n";
 
 export type { EnemyDefinition };
@@ -493,27 +493,55 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "shield", weight: 1 },
     ],
   },
-  // Provisional: copia las acciones del guardia con la vida triplicada hasta definir su ficha (docs/diseno/jefe.md).
+  // El Coloso (docs/diseno/jefe.md): un cuerpo que no actúa y cuatro tentáculos que atacan por él. Valores provisionales.
   // Sin botín: derrotarlo da la victoria.
   pursuer_boss: {
     id: "pursuer_boss",
     name: t.enemies.pursuerBoss,
     category: "pursuer",
     icon: "🤖",
-    // El Coloso: un autómata gigante poseído por la corrupción del Núcleo (docs/diseno/jefe.md). Valores provisionales.
-    parts: { head: 20, torso: 150, legs: 40 },
-    actions: [
-      { action: "stomp", weight: 30 },
-      { action: "discharge", weight: 20 },
-      { action: "corrupt_flame", weight: 20 },
-      { action: "hydraulic_claw", weight: 15 },
-      { action: "corruption_whisper", weight: 14 },
-      { action: "system_fault", weight: 1 },
-    ],
-    rageAction: "overload",
-    rageOnPartLoss: true,
+    parts: { head: 0, torso: 150, legs: 0 },
+    actions: [],
+    limbs: ["shock_tentacle", "burning_tentacle", "crushing_tentacle", "constricting_tentacle"],
   },
-  // Los dos pilares de la sala del jefe: al romperse, la Purga daña el torso del Coloso, lo confunde y lo enfurece.
+  // Los dos rápidos atacan desde la primera ronda; los dos lentos, desde la segunda.
+  shock_tentacle: {
+    id: "shock_tentacle",
+    name: t.enemies.shockTentacle,
+    category: "pursuer",
+    icon: "⚡",
+    parts: { head: 0, torso: 12, legs: 0 },
+    actions: [{ action: "discharge", weight: 1 }],
+    limb: { recharge: 1, initialRecharge: 0, regeneration: 2 },
+  },
+  burning_tentacle: {
+    id: "burning_tentacle",
+    name: t.enemies.burningTentacle,
+    category: "pursuer",
+    icon: "☄️",
+    parts: { head: 0, torso: 12, legs: 0 },
+    actions: [{ action: "corrupt_flame", weight: 1 }],
+    limb: { recharge: 1, initialRecharge: 0, regeneration: 2 },
+  },
+  crushing_tentacle: {
+    id: "crushing_tentacle",
+    name: t.enemies.crushingTentacle,
+    category: "pursuer",
+    icon: "💥",
+    parts: { head: 0, torso: 12, legs: 0 },
+    actions: [{ action: "crush", weight: 1 }],
+    limb: { recharge: 2, initialRecharge: 1, regeneration: 2 },
+  },
+  constricting_tentacle: {
+    id: "constricting_tentacle",
+    name: t.enemies.constrictingTentacle,
+    category: "pursuer",
+    icon: "🦴",
+    parts: { head: 0, torso: 12, legs: 0 },
+    actions: [{ action: "constriction", weight: 1 }],
+    limb: { recharge: 2, initialRecharge: 1, regeneration: 2 },
+  },
+  // Los dos pilares de la sala del jefe: al romperse, la Purga daña el cuerpo del Coloso y le corta los tentáculos.
   containment_pillar: {
     id: "containment_pillar",
     name: t.enemies.containmentPillar,
@@ -522,16 +550,23 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     parts: { head: 0, torso: 25, legs: 0 },
     actions: [],
     structure: true,
-    onDefeat: { enemy: "pursuer_boss", part: "torso", damage: 40, condition: "confused", enrages: true },
+    onDefeat: { enemy: "pursuer_boss", part: "torso", damage: 40, cutsLimbs: true },
   },
 };
 
 export const CONTAINMENT_PILLAR_ID = "containment_pillar";
 
-/** Enemigos con entrada en el bestiario: todos menos las estructuras. */
-export const BESTIARY_ENEMY_IDS = Object.values(ENEMY_DEFINITIONS).filter((enemy) => !enemy.structure).map((enemy) => enemy.id);
+/** Enemigos con entrada en el bestiario: todos menos las estructuras y las extremidades, que salen en la de su dueño. */
+export const BESTIARY_ENEMY_IDS = Object.values(ENEMY_DEFINITIONS).filter((enemy) => !enemy.structure && !enemy.limb).map((enemy) => enemy.id);
 
 export const PURSUER_BOSS_ID = "pursuer_boss";
+
+/** Nombre de una parte: las estructuras, las extremidades y el cuerpo que las lleva solo tienen una. */
+export function getPartName(definition: EnemyDefinition, part: BodyPartName): string {
+  if (definition.structure) return t.enemies.structurePart;
+  if (definition.limb) return definition.name;
+  return definition.limbs ? t.enemies.limbedBody : t.bodyParts[part];
+}
 
 export function getEnemyDefinition(definitionId: string): EnemyDefinition {
   const definition = ENEMY_DEFINITIONS[definitionId];

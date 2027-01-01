@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type KeyboardEvent } from "react";
 import { EnemyFigure } from "../../components/EnemyFigure";
 import { getCardDefinition } from "../../game/content/cards";
 import { describeEnemyEffect, ENEMY_ACTIONS } from "../../game/content/enemyActions";
-import { BESTIARY_ENEMY_IDS, getEnemyDefinition } from "../../game/content/enemies";
+import { BESTIARY_ENEMY_IDS, getEnemyDefinition, getPartName } from "../../game/content/enemies";
 import type { BodyPartName, EnemyDefinition } from "../../game/model/types";
 import { t } from "../../i18n";
 import { useBestiary } from "../../persistence/bestiary";
@@ -95,7 +95,7 @@ function BestiaryCard({ enemy, defeats, turns, onFlip }: BestiaryCardProps) {
             <EnemyFigure whole enemyId={enemy.id} icon={enemy.icon} label={t.common.illustration(enemy.name)} />
             <ul className="bestiary-figure-parts">
               {PARTS.filter((part) => enemy.parts[part] > 0).map((part) => (
-                <li key={part} className={`bestiary-figure-part ${part}`}><span>{t.bodyParts[part]}</span><strong>{enemy.parts[part]}</strong></li>
+                <li key={part} className={`bestiary-figure-part ${part}`}><span>{getPartName(enemy, part)}</span><strong>{enemy.parts[part]}</strong></li>
               ))}
             </ul>
           </div>
@@ -117,8 +117,23 @@ function BestiaryDetails({ enemy }: { enemy: EnemyDefinition }) {
     <>
       <h2>{enemy.name}</h2>
 
-      <h3>{t.bestiary.actions}</h3>
-      <ul className="bestiary-actions">
+      {enemy.limbs && <h3>{t.bestiary.limbs}</h3>}
+      {enemy.limbs && (
+        <ul className="bestiary-actions">
+          {enemy.limbs.map(getEnemyDefinition).map(({ id, name, actions, parts, limb }) => (
+            <li key={id}>
+              <span aria-hidden="true">{ENEMY_ACTIONS[actions[0].action].icon}</span>
+              <strong>{name}</strong>
+              <em>{t.enemyIntents[actions[0].action].label}</em>
+              <small>{describeEnemyEffect(ENEMY_ACTIONS[actions[0].action].effect)}</small>
+              {limb && <small>{t.bestiary.limbStats(parts.torso, limb.recharge, limb.regeneration)}</small>}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {enemy.actions.length > 0 && <h3>{t.bestiary.actions}</h3>}
+      {enemy.actions.length > 0 && <ul className="bestiary-actions">
         {enemy.actions.map(({ action, weight }) => (
           <li key={action}>
             <span aria-hidden="true">{ENEMY_ACTIONS[action].icon}</span>
@@ -134,7 +149,7 @@ function BestiaryDetails({ enemy }: { enemy: EnemyDefinition }) {
             <small>{describeEnemyEffect(ENEMY_ACTIONS[enemy.rageAction].effect)}</small>
           </li>
         )}
-      </ul>
+      </ul>}
 
       <h3>{t.bestiary.loot}</h3>
       <p className="bestiary-loot">

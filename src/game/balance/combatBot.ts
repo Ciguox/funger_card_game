@@ -4,6 +4,7 @@ import { getCardDefinition } from "../content/cards";
 import { ENEMY_ACTIONS } from "../content/enemyActions";
 import { getEnemyDefinition } from "../content/enemies";
 import { MAX_INVENTORY_SIZE } from "../content/items";
+import { TUNING } from "../content/tuning";
 import {
   assignLootCard, canRestoreCharacter, discardDeadHands, discardUnassignedLoot, endPlayerPhase, getIllusionLayout, getLootRecipientError,
   ILLUSION_PREFIX, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot, type BossPursuitSetup,
@@ -135,7 +136,7 @@ function useAttack(state: CombatState): CombatState | null {
   const attacks = getPlayableCards(state, "attack");
   if (attacks.length === 0) return null;
   const power = getAttackPower(state.party.filter((member) => member.alive).flatMap((member) => member.deck));
-  const targets = state.enemies.filter((enemy) => !enemy.defeated && !getEnemyDefinition(enemy.definitionId).structure).map((enemy) => {
+  const targets = state.enemies.filter((enemy) => !enemy.defeated && !enemy.hostId && !getEnemyDefinition(enemy.definitionId).structure).map((enemy) => {
     const plan = getKillPlan(getHealth(enemy), power);
     const score = (getEnemyThreat(enemy.definitionId) + 0.5) / plan.attacks / (hasCondition(enemy, "hidden") ? 2 : 1);
     return { enemy, plan, score };
@@ -143,8 +144,8 @@ function useAttack(state: CombatState): CombatState | null {
   const target = targets[0];
   if (!target) return null;
 
-  const pillar = getWorthwhilePillar(state, target.enemy, target.plan.attacks, power);
-  const { enemy, plan } = pillar ? { enemy: pillar, plan: { part: "torso" as const, attacks: 1 } } : target;
+  const piece = getWorthwhileLimb(state, target.enemy, attacks.length, power) ?? getWorthwhilePillar(state, target.enemy, target.plan.attacks, power);
+  const { enemy, plan } = piece ? { enemy: piece, plan: { part: "torso" as const, attacks: 1 } } : target;
   const headHealth = enemy.parts.head.current;
   const dagger = attacks.find(({ definition }) => definition.consumable);
   if (dagger && headHealth > 0 && headHealth <= dagger.definition.damage && enemy.parts.legs.current > 0 && plan.attacks >= DAGGER_MIN_ATTACKS) {
@@ -168,6 +169,22 @@ function useAttack(state: CombatState): CombatState | null {
     return finishes || damage || Number(b.owner.sanity.current > 0) - Number(a.owner.sanity.current > 0) || b.owner.hunger.current - a.owner.hunger.current;
   });
   return attack(state, best.card, best.owner, enemy, plan.part);
+}
+
+/**
+ * La extremidad que compensa cortar antes de que ataque: la que más daño evita por ataque gastado, si se puede cortar en
+ * esta fase y evita más que acercar el final del combate golpeando a su dueño. Cortarla retrasa todos sus ataques
+ * siguientes lo que tarda en regenerarse.
+ */
+function getWorthwhileLimb(state: CombatState, host: EnemyState, attacksLeft: number, power: number): EnemyState | null {
+  const attacksPerRound = state.party.filter((member) => member.alive && member.deck.length > 0).reduce((sum, { deck }) =>
+    sum + Math.min(TUNING.combat.handSize, deck.length) * deck.filter((card) => getCardDefinition(card.definitionId).kind === "attack").length / deck.length, 0);
+  const options = state.enemies.flatMap((limb) => {
+    if (limb.hostId !== host.id || limb.defeated || !limb.intent) return [];
+    const attacks = Math.ceil(limb.parts.torso.current / power);
+    return attacks > attacksLeft ? [] : [{ limb, saved: getEnemyThreat(limb.definitionId) * (getEnemyDefinition(limb.definitionId).limb?.regeneration ?? 0) / attacks }];
+  }).sort((a, b) => b.saved - a.saved);
+  return options[0] && options[0].saved > getEnemyThreat(host.definitionId) / attacksPerRound ? options[0].limb : null;
 }
 
 /** Una estructura en pie cuya caída dañe al enemigo (los pilares del jefe), si romperlas todas ahorra ataques frente a ir a por él. */

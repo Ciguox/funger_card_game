@@ -68,7 +68,7 @@ describe("herramientas de depuración", () => {
     const combat = startCombat([{ id: "hero", name: "Explorador", deck: [] }], getBossRoomEncounter(), 1729, true);
     const won = winCombat(combat);
     expect(won.phase).toBe("victory");
-    expect(won.enemies.filter((enemy) => enemy.defeated).map((enemy) => enemy.id)).toEqual(["pursuer-boss"]);
+    expect(won.enemies.filter((enemy) => enemy.defeated && !enemy.hostId).map((enemy) => enemy.id)).toEqual(["pursuer-boss"]);
     const lost = loseCombat(combat);
     expect(lost.phase).toBe("defeat");
     expect(lost.party.every((member) => !member.alive)).toBe(true);

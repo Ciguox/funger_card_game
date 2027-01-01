@@ -41,9 +41,12 @@ Los enemigos de cada región, incluidos los que se suman a estos en Prisiones, e
 ## Ilusiones
 
 - Las ilusiones aparecen siempre que se selecciona una carta de ataque de un personaje sin cordura: aparece una copia ilusoria de cada enemigo real, mezclada con ellos.
+- **Enemigos con extremidades:** del Coloso solo se copian los tentáculos en pie, uno por cada uno. El cuerpo no se copia ni se mueve, así que atacarlo no tiene riesgo de dar a una ilusión. La semilla decide cuál de los dos tentáculos iguales es el real.
+- Las estructuras, como los Pilares de contención, no se copian.
 - Los enemigos ilusorios no atacan.
 - Si el ataque apunta a una ilusión, falla y esa ilusión desaparece; como en cualquier fallo, la carta se gasta y su coste de hambre se paga.
-- Las ilusiones también desaparecen si el personaje afectado ya no tiene cartas de ataque en la mano o si se selecciona una carta de otro personaje. Si se selecciona después otra carta de ataque del personaje sin cordura, vuelven a aparecer.
+- **Las ilusiones se comparten:** todos los personajes sin cordura ven las mismas copias en los mismos sitios, y la que uno desvanece desaparece para todos.
+- Las ilusiones se ocultan si a ningún personaje sin cordura le quedan cartas de ataque que pueda usar o si se selecciona una carta de un personaje con cordura. Si se selecciona después otra carta de ataque de un personaje sin cordura, vuelven a aparecer.
 - Una ilusión es una copia exacta del enemigo: muestra sus partes, su vida y su intención, y se puede apuntar a cualquiera de sus partes.
-- La colocación de las ilusiones forma parte del estado del combate y se decide con la semilla, para que la partida sea reproducible. Se coloca al empezar cada fase del jugador, una por cada personaje sin cordura.
-- Durante la fase, las ilusiones que quedan no se mueven: cuando una desaparece, el mismo personaje tiene más probabilidades de acertar en su siguiente ataque. También desaparecen las copias de un enemigo derrotado.
+- La colocación de las ilusiones forma parte del estado del combate y se decide con la semilla, para que la partida sea reproducible. Se coloca al empezar cada fase del jugador, una sola para todo el grupo.
+- Durante la fase, las ilusiones que quedan no se mueven: cuando una desaparece, el siguiente ataque de cualquier personaje sin cordura tiene más probabilidades de acertar. También desaparecen las copias de un enemigo derrotado.

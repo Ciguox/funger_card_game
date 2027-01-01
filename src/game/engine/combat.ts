@@ -1,6 +1,6 @@
 import { getCardDefinition } from "../content/cards";
 import { ENEMY_ACTIONS, describeEnemyEffect } from "../content/enemyActions";
-import { ENEMY_DEFINITIONS, getEnemyDefinition } from "../content/enemies";
+import { ENEMY_DEFINITIONS, getEnemyDefinition, getPartName } from "../content/enemies";
 import { EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE } from "../content/items";
 import { TUNING } from "../content/tuning";
 import { t } from "../../i18n";
@@ -52,7 +52,43 @@ function makeEnemy(setup: CombatSetupEnemy, healthMultiplier: number): EnemyStat
     stealCount: 0,
     stolenCards: [],
     conditions: [...(ENEMY_DEFINITIONS[setup.definitionId]?.conditions ?? [])],
+    recharge: 0,
+    regeneration: 0,
   };
+}
+
+/** Los enemigos de una ficha y sus extremidades, que entran con él en combate. */
+function makeEnemies(setup: CombatSetupEnemy, healthMultiplier: number): EnemyState[] {
+  const limbs = (getEnemyDefinition(setup.definitionId).limbs ?? []).map((limbId) => {
+    const definition = getEnemyDefinition(limbId);
+    const limb = makeEnemy({ id: `${setup.id}-${limbId}`, definitionId: limbId, name: definition.name, parts: { ...definition.parts } }, healthMultiplier);
+    return { ...limb, hostId: setup.id, recharge: definition.limb?.initialRecharge ?? 0 };
+  });
+  return [makeEnemy(setup, healthMultiplier), ...limbs];
+}
+
+/** Corta una extremidad: pierde el ataque que preparaba y empieza a regenerarse. */
+function cutLimb(limb: EnemyState): EnemyState {
+  return {
+    ...limb,
+    parts: { ...limb.parts, torso: { ...limb.parts.torso, current: 0 } },
+    defeated: true,
+    intent: null,
+    regeneration: getEnemyDefinition(limb.definitionId).limb?.regeneration ?? 0,
+  };
+}
+
+/** Avanza un turno la recarga y la regeneración de las extremidades. La que vuelve tiene toda su vida y su ataque preparado. */
+function advanceLimbs(state: CombatState): CombatState {
+  const log = [...state.log];
+  const enemies = state.enemies.map((enemy) => {
+    if (!enemy.hostId) return enemy;
+    if (!enemy.defeated) return { ...enemy, recharge: Math.max(0, enemy.recharge - 1) };
+    if (enemy.regeneration > 1) return { ...enemy, regeneration: enemy.regeneration - 1 };
+    log.push(t.combat.messages.limbRegrown(enemy.name));
+    return { ...enemy, parts: { ...enemy.parts, torso: { ...enemy.parts.torso, current: enemy.parts.torso.max } }, defeated: false, recharge: 0, regeneration: 0 };
+  });
+  return { ...state, enemies, log };
 }
 
 function makeCharacter(setup: CombatSetupCharacter): CharacterState {
@@ -109,8 +145,8 @@ function drawCards(
 
 function finalPhase(party: CharacterState[], enemies: EnemyState[]): CombatState["phase"] {
   if (party.every((character) => !character.alive)) return "defeat";
-  // Las estructuras (los pilares del jefe) no hace falta destruirlas para ganar.
-  const fighters = enemies.filter((enemy) => !getEnemyDefinition(enemy.definitionId).structure);
+  // Ni las estructuras (los pilares del jefe) ni las extremidades hace falta destruirlas para ganar.
+  const fighters = enemies.filter((enemy) => !enemy.hostId && !getEnemyDefinition(enemy.definitionId).structure);
   if (fighters.length > 0 && fighters.every((enemy) => enemy.defeated)) return "victory";
   return "player";
 }
@@ -128,8 +164,8 @@ function enrage(enemy: EnemyState, party: CharacterState[]): EnemyState {
 }
 
 /**
- * Reacciones al daño recibido: un enemigo destruido con `onDefeat` daña a otros (la Purga de los pilares) y uno con
- * `rageOnPartLoss` entra en Ira al perder una parte.
+ * Reacciones al daño recibido: un enemigo destruido con `onDefeat` daña a otros (la Purga de los pilares), una
+ * extremidad cortada empieza a regenerarse y un enemigo con `rageOnPartLoss` entra en Ira al perder una parte.
  */
 function reactToEnemyDamage(state: CombatState, before: EnemyState[]): CombatState {
   let enemies = state.enemies;
@@ -137,17 +173,23 @@ function reactToEnemyDamage(state: CombatState, before: EnemyState[]): CombatSta
   for (const destroyed of enemies.filter((enemy) => enemy.defeated && !before.find((item) => item.id === enemy.id)?.defeated)) {
     const effect = getEnemyDefinition(destroyed.definitionId).onDefeat;
     if (!effect) continue;
+    const hostIds = enemies.filter((enemy) => enemy.definitionId === effect.enemy && !enemy.defeated).map((enemy) => enemy.id);
     enemies = enemies.map((enemy) => {
-      if (enemy.definitionId !== effect.enemy || enemy.defeated) return enemy;
+      if (effect.cutsLimbs && enemy.hostId && hostIds.includes(enemy.hostId) && !enemy.defeated) return cutLimb(enemy);
+      if (!hostIds.includes(enemy.id)) return enemy;
       const part = enemy.parts[effect.part];
       const parts = { ...enemy.parts, [effect.part]: { ...part, current: Math.max(0, part.current - effect.damage) } };
-      log.push(t.combat.messages.purge(destroyed.name, enemy.name, effect.damage, t.bodyParts[effect.part]));
-      const hurt = { ...enemy, parts, defeated: isDefeated(parts), conditions: effect.condition && !enemy.conditions.includes(effect.condition) ? [...enemy.conditions, effect.condition] : enemy.conditions };
-      return effect.enrages && !hurt.defeated ? enrage(hurt, state.party) : hurt;
+      log.push(t.combat.messages.purge(destroyed.name, enemy.name, effect.damage, effect.cutsLimbs ?? false));
+      return { ...enemy, parts, defeated: isDefeated(parts) };
     });
   }
   enemies = enemies.map((enemy) => {
     const previous = before.find((item) => item.id === enemy.id);
+    if (enemy.hostId && enemy.defeated && enemy.regeneration === 0) {
+      const cut = cutLimb(enemy);
+      log.push(t.combat.messages.limbCut(enemy.name, cut.regeneration));
+      return cut;
+    }
     const lostPart = previous && (["head", "torso", "legs"] as const).some((part) => previous.parts[part].current > 0 && enemy.parts[part].current === 0);
     if (!lostPart || enemy.defeated || enemy.rage || !getEnemyDefinition(enemy.definitionId).rageOnPartLoss) return enemy;
     log.push(t.combat.messages.partLossRage(enemy.name));
@@ -165,7 +207,7 @@ function finishCombat(state: CombatState, phase: "victory" | "defeat"): CombatSt
     conditions: character.conditions.filter((id) => !COMBAT_ONLY_CONDITIONS.includes(id)),
   }));
   const enemies = state.enemies.map((enemy) => ({ ...enemy, intent: null, stolenCards: [] }));
-  return { ...state, phase, party, enemies, hand: [], pendingLoot: [], illusions: {} };
+  return { ...state, phase, party, enemies, hand: [], pendingLoot: [], illusions: [], displacedLimbs: [] };
 }
 
 function finishIfNeeded(state: CombatState): CombatState {
@@ -186,7 +228,7 @@ function prepareEnemyIntents(state: CombatState): CombatState {
   let seed = state.seed;
   const enemies = state.enemies.map((enemy) => {
     const definition = getEnemyDefinition(enemy.definitionId);
-    if (enemy.defeated || definition.structure) return { ...enemy, intent: null };
+    if (enemy.defeated || definition.actions.length === 0 || enemy.recharge > 0) return { ...enemy, intent: null };
 
     let action: EnemyActionId;
     if (enemy.rage && definition.rageAction) {
@@ -217,7 +259,7 @@ export function startCombat(
     round: 1,
     seed: initialSeed >>> 0,
     party: partySetup.map(makeCharacter),
-    enemies: enemySetup.map((enemy) => makeEnemy(enemy, enemyHealthMultiplier)),
+    enemies: enemySetup.flatMap((enemy) => makeEnemies(enemy, enemyHealthMultiplier)),
     hand: [],
     consumedCards: [],
     pendingLoot: [],
@@ -225,7 +267,8 @@ export function startCombat(
     roundsCompleted: 0,
     bossArrived,
     enemyHealthMultiplier,
-    illusions: {},
+    illusions: [],
+    displacedLimbs: [],
     rolls: [],
   };
 
@@ -244,21 +287,35 @@ export function startCombat(
 export const ILLUSION_PREFIX = "illusion:";
 
 /**
- * Para cada integrante sin cordura, mezcla con la semilla los enemigos reales y una copia ilusoria de cada enemigo en pie.
+ * Si hay algún integrante sin cordura, mezcla con la semilla los enemigos reales y una copia ilusoria de cada enemigo en
+ * pie. Todos los que no tienen cordura ven la misma colocación, y la copia que uno desvanece desaparece para todos.
+ * De un enemigo con extremidades solo se copian estas: él no se mueve, y la semilla decide si el sitio de atrás lo ocupa
+ * la copia o la extremidad real. Las estructuras no se copian.
  * Va después de las intenciones para no alterar las tiradas de las partidas sin ilusiones.
  */
 function placeIllusions(state: CombatState): CombatState {
-  if (state.phase !== "player") return { ...state, illusions: {} };
-  let seed = state.seed;
-  const illusions: Record<string, string[]> = {};
-  const copies = state.enemies.filter((enemy) => !enemy.defeated).map((enemy) => `${ILLUSION_PREFIX}${enemy.id}`);
-  for (const member of state.party) {
-    if (!member.alive || member.sanity.current > 0) continue;
-    const shuffled = shuffleWithSeed([...state.enemies.map((enemy) => enemy.id), ...copies], seed);
-    seed = shuffled.seed;
-    illusions[member.id] = shuffled.items;
-  }
-  return { ...state, seed, illusions };
+  const affected = state.party.some((member) => member.alive && member.sanity.current === 0);
+  if (state.phase !== "player" || !affected) return { ...state, illusions: [], displacedLimbs: [] };
+  const placed = state.enemies.filter((enemy) => !enemy.hostId).map((enemy) => enemy.id);
+  const limbs = state.enemies.filter((enemy) => enemy.hostId);
+  const copies = state.enemies.filter((enemy) => {
+    const definition = getEnemyDefinition(enemy.definitionId);
+    return !enemy.defeated && !enemy.hostId && !definition.limbs && !definition.structure;
+  }).map((enemy) => `${ILLUSION_PREFIX}${enemy.id}`);
+  // Sin copias no hay nada que mezclar: cada uno se queda en su sitio.
+  const shuffled = copies.length > 0 ? shuffleWithSeed([...placed, ...copies], state.seed) : { items: placed, seed: state.seed };
+  let seed = shuffled.seed;
+  const displacedLimbs: string[] = [];
+  const limbSlots = limbs.flatMap((limb) => {
+    if (limb.defeated) return [limb.id];
+    const roll = nextRandom(seed);
+    seed = roll.seed;
+    const copy = `${ILLUSION_PREFIX}${limb.id}`;
+    if (roll.value < 0.5) return [limb.id, copy];
+    displacedLimbs.push(limb.id);
+    return [copy, limb.id];
+  });
+  return { ...state, seed, illusions: [...shuffled.items, ...limbSlots], displacedLimbs };
 }
 
 /**
@@ -267,9 +324,15 @@ function placeIllusions(state: CombatState): CombatState {
  */
 export function getIllusionLayout(state: CombatState, characterId: string): string[] | null {
   const member = state.party.find((item) => item.id === characterId);
-  const layout = state.illusions[characterId];
-  if (!member?.alive || member.sanity.current > 0 || !layout) return null;
-  return layout.filter((id) => !id.startsWith(ILLUSION_PREFIX) || !state.enemies.find((enemy) => `${ILLUSION_PREFIX}${enemy.id}` === id)?.defeated);
+  if (!member?.alive || member.sanity.current > 0 || state.illusions.length === 0) return null;
+  return state.illusions.filter((id) => !id.startsWith(ILLUSION_PREFIX) || !state.enemies.find((enemy) => `${ILLUSION_PREFIX}${enemy.id}` === id)?.defeated);
+}
+
+/** Si esa extremidad, real o copia, se ve en el sitio de atrás mientras hay ilusiones. */
+export function isLimbBehind(state: CombatState, slotId: string): boolean {
+  const illusion = slotId.startsWith(ILLUSION_PREFIX);
+  const displaced = state.displacedLimbs.includes(illusion ? slotId.slice(ILLUSION_PREFIX.length) : slotId);
+  return illusion ? !displaced : displaced;
 }
 
 function fail(state: CombatState, message: string): ActionResult {
@@ -330,6 +393,12 @@ function hurtCharacter(state: CombatState, characterId: string, rawDamage: numbe
   return { state: { ...state, party }, damage };
 }
 
+/** Por qué un integrante no puede usar ninguna de sus cartas ahora (Confuso, Paralizado), o null si puede. */
+export function getCardLockMessage(character: CharacterState): string | null {
+  const lock = CARD_LOCK_CONDITIONS.find((id) => hasCondition(character, id));
+  return lock ? t.combat.messages.cardsLocked(character.name, t.statusEffects[lock].name) : null;
+}
+
 export function playCard(
   state: CombatState,
   cardInstanceId: string,
@@ -342,8 +411,8 @@ export function playCard(
   if (card.ownerId === UNASSIGNED_LOOT_OWNER_ID) return fail(state, t.combat.messages.assignLootFirst);
   const actor = state.party.find((member) => member.id === card.ownerId);
   if (!actor?.alive) return fail(state, t.combat.messages.ownerCannotAct);
-  const lock = CARD_LOCK_CONDITIONS.find((id) => hasCondition(actor, id));
-  if (lock) return fail(state, t.combat.messages.cardsLocked(actor.name, t.statusEffects[lock].name));
+  const lockMessage = getCardLockMessage(actor);
+  if (lockMessage) return fail(state, lockMessage);
   const definition = getCardDefinition(card.definitionId);
 
   if (definition.kind === "attack") {
@@ -438,12 +507,12 @@ export function playCard(
       hand: [...nextState.hand, ...newLoot],
       pendingLoot: [...nextState.pendingLoot, ...pendingLoot],
       log: [...nextState.log, ...newLoot.map((loot) => t.combat.messages.lootAppears(getCardDefinition(loot.definitionId).name))],
-      illusions: illusion && layout ? { ...nextState.illusions, [actor.id]: layout.filter((id) => id !== targetId) } : nextState.illusions,
+      illusions: illusion ? nextState.illusions.filter((id) => id !== targetId) : nextState.illusions,
     }, card, definition.consumable);
     const message = illusion
       ? t.combat.messages.playerAttackIllusion(actor.name, enemy.name)
       : hit
-      ? t.combat.messages.playerAttackHit(actor.name, definition.name, damage, enemy.name, t.bodyParts[targetPart])
+      ? t.combat.messages.playerAttackHit(actor.name, definition.name, damage, enemy.name, getPartName(getEnemyDefinition(enemy.definitionId), targetPart))
       : t.combat.messages.playerAttackMiss(actor.name);
     nextState = finishIfNeeded({ ...nextState, log: [...nextState.log, message, ...reactionLog] });
     return { state: nextState, message, succeeded: true };
@@ -639,7 +708,7 @@ function applyEnemyEffect(state: CombatState, context: EnemyActionContext, effec
       return withLog({ ...state, enemies }, t.combat.messages.enemyEnragesAllies(enemyName, context.label, allies.length));
     }
     case "summon": {
-      const standing = state.enemies.filter((item) => !item.defeated && !getEnemyDefinition(item.definitionId).structure).length;
+      const standing = state.enemies.filter((item) => !item.defeated && !item.hostId && !getEnemyDefinition(item.definitionId).structure).length;
       if (standing >= TUNING.combat.maxStandingEnemies) return applyEnemyEffect(state, context, effect.otherwise);
       const definition = getEnemyDefinition(effect.enemy);
       const summoned = makeEnemy({ id: `${enemyId}-summon-${state.round}`, definitionId: definition.id, name: definition.name, parts: { ...definition.parts } }, state.enemyHealthMultiplier);
@@ -694,6 +763,10 @@ function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyInte
   // Atacar delata a un enemigo oculto.
   if (needsTarget(action.effect)) nextState = { ...nextState, enemies: nextState.enemies.map((item) => item.id === enemyId ? { ...item, conditions: item.conditions.filter((id) => id !== "hidden") } : item) };
 
+  // Se suma el turno en curso, que se descuenta al empezar la siguiente fase del jugador.
+  const limb = getEnemyDefinition(enemy.definitionId).limb;
+  if (limb) nextState = { ...nextState, enemies: nextState.enemies.map((item) => item.id === enemyId ? { ...item, recharge: limb.recharge + 1 } : item) };
+
   const currentEnemy = nextState.enemies.find((item) => item.id === enemyId);
   if (currentEnemy && !currentEnemy.rage) {
     nextState = { ...nextState, enemies: nextState.enemies.map((item) => item.id === enemyId ? { ...item, intent: null } : item) };
@@ -728,7 +801,7 @@ function beginPlayerPhase(state: CombatState): CombatState {
       party: nextState.party.map((member) => member.id === character.id ? drawn.character : member),
     };
   }
-  return placeIllusions(prepareEnemyIntents(nextState));
+  return placeIllusions(prepareEnemyIntents(advanceLimbs(nextState)));
 }
 
 /** Las quemaduras causan un daño al azar (content/tuning.ts) a cada integrante afectado al comenzar la fase enemiga. */
@@ -759,7 +832,7 @@ export function resolveEnemyPhase(state: CombatState, pursuit?: BossPursuitSetup
   let nextState = applyBurns(state);
   if (nextState.phase !== "enemy") return { state: nextState, message: t.combat.messages.enemyPhaseEnded, succeeded: true };
   if (pursuit && !state.bossArrived && pursuit.roundsElapsed + state.roundsCompleted + 1 >= pursuit.roundLimit) {
-    nextState = { ...nextState, enemies: [makeEnemy(pursuit.boss, state.enemyHealthMultiplier)], bossArrived: true, log: [...nextState.log, t.combat.messages.bossArrives] };
+    nextState = { ...nextState, enemies: makeEnemies(pursuit.boss, state.enemyHealthMultiplier), bossArrived: true, log: [...nextState.log, t.combat.messages.bossArrives] };
     nextState = prepareEnemyIntents(nextState);
   }
   for (const enemy of [...nextState.enemies]) {

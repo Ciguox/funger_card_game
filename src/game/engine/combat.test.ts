@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ENEMY_DEFINITIONS } from "../content/enemies";
-import { getBossRoomEncounter } from "../run/run";
-import { applyEnemyDamage, discardDeadHands, discardUnassignedLoot, endPlayerPhase, getIllusionLayout, getLootRecipientError, NO_DEFENSE, playCard, resolveEnemyPhase, startCombat } from "./combat";
+import { getBossEncounter, getBossRoomEncounter } from "../run/run";
+import { applyEnemyDamage, discardDeadHands, discardUnassignedLoot, endPlayerPhase, getCardLockMessage, getIllusionLayout, getLootRecipientError, isLimbBehind, NO_DEFENSE, playCard, resolveEnemyPhase, startCombat } from "./combat";
 import type { CardInstance, CombatSetupCharacter, CombatSetupEnemy, CombatState, EnemyActionId } from "../model/types";
 
 function makeCard(definitionId: string): CardInstance {
@@ -326,11 +326,68 @@ describe("integrantes muertos", () => {
   });
 });
 
+describe("ilusiones del Coloso", () => {
+  function createInsaneParty(lowered: string[] = []) {
+    const party: CombatSetupCharacter[] = ["ana", "luis", "eva"].map((id) => ({
+      id, name: id, sanity: id === "eva" ? 5 : 0, maxSanity: 10, deck: [{ instanceId: `sword-${id}`, definitionId: "short_sword", ownerId: id }],
+    }));
+    const state = startCombat(party, getBossRoomEncounter(), 1729, true);
+    return { ...state, enemies: state.enemies.map((enemy) => lowered.includes(enemy.id) ? { ...enemy, defeated: true } : enemy) };
+  }
+  const SHOCK_ID = "pursuer-boss-shock_tentacle";
+  const shownIds = (state: CombatState, id: string) => getIllusionLayout(state, id)!;
+
+  it("solo copia los tentáculos: el cuerpo y los pilares siguen en su sitio y sin copia", () => {
+    const layout = shownIds(createInsaneParty(), "ana");
+    expect(layout.slice(0, 3)).toEqual(["containment-pillar-1", "pursuer-boss", "containment-pillar-2"]);
+    expect(layout).toHaveLength(3 + 8);
+    expect(layout.filter((id) => id.startsWith("illusion:")).every((id) => id.includes("_tentacle"))).toBe(true);
+  });
+
+  it("todos los integrantes sin cordura ven lo mismo, de forma reproducible; con cordura, nada", () => {
+    const state = createInsaneParty();
+    expect(shownIds(state, "luis")).toEqual(shownIds(state, "ana"));
+    expect(getIllusionLayout(state, "eva")).toBeNull();
+    expect(createInsaneParty()).toEqual(state);
+  });
+
+  it("de cada tentáculo y su copia, uno está delante y otro detrás, según la semilla", () => {
+    const places = new Set<boolean>();
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const state = startCombat([{ id: "ana", name: "Ana", sanity: 0, maxSanity: 10, deck: [] }], getBossRoomEncounter(), seed, true);
+      for (const id of state.enemies.filter((enemy) => enemy.hostId).map((enemy) => enemy.id)) {
+        expect(isLimbBehind(state, id)).toBe(!isLimbBehind(state, `illusion:${id}`));
+        places.add(isLimbBehind(state, id));
+      }
+    }
+    expect(places.size).toBe(2);
+  });
+
+  it("la copia que uno golpea desaparece para todos, sin mover las demás ni herir al tentáculo", () => {
+    const state = createInsaneParty();
+    const copy = `illusion:${SHOCK_ID}`;
+    const result = playCard(state, "sword-ana", copy, "torso").state;
+    expect(shownIds(result, "ana")).toEqual(shownIds(state, "ana").filter((id) => id !== copy));
+    expect(shownIds(result, "luis")).toEqual(shownIds(result, "ana"));
+    expect(result.enemies.find((enemy) => enemy.id === SHOCK_ID)?.parts.torso.current).toBe(12);
+    expect(isLimbBehind(result, SHOCK_ID)).toBe(isLimbBehind(state, SHOCK_ID));
+    expect(playCard(result, "sword-luis", copy, "torso").succeeded).toBe(false);
+  });
+
+  it("acertar al tentáculo real conserva todas las copias; cortarlo retira solo la suya", () => {
+    const state = createInsaneParty();
+    const hit = playCard(state, "sword-ana", SHOCK_ID, "torso").state;
+    expect(shownIds(hit, "luis")).toEqual(shownIds(state, "ana"));
+    const cut = createInsaneParty([SHOCK_ID]);
+    expect(shownIds(cut, "ana")).toEqual(shownIds(state, "ana").filter((id) => id !== `illusion:${SHOCK_ID}`));
+  });
+});
+
 describe("el Coloso", () => {
   // Combate en la sala del jefe, con las partes indicadas ya rebajadas para que la espada corta (4 de daño) las rompa.
   function createBossRoom(lowered: Record<string, Partial<Record<"head" | "torso" | "legs", number>>>) {
     const card = makeCard("short_sword");
-    const state = startCombat([{ id: "hero", name: "Explorador", deck: [card] }], getBossRoomEncounter(), 1729, true);
+    const state = startCombat([{ id: "hero", name: "Explorador", deck: [card], health: 200, maxHealth: 200 }], getBossRoomEncounter(), 1729, true);
     const enemies = state.enemies.map((enemy) => {
       const parts = { ...enemy.parts };
       for (const [part, current] of Object.entries(lowered[enemy.id] ?? {})) parts[part as "head"] = { ...parts[part as "head"], current: current! };
@@ -340,25 +397,99 @@ describe("el Coloso", () => {
   }
   const boss = (state: CombatState) => state.enemies.find((enemy) => enemy.id === "pursuer-boss")!;
 
-  it("lucha entre dos pilares que no actúan y solo tienen una parte", () => {
+  const limb = (state: CombatState, definitionId: string) => state.enemies.find((enemy) => enemy.definitionId === definitionId)!;
+  const nextRound = (state: CombatState) => resolveEnemyPhase(endPlayerPhase(state).state).state;
+  const SHOCK_ID = "pursuer-boss-shock_tentacle";
+
+  it("lucha entre dos pilares, con un cuerpo que no actúa y cuatro tentáculos", () => {
     const { state } = createBossRoom({});
     const pillars = state.enemies.filter((enemy) => enemy.definitionId === "containment_pillar");
     expect(pillars).toHaveLength(2);
     expect(pillars.every((pillar) => pillar.intent === null && pillar.parts.head.max === 0 && pillar.parts.legs.max === 0)).toBe(true);
-    expect(boss(state).intent).not.toBeNull();
+    expect(boss(state).intent).toBeNull();
+    expect(boss(state).parts.torso.max).toBe(150);
+    expect(state.enemies.filter((enemy) => enemy.hostId === "pursuer-boss")).toHaveLength(4);
   });
 
-  it("romper un pilar libera la Purga: 40 de daño al torso del Coloso, que queda confuso y en Sobrecarga", () => {
+  it("los tentáculos recargan uno o dos turnos tras atacar", () => {
+    let state = startCombat([{ id: "hero", name: "Explorador", deck: [], health: 200, maxHealth: 200 }], getBossRoomEncounter(), 1729, true);
+    const rounds: string[][] = [];
+    for (let round = 0; round < 5; round += 1) {
+      rounds.push(state.enemies.filter((enemy) => enemy.intent).map((enemy) => enemy.definitionId));
+      state = nextRound(state);
+    }
+    const quick = ["shock_tentacle", "burning_tentacle"];
+    const slow = ["crushing_tentacle", "constricting_tentacle"];
+    expect(rounds).toEqual([quick, slow, quick, [], [...quick, ...slow]]);
+  });
+
+  it("un tentáculo cortado pierde su ataque y vuelve entero tras dos fases enemigas", () => {
+    const { card, state } = createBossRoom({ [SHOCK_ID]: { torso: 4 } });
+    const cut = playCard(state, card.instanceId, SHOCK_ID, "torso").state;
+    expect(cut.phase).toBe("player");
+    expect(limb(cut, "shock_tentacle")).toMatchObject({ defeated: true, intent: null, regeneration: 2 });
+    const waiting = nextRound(cut);
+    expect(limb(waiting, "shock_tentacle")).toMatchObject({ defeated: true, intent: null, regeneration: 1 });
+    const regrown = limb(nextRound(waiting), "shock_tentacle");
+    expect(regrown).toMatchObject({ defeated: false, regeneration: 0, parts: { torso: { current: 12, max: 12 } } });
+    expect(regrown.intent?.action).toBe("discharge");
+  });
+
+  it("el ataque de un tentáculo cortado no llega a resolverse", () => {
+    const { card, state } = createBossRoom({ [SHOCK_ID]: { torso: 4 } });
+    const untouched = nextRound(state);
+    const cut = nextRound(playCard(state, card.instanceId, SHOCK_ID, "torso").state);
+    // Atacan el eléctrico (3) y el ardiente (4); sin el eléctrico, solo el ardiente, y nadie queda confuso.
+    expect(untouched.party[0].health.current).toBe(193);
+    expect(untouched.party[0].conditions).toContain("confused");
+    expect(cut.party[0].health.current).toBe(196);
+    expect(cut.party[0].conditions).not.toContain("confused");
+  });
+
+  it("no se puede atacar un tentáculo que se está regenerando", () => {
+    const { card, state } = createBossRoom({});
+    const cut: CombatState = { ...state, enemies: state.enemies.map((enemy) => enemy.id === SHOCK_ID ? { ...enemy, defeated: true, regeneration: 2 } : enemy) };
+    const result = playCard(cut, card.instanceId, SHOCK_ID, "torso");
+    expect(result.succeeded).toBe(false);
+    expect(result.state).toBe(cut);
+  });
+
+  it("la Purga no reinicia la regeneración de los tentáculos ya cortados", () => {
+    const { card, state } = createBossRoom({ "containment-pillar-1": { torso: 4 } });
+    const waiting: CombatState = { ...state, enemies: state.enemies.map((enemy) => enemy.id === SHOCK_ID ? { ...enemy, defeated: true, regeneration: 1 } : enemy) };
+    const purged = playCard(waiting, card.instanceId, "containment-pillar-1", "torso").state;
+    expect(limb(purged, "shock_tentacle").regeneration).toBe(1);
+    expect(limb(purged, "crushing_tentacle").regeneration).toBe(2);
+  });
+
+  it("irrumpe en otro combate con sus tentáculos, sin pilares y con la vida de la dificultad", () => {
+    const zombie: CombatSetupEnemy = { id: "zombie", definitionId: "zombie", name: "Zombi", parts: { head: 1, torso: 6, legs: 3 } };
+    const state = startCombat([{ id: "hero", name: "Explorador", deck: [], health: 200, maxHealth: 200 }], [zombie], 1729, false, 1.2);
+    const arrived = resolveEnemyPhase(endPlayerPhase(state).state, { roundsElapsed: 39, roundLimit: 40, boss: getBossEncounter()[0] }).state;
+    expect(arrived.bossArrived).toBe(true);
+    expect(arrived.enemies.map((enemy) => enemy.definitionId)).toEqual(["pursuer_boss", "shock_tentacle", "burning_tentacle", "crushing_tentacle", "constricting_tentacle"]);
+    expect(boss(arrived).parts.torso.max).toBe(180);
+    expect(limb(arrived, "shock_tentacle").parts.torso.max).toBe(15);
+  });
+
+  it("un integrante confuso no puede usar cartas y se explica por qué", () => {
+    const { card, state } = createBossRoom({});
+    const confused: CombatState = { ...state, party: state.party.map((member) => ({ ...member, conditions: ["confused"] })) };
+    expect(getCardLockMessage(state.party[0])).toBeNull();
+    expect(getCardLockMessage(confused.party[0])).toBe("Explorador no puede usar sus cartas: Confuso.");
+    const result = playCard(confused, card.instanceId, "pursuer-boss", "torso");
+    expect(result).toEqual({ state: confused, succeeded: false, message: "Explorador no puede usar sus cartas: Confuso." });
+  });
+
+  it("romper un pilar libera la Purga: 40 de daño al cuerpo del Coloso y todos los tentáculos cortados", () => {
     const { card, state } = createBossRoom({ "containment-pillar-1": { torso: 4 } });
     const result = playCard(state, card.instanceId, "containment-pillar-1", "torso");
     expect(result.succeeded).toBe(true);
     expect(boss(result.state).parts.torso.current).toBe(110);
-    expect(boss(result.state).conditions).toContain("confused");
-    expect(boss(result.state).rage).toBe(true);
-    expect(boss(result.state).intent?.action).toBe("overload");
+    expect(result.state.enemies.filter((enemy) => enemy.hostId).every((enemy) => enemy.defeated && enemy.regeneration === 2)).toBe(true);
   });
 
-  it("se gana al derrotar al Coloso aunque queden pilares en pie", () => {
+  it("se gana al destruir el cuerpo aunque queden pilares y tentáculos en pie", () => {
     const { card, state } = createBossRoom({ "pursuer-boss": { torso: 4 } });
     expect(playCard(state, card.instanceId, "pursuer-boss", "torso").state.phase).toBe("victory");
   });
@@ -366,21 +497,6 @@ describe("el Coloso", () => {
   it("la Purga puede acabar con el Coloso", () => {
     const { card, state } = createBossRoom({ "containment-pillar-2": { torso: 4 }, "pursuer-boss": { torso: 40 } });
     expect(playCard(state, card.instanceId, "containment-pillar-2", "torso").state.phase).toBe("victory");
-  });
-
-  it("entra en Sobrecarga al perder las piernas", () => {
-    const { card, state } = createBossRoom({ "pursuer-boss": { legs: 4 } });
-    const result = playCard(state, card.instanceId, "pursuer-boss", "legs");
-    expect(boss(result.state).rage).toBe(true);
-    expect(boss(result.state).intent?.action).toBe("overload");
-  });
-
-  it("el Susurro de la corrupción quita cordura a todo el grupo", () => {
-    const party: CombatSetupCharacter[] = [{ id: "hero", name: "Explorador", deck: [] }, { id: "ally", name: "Aliado", deck: [] }];
-    const state = startCombat(party, getBossRoomEncounter(), 1729, true);
-    const whispering = { ...state, phase: "enemy" as const, enemies: state.enemies.map((enemy) => enemy.id === "pursuer-boss" ? { ...enemy, intent: { ...enemy.intent!, action: "corruption_whisper" as const } } : enemy) };
-    const result = resolveEnemyPhase(whispering).state;
-    expect(result.party.map((member) => member.sanity.current)).toEqual(state.party.map((member) => member.sanity.current - 2));
   });
 });
 
