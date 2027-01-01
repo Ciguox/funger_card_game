@@ -55,12 +55,12 @@ export const CHARACTER_DEFINITIONS: Record<string, CharacterDefinition> = {
 /** Personaje con un diálogo de una sola línea: ofrecerle algo a cambio de unirse, o marcharse. */
 function simpleCharacter(id: keyof typeof t.characters.simple, requirements?: CharacterDefinition["requirements"]): CharacterDefinition {
   const texts = t.characters.simple[id];
-  const { offer, leave } = t.characters.ally.dialogue;
+  const { offer, invite, leave } = t.characters.ally.dialogue;
   return {
     id,
     name: texts.name,
     story: texts.story,
-    dialogue: { start: { text: texts.start, options: [{ text: offer, recruit: true }, { text: leave }] } },
+    dialogue: { start: { text: texts.start, options: [{ text: requirements?.length === 0 ? invite : offer, recruit: true }, { text: leave }] } },
     recruitedText: texts.recruited,
     rejectedText: texts.rejected,
     startingDeck: ["short_sword", "short_sword", "short_sword", "basic_block", "basic_block", "basic_block"],

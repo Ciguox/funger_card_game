@@ -34,7 +34,6 @@ El diseño del juego, la interfaz, la arquitectura y el estado del proyecto est�
 - `src/game/run`: creación y avance de una partida, entrada y resolución de salas.
 - `src/features`: pantallas y flujos de exploración, combate, party, inventario y resultado.
 - `src/components`: componentes compartidos.
-- `src/state`: estado de aplicación.
 - `src/persistence`: guardado local y migraciones futuras.
 - `src/styles` y `src/assets`: presentación y recursos visuales.
 

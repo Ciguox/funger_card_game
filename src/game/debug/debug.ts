@@ -2,7 +2,9 @@
 // la interfaz solo las llama, igual que al motor.
 import { getEnemyDefinition } from "../content/enemies";
 import { MAX_INVENTORY_SIZE } from "../content/items";
-import type { CombatState, ConditionId, ResourceKind, RunState } from "../model/types";
+import { getRegionRooms } from "../content/rooms";
+import type { CombatState, ConditionId, EventId, ResourceKind, RoomDefinition, RoomNode, RoomType, RunState } from "../model/types";
+import { getAvailableRoomIds, getRoom, openRoom } from "../run/run";
 
 export const DEBUG_SCENARIOS = ["boss", "floor-2", "floor-3", "floor-4", "floor-5"] as const;
 export type DebugScenario = (typeof DEBUG_SCENARIOS)[number];
@@ -62,6 +64,38 @@ export function jumpToBoss(run: RunState): RunState {
     pendingRoomInteraction: null,
     status: "boss_combat",
   };
+}
+
+/** Sala que se sustituye al probar un evento: la actual o, en la entrada y en las Escaleras, la primera a la que llevan. */
+function getDebugRoom(run: RunState): RoomNode | null {
+  const current = getRoom(run, run.currentRoomId);
+  return current && current.type !== "stairs" ? current : getRoom(run, getAvailableRoomIds(run)[0] ?? null);
+}
+
+/** Secciones que se pueden probar: las de la región de esa sala, con sus eventos. */
+export function getDebugRooms(run: RunState): RoomDefinition[] {
+  const room = getDebugRoom(run);
+  return room ? getRegionRooms(run.dungeon.floors[room.floor].region) : [];
+}
+
+/** Cambia esa sala por la sección y el evento elegidos y entra en ella. Sin desgaste, para poder repetirla. */
+export function enterDebugRoom(run: RunState, type: RoomType, event: EventId): RunState {
+  const room = getDebugRoom(run);
+  if (!room || !getDebugRooms(run).some((definition) => definition.type === type && definition.events.some((option) => option.event === event))) return run;
+  const replaced: RoomNode = { ...room, type, event };
+  const withoutRoom = (ids: string[]) => ids.filter((id) => id !== room.id);
+  return openRoom({
+    ...run,
+    dungeon: {
+      ...run.dungeon,
+      floors: run.dungeon.floors.map((floor) => floor.index !== room.floor ? floor : {
+        ...floor,
+        layers: floor.layers.map((layer) => layer.map((node) => node.id === room.id ? replaced : node)),
+      }),
+    },
+    visitedRoomIds: withoutRoom(run.visitedRoomIds),
+    completedRoomIds: withoutRoom(run.completedRoomIds),
+  }, replaced);
 }
 
 export function applyScenario(run: RunState, scenario: DebugScenario): RunState {

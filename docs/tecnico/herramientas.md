@@ -10,6 +10,7 @@ Fuera de combate, el botón **🛠 Depuración** (abajo a la izquierda) o la tec
 - **Grupo:** vida, hambre y cordura de cada integrante (la vida no baja de 1, porque fuera de combate solo mata el hambre) y los estados, que se ponen y quitan con un clic. Poner un estado solo lo marca: no aplica el efecto que tiene al recibirse, como la vida máxima que quita Huesos rotos.
 - **Inventario:** añade cualquier carta del catálogo.
 - **Jefe:** adelanta o retrasa el contador de rondas (−10, −1, +1, +10), sin bajar de 0.
+- **Sala:** entra en cualquier sección y evento de la región del piso (por ejemplo, «Pasillo · Altar»). Sustituye a la sala actual o, en la entrada y en las Escaleras, a la primera a la que llevan. No aplica desgaste ni sangrado ni cuenta como sala nueva, así que se puede repetir. Para probar otra región, primero hay que ir a su piso.
 - **Ir a:** la entrada de cualquier piso (sus Escaleras de llegada) o la sala del jefe.
 
 En combate, dos botones abajo a la izquierda permiten **ganar** (sin botín) o **perder** el combate al instante. En el mapa general, el botón para revelar todas las salas también es exclusivo del modo desarrollador, y en el simulador de combate ([../interfaz/bestiario-simulador.md](../interfaz/bestiario-simulador.md)) se pueden elegir todos los enemigos, no solo los descubiertos; el bestiario también muestra todas sus entradas. Ganar un combate de partida desde estos botones también cuenta para el bestiario.

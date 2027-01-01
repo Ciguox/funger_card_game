@@ -8,4 +8,5 @@ Las reglas de inventario y equipamiento están en [../diseno/cartas-y-equipo.md]
 - Las copias iguales se agrupan en pilas ladeadas: la carta superior selecciona el grupo y las cartas visibles detrás se pueden apagar para excluirlas del movimiento.
 - El grupo activo se arrastra a otra fila, o se selecciona con clic y se pulsa la fila de destino. Al pasar una copia equipada al inventario, se elimina del mazo del personaje y deja de aparecer en combate.
 - Las copias de una pieza de equipo pueden mostrarse ligeramente apiladas. Al retirar una copia se actualiza el contador del mazo; al retirar la última, el equipo vuelve al inventario general.
+- El [Altar](exploracion.md#altar) reutiliza estas pilas.
 - El menú se cierra con una **X** en la esquina superior derecha o pulsando **Esc**.

@@ -24,5 +24,7 @@ export const EQUIPMENT_COPY_LIMITS: Readonly<Record<string, number>> = {
   shield: 4,
 };
 
+/** Límites del grupo y de las cartas. Los textos de la interfaz también los leen de aquí. */
+export const MAX_PARTY_SIZE = 4;
 export const MAX_DECK_SIZE = 15;
 export const MAX_INVENTORY_SIZE = 99;

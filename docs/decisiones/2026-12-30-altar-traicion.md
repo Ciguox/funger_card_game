@@ -25,7 +25,7 @@ Desarrolla las formas de retrasar al jefe decididas en [2026-12-30-progresion-re
 Pendientes de confirmar:
 
 - El contador del jefe no baja de 0: retrasarlo antes de que haya avanzado no guarda rondas a favor.
-- En el Altar se puede sacrificar cualquier carta, aunque deje un mazo vacío, igual que el robo de los diálogos. Las tres cartas se sacrifican de una en una y se puede dejar el altar antes.
+- En el Altar se puede sacrificar cualquier carta, aunque deje un mazo vacío, igual que el robo de los diálogos. Se pueden ofrecer varias a la vez y dejar el altar antes de llegar a tres.
 - La Traición es una de las tres opciones al encontrar al personaje (Hablar, Traicionar, Abandonar), con cualquier personaje, también el Aliado repetible. También se ofrece durante la conversación, junto a sus respuestas.
 - Al reclutar ya no se elige la carta que se entrega: se usa la válida de menor valor, primero del inventario.
 - Los colores con significado (hambre, vida, cordura, peligro) no cambian con la región. Los giros de tono son provisionales: el de Cavernas acerca los dorados al azul de la cordura.

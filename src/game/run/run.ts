@@ -3,14 +3,14 @@ import { getEventEffect } from "../content/events";
 import { isCombatEvent } from "../content/rooms";
 import { getCardDefinition } from "../content/cards";
 import { BETRAYAL_DELAY, BETRAYAL_SANITY_COST, CHARACTER_DEFINITIONS, DEFAULT_RECRUIT_REQUIREMENTS, ENCOUNTER_WEIGHT_BONUS, getCharacterDefinition } from "../content/characters";
-import { EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_INVENTORY_SIZE } from "../content/items";
+import { EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../content/items";
 import { nextRandom, pickWeighted, shuffleWithSeed } from "../engine/random";
 import { applyRestoreCard, canRestoreCharacter, getUselessRestoreMessage, NO_DEFENSE } from "../engine/combat";
 import { tickBleedAndPoison } from "../engine/statusEffects";
 import { generateDungeon, getRoomTypeName } from "../generation/map";
 import { t } from "../../i18n";
 import type { CardInstance, CharacterDefinition, CharacterState, CombatSetupEnemy, ConsumableId, DialogueEffect, Difficulty, EventId, PendingRoomInteraction, RecruitRequirement, ResourceKind, RoomNode, RoomType, RunState } from "../model/types";
-import { createStarterCharacter } from "./createDemoCombat";
+import { createStarterCharacter } from "./starterCharacter";
 
 export function createInitialRun(seed = Date.now() >>> 0): RunState {
   const mapResult = generateDungeon(seed || 1);
@@ -104,22 +104,31 @@ export function enterRoom(run: RunState, roomId: string): RunState {
     }
     return [{ ...character, hunger: { ...character.hunger, current: hunger }, sanity: { ...character.sanity, current: sanity }, sanityZeroRooms }];
   });
+  const opened = openRoom(run, room);
+  return {
+    ...opened,
+    party,
+    fledCount,
+    deathCount,
+    roomsEntered,
+    status: party.some((character) => character.alive) ? opened.status : "defeat",
+  };
+}
+
+/** Sitúa al grupo en la sala y prepara su evento, sin el desgaste ni el sangrado de entrar en ella. */
+export function openRoom(run: RunState, room: RoomNode): RunState {
   const isCombat = isCombatEvent(room.event);
   const pending = isCombat ? { interaction: null, seed: run.seed } : getEventInteraction(run, room, room.event);
 
   return {
     ...run,
-    party,
-    fledCount,
-    deathCount,
     characterEncounters: countEncounter(run, pending.interaction),
     seed: pending.seed,
     pendingRoomInteraction: pending.interaction,
-    currentRoomId: roomId,
-    visitedRoomIds: [...run.visitedRoomIds, roomId],
-    completedRoomIds: isCombat ? run.completedRoomIds : [...run.completedRoomIds, roomId],
-    roomsEntered,
-    status: party.some((character) => character.alive) ? (isCombat ? "combat" : "exploring") : "defeat",
+    currentRoomId: room.id,
+    visitedRoomIds: [...run.visitedRoomIds, room.id],
+    completedRoomIds: isCombat ? run.completedRoomIds : [...run.completedRoomIds, room.id],
+    status: isCombat ? "combat" : "exploring",
   };
 }
 
@@ -219,7 +228,7 @@ export function getRecruitError(run: RunState, characterId: string, paymentCardI
   const pending = run.pendingRoomInteraction;
   const room = getRoom(run, pending?.roomId ?? null);
   if (pending?.kind !== "recruitment" || pending.characterId !== characterId || !room) return t.runMessages.noDialogue;
-  if (run.party.length >= 4) return t.exploration.roomContents.noPartySpace;
+  if (run.party.length >= MAX_PARTY_SIZE) return t.exploration.roomContents.noPartySpace;
   const requirements = getRecruitRequirements(getCharacterDefinition(characterId));
   const encounters = run.characterEncounters[characterId] ?? 0;
   if (requirements.some((requirement) => requirement.kind === "floor" ? requirement.floor !== room.floor : requirement.kind === "encounters" && encounters < requirement.count)) {
@@ -395,6 +404,12 @@ export function resolveRoomInteraction(run: RunState, action: RoomInteractionAct
 /** Cartas que se pueden sacrificar en un altar: las del inventario y las de los mazos de los integrantes vivos. */
 export function getSacrificeCandidates(run: RunState): CardInstance[] {
   return [...run.inventory, ...run.party.filter((member) => member.alive).flatMap((member) => member.deck)];
+}
+
+/** Cartas que aún admite el altar abierto. */
+export function getSacrificesLeft(run: RunState): number {
+  const effect = getEventEffect("altar");
+  return run.pendingRoomInteraction?.kind === "altar" && effect.kind === "altar" ? effect.maxCards - run.pendingRoomInteraction.sacrificed : 0;
 }
 
 /** Rondas que retrasa al jefe sacrificar esa carta en el altar. */

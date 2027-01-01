@@ -1,4 +1,4 @@
-import type { BodyPartName, RegionId, RoomType } from "../game/model/types";
+import type { BodyPartName, EventId, RegionId, RoomType } from "../game/model/types";
 
 /**
  * Ilustraciones por convención de nombre: basta con guardar el WebP o PNG con el id del catálogo en su carpeta de
@@ -64,6 +64,11 @@ export function getRegionScene(region: RegionId): string {
 /** Ilustración de una sección (`<tipo de sala>.webp`). */
 export function getRoomArt(room: RoomType): string | undefined {
   return ROOM_ART[room];
+}
+
+/** Ilustración de un evento, en la misma carpeta que las salas (`<evento>.webp`). */
+export function getEventArt(event: EventId): string | undefined {
+  return ROOM_ART[event];
 }
 
 /** Retrato de un integrante de la party. Su id es el del catálogo, seguido de «-…» si es un reclutado o del simulador. */

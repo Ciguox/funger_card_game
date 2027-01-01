@@ -11,13 +11,12 @@ import { EnemyFigure } from "../../components/EnemyFigure";
 import { GameCardFace } from "../../components/GameCardFace";
 import { useFlip } from "../../components/useFlip";
 import { assignLootCard, canRestoreCharacter, discardDeadHands, discardUnassignedLoot, endPlayerPhase, getIllusionLayout, getLootRecipientError, ILLUSION_PREFIX, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot, UNASSIGNED_LOOT_OWNER_ID } from "../../game/engine/combat";
-import { MAX_DECK_SIZE, MAX_INVENTORY_SIZE } from "../../game/content/items";
+import { MAX_DECK_SIZE, MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../../game/content/items";
 import type { ActionResult, BodyPartName, CardInstance, CharacterState, CombatRoll, CombatSetupEnemy, CombatState, EnemyState, ResourceKind } from "../../game/model/types";
 import { t } from "../../i18n";
 
 const PART_LABELS: Record<BodyPartName, string> = t.bodyParts;
 const BODY_PARTS: BodyPartName[] = ["head", "torso", "legs"];
-const PARTY_CAPACITY = 4;
 /** Lo que tarda en desvanecerse un integrante muerto, con sus cartas de la mano, antes de retirarlo (.party-card-leaving, .dying-card). */
 const DEATH_EXIT_MS = 520;
 type PileView = "draw" | "discard" | "consumed";
@@ -275,7 +274,7 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
 
   function storeLootInInventory(cardId: string) {
     if (inventoryCount >= MAX_INVENTORY_SIZE) {
-      setMessage("El inventario está lleno.");
+      setMessage(t.runMessages.inventoryFull);
       return;
     }
     const stored = storeUnassignedLoot(game, cardId);
@@ -284,7 +283,7 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
       return;
     }
     if (!onLootToInventory(stored.card)) {
-      setMessage("El inventario está lleno.");
+      setMessage(t.runMessages.inventoryFull);
       return;
     }
     setGame(stored.result.state);
@@ -422,7 +421,7 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
                 {playerRolls?.rolls.some((roll) => roll.ownerId === character.id) && <RollTokens rolls={playerRolls.rolls.filter((roll) => roll.ownerId === character.id)} />}
               </PartyCharacterCard>;
             })}
-            {Array.from({ length: Math.max(0, PARTY_CAPACITY - visibleParty.length) }, (_, index) => <EmptyPartySlot key={`party-slot-${index}`} />)}
+            {Array.from({ length: Math.max(0, MAX_PARTY_SIZE - visibleParty.length) }, (_, index) => <EmptyPartySlot key={`party-slot-${index}`} />)}
           </div>
         </section>
 
@@ -615,7 +614,7 @@ function EnemyPanel({ enemy, revealing, visualEvent, selectedDefinition, draggin
       <EnemyFigure
         enemyId={enemy.definitionId}
         icon={definition.icon}
-        label={t.bestiary.illustration(enemy.name)}
+        label={t.common.illustration(enemy.name)}
         destroyedParts={parts.filter((part) => enemy.parts[part].current === 0)}
         aimedPart={dragOverPart ?? (targetable ? hoveredPart : null)}
         hitPart={visualEvent?.kind === "attack" ? visualEvent.part : null}

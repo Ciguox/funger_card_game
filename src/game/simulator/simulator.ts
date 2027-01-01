@@ -1,13 +1,12 @@
 // Simulador de combates del título (docs/interfaz/bestiario-simulador.md): prepara un grupo y unos enemigos a elección.
 import { CHARACTER_DEFINITIONS } from "../content/characters";
 import { getEnemyDefinition, PURSUER_BOSS_ID } from "../content/enemies";
-import { MAX_DECK_SIZE } from "../content/items";
+import { MAX_DECK_SIZE, MAX_PARTY_SIZE } from "../content/items";
 import type { CharacterState, CombatSetupEnemy, ResourceKind } from "../model/types";
-import { createStarterCharacter } from "../run/createDemoCombat";
+import { createStarterCharacter } from "../run/starterCharacter";
 import { createCharacterState, getBossRoomEncounter } from "../run/run";
 import { t } from "../../i18n";
 
-export const MAX_SIMULATOR_MEMBERS = 4;
 export const MAX_SIMULATOR_ENEMIES = 3;
 
 export interface SimulatorMember {

@@ -9,32 +9,27 @@ import { DebugPanel } from "../debug/DebugPanel";
 import { CombatScreen } from "../combat/CombatScreen";
 import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharacterCard";
 import { useStatusTransitions } from "../../components/statusEffects";
+import { AltarModal } from "./AltarModal";
 import { DoorScene, type SceneExit } from "./DoorScene";
+import { RecruitmentModal } from "./RecruitmentModal";
 import { InventoryModal } from "../inventory/InventoryModal";
 import { getCardDefinition } from "../../game/content/cards";
-import { BETRAYAL_DELAY, getCharacterDefinition } from "../../game/content/characters";
 import { EVENT_DEFINITIONS, getEventEffect } from "../../game/content/events";
 import { canRestoreCharacter } from "../../game/engine/combat";
 import { GameCardFace } from "../../components/GameCardFace";
-import { MAX_INVENTORY_SIZE } from "../../game/content/items";
+import { MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../../game/content/items";
 import { getRoomTypeName } from "../../game/generation/map";
 import { calculateScore } from "../../game/run/score";
 import { useFlip } from "../../components/useFlip";
-import type { CardInstance, CharacterState, Difficulty, EnemyState, PendingRoomInteraction, RecruitRequirement, RoomNode, RunState } from "../../game/model/types";
+import type { CardInstance, CharacterState, Difficulty, EnemyState, RoomNode, RunState } from "../../game/model/types";
 import {
   createInitialRun,
   enterRoom,
   finishRoomCombat,
   getAvailableRoomIds,
   getBossRoundLimit,
-  getRecruitError,
-  getRecruitmentCost,
-  getRecruitPayment,
-  getRecruitRequirements,
   getRoom,
   getRoomDescription,
-  getSacrificeCandidates,
-  getSacrificeDelay,
   getRoomEncounter,
   getExplorationConsumables,
   getBossEncounter,
@@ -83,6 +78,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
   const statusTransitions = useStatusTransitions(run.party, { paused: run.status === "combat" || run.status === "boss_combat" });
   const currentRoom = getRoom(run, run.currentRoomId);
   const modalRoom = getRoom(run, openRoomModalId);
+  const recruitment = run.pendingRoomInteraction?.kind === "recruitment" ? run.pendingRoomInteraction : null;
   const availableIds = new Set(getAvailableRoomIds(run));
   const activeFloorIndex = currentRoom?.floor ?? 0;
   const shouldDecay = run.roomsEntered > 0 && run.roomsEntered % 2 === 0;
@@ -93,7 +89,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
     : currentRoom && run.status === "combat" ? getRoomEncounter(currentRoom.event, currentRoom.floor, run.seed) : null;
   // Las Escaleras ya muestran los colores del piso al que bajan.
   const activeRegion = run.dungeon.floors[currentRoom?.type === "stairs" ? activeFloorIndex + 1 : activeFloorIndex].region;
-  const emptyPartySlots = Math.max(0, 4 - run.party.length);
+  const emptyPartySlots = Math.max(0, MAX_PARTY_SIZE - run.party.length);
   const explorationConsumables = getExplorationConsumables(run);
   const selectedConsumable = explorationConsumables.find((card) => card.instanceId === selectedConsumableId) ?? null;
   const draggingConsumable = explorationConsumables.find((card) => card.instanceId === draggingConsumableId) ?? null;
@@ -156,11 +152,15 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
   function chooseRoom(roomId: string) {
     const room = getRoom(run, roomId);
     if (!room) return;
-    setSelectedConsumableId(null);
     // Una sala con variantes (la Armería) solo sabe si hay combate después de entrar.
-    const next = enterRoom(run, roomId);
+    showEnteredRoom(enterRoom(run, roomId));
+  }
+
+  function showEnteredRoom(next: RunState) {
+    setSelectedConsumableId(null);
+    setRoomInteractionMessage("");
     setRun(next);
-    setOpenRoomModalId(next.status === "combat" ? null : roomId);
+    setOpenRoomModalId(next.status === "combat" ? null : next.currentRoomId);
   }
 
   function onCombatFinished(result: "victory" | "defeat", party: CharacterState[], seed: number, roundsCompleted: number, bossDefeated: boolean, enemies: EnemyState[]) {
@@ -194,6 +194,11 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
     if (closes) setOpenRoomModalId(null);
   }
 
+  /** El altar se cierra solo, cuando termina de arder la última carta. */
+  function sacrificeCards(cardIds: string[]) {
+    setRun(cardIds.reduce((current, cardId) => resolveRoomInteraction(current, { kind: "sacrifice", cardId }).run, run));
+  }
+
   function useSelectedConsumable(characterId: string, cardId = selectedConsumableId) {
     if (!cardId) return;
     const card = explorationConsumables.find((item) => item.instanceId === cardId);
@@ -221,7 +226,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
 
   return (
     <main className={`app-shell exploration-screen ${restarting ? "descent-restart" : ""}`}>
-      {devMode && !isCombatStatus && !finished && <DebugPanel run={run} onChange={setRun} />}
+      {devMode && !isCombatStatus && !finished && <DebugPanel run={run} onChange={setRun} onEnterRoom={showEnteredRoom} />}
       {!isCombatStatus && <section className="intro-panel exploration-intro">
         <div>
           <h1>{run.status === "defeat" ? t.exploration.defeat : run.status === "victory" ? t.exploration.victory : currentRoom ? getRoomTypeName(currentRoom.type) : t.exploration.chooseStart}</h1>
@@ -319,18 +324,36 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
         </div>
       )}
 
-      {openRoomModalId && modalRoom && (
+      {openRoomModalId && modalRoom?.event === "altar" && <AltarModal
+        run={run}
+        description={getRoomDescription(modalRoom)}
+        notice={shouldDecay ? t.exploration.resourcesWear : null}
+        onSacrifice={sacrificeCards}
+        onClose={closeRoomModal}
+      />}
+
+      {openRoomModalId && recruitment && <RecruitmentModal
+        key={recruitment.roomId}
+        run={run}
+        interaction={recruitment}
+        notice={shouldDecay ? t.exploration.resourcesWear : null}
+        message={roomInteractionMessage}
+        onAction={interactWithRoom}
+        onClose={closeRoomModal}
+      />}
+
+      {openRoomModalId && modalRoom && modalRoom.event !== "altar" && !recruitment && (
         <div className="room-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeRoomModal(); }}>
           <section className="room-modal" role="dialog" aria-modal="true" aria-labelledby="room-modal-title">
             <button className="room-modal-close" aria-label={t.common.close} onClick={closeRoomModal}>×</button>
             <RoomArt type={modalRoom.type} icon={EVENT_DEFINITIONS[modalRoom.event].icon} className="room-modal-art" />
             <div className="room-modal-copy">
               <h2 id="room-modal-title">{getRoomTypeName(modalRoom.type)}</h2>
-              <p>{getRoomDescription(modalRoom)}</p>
+              <p>{run.pendingRoomInteraction?.kind === "empty" && isRecruitEvent(modalRoom.event) ? t.exploration.recruitment.nobody : getRoomDescription(modalRoom)}</p>
               {shouldDecay && <p className="decay-note">{t.exploration.resourcesWear}</p>}
               <RoomInteractionPanel run={run} onAction={interactWithRoom} />
               {roomInteractionMessage && <p className="room-interaction-message">{roomInteractionMessage}</p>}
-              {!hasOwnExit(run.pendingRoomInteraction) && <button className="modal-continue-button" onClick={closeRoomModal}>{t.exploration.roomBackToMap}</button>}
+              {run.pendingRoomInteraction?.kind !== "whispers" && <button className="modal-continue-button" onClick={closeRoomModal}>{t.exploration.roomBackToMap}</button>}
             </div>
           </section>
         </div>
@@ -388,11 +411,6 @@ function FloorProgress({ run, activeFloorIndex }: { run: RunState; activeFloorIn
   );
 }
 
-/** Interacciones con su propia opción para marcharse: no necesitan además «Volver al mapa». */
-function hasOwnExit(interaction: PendingRoomInteraction | null): boolean {
-  return interaction?.kind === "whispers" || interaction?.kind === "altar" || (interaction?.kind === "recruitment" && interaction.nodeId !== null);
-}
-
 function RoomInteractionPanel({ run, onAction }: { run: RunState; onAction: (action: RoomInteractionAction) => void }) {
   const interaction = run.pendingRoomInteraction;
   if (!interaction) return null;
@@ -402,76 +420,13 @@ function RoomInteractionPanel({ run, onAction }: { run: RunState; onAction: (act
     for (const itemId of interaction.choices) rewards.set(itemId, (rewards.get(itemId) ?? 0) + 1);
     return <div className="room-interaction-options"><div className="pantry-reward-list">{[...rewards].map(([itemId, quantity]) => <span key={itemId}><strong>×{quantity}</strong> {getCardDefinition(itemId).name}</span>)}</div><button onClick={() => onAction({ kind: "claim_food" })}><strong>{t.exploration.roomContents.collectProvisions}</strong></button></div>;
   }
-  if (interaction.kind === "recruitment") return <RecruitmentDialogue key={interaction.roomId} run={run} interaction={interaction} onAction={onAction} />;
   if (interaction.kind === "whispers") {
     return <div className="room-interaction-options"><p>{t.exploration.roomContents.whisperDetails}</p>{run.party.filter((character) => character.alive && character.sanity.current > 0).map((character) => <button key={character.id} onClick={() => onAction({ kind: "whisper", characterId: character.id })}><strong>{character.name}</strong><small>{t.exploration.roomContents.sanity(character.sanity.current)}</small></button>)}<button className="room-option-secondary" onClick={() => onAction({ kind: "ignore" })}>{t.exploration.roomContents.ignoreWhispers}</button></div>;
-  }
-  if (interaction.kind === "altar") {
-    const effect = getEventEffect("altar");
-    const remaining = effect.kind === "altar" ? effect.maxCards - interaction.sacrificed : 0;
-    // Las copias iguales de un mismo dueño comparten botón: cada pulsación deja una.
-    const candidates = new Map<string, { card: CardInstance; copies: number }>();
-    for (const card of getSacrificeCandidates(run)) {
-      const key = `${card.ownerId}-${card.definitionId}`;
-      const group = candidates.get(key);
-      if (group) group.copies += 1;
-      else candidates.set(key, { card, copies: 1 });
-    }
-    return <div className="room-interaction-options"><p>{t.exploration.roomContents.altarDetails(remaining)}</p>{[...candidates.values()].map(({ card, copies }) => {
-      const ownerName = run.party.find((member) => member.id === card.ownerId)?.name ?? t.common.inventory;
-      return <button key={card.instanceId} onClick={() => onAction({ kind: "sacrifice", cardId: card.instanceId })}><strong>{t.exploration.roomContents.sacrifice(`${getCardDefinition(card.definitionId).name}${copies > 1 ? ` ×${copies}` : ""}`, ownerName, getSacrificeDelay(card.definitionId))}</strong><small>{getCardDefinition(card.definitionId).description}</small></button>;
-    })}<button className="room-option-secondary" onClick={() => onAction({ kind: "dismiss" })}>{t.exploration.roomContents.leaveAltar}</button></div>;
   }
   if (interaction.kind === "item") {
     return <div className="room-interaction-options">{interaction.choices.map((itemId, index) => <button key={`${itemId}-${index}`} onClick={() => onAction({ kind: "claim", itemId })}><strong>{getCardDefinition(itemId).name}</strong><small>{getCardDefinition(itemId).description}</small></button>)}</div>;
   }
   return null;
-}
-
-function RecruitmentDialogue({ run, interaction, onAction }: { run: RunState; interaction: Extract<PendingRoomInteraction, { kind: "recruitment" }>; onAction: (action: RoomInteractionAction) => void }) {
-  const character = getCharacterDefinition(interaction.characterId);
-  const floor = getRoom(run, interaction.roomId)?.floor ?? 0;
-  const [talking, setTalking] = useState(false);
-  const node = interaction.nodeId ? character.dialogue[interaction.nodeId] : null;
-  if (!node) return <div className="room-interaction-options"><h3>{character.name}</h3></div>;
-  const texts = t.exploration.roomContents;
-  if (!talking) {
-    return (
-      <div className="room-interaction-options">
-        <h3>{character.name}</h3>
-        <p><em>{character.story}</em></p>
-        <button onClick={() => setTalking(true)}><strong>{texts.talk}</strong></button>
-        <button className="room-option-secondary" onClick={() => onAction({ kind: "betray" })}><strong>{texts.betray(BETRAYAL_DELAY)}</strong></button>
-        <button className="room-option-secondary" onClick={() => onAction({ kind: "dismiss" })}><strong>{texts.abandon}</strong></button>
-      </div>
-    );
-  }
-  const payment = getRecruitPayment(run, character.id, floor);
-  const recruitError = getRecruitError(run, character.id, payment);
-  const cards = [...run.inventory, ...run.party.flatMap((member) => member.deck)];
-  const paymentNames = payment.map((id) => getCardDefinition(cards.find((card) => card.instanceId === id)!.definitionId).name);
-  return (
-    <div className="room-interaction-options">
-      <h3>{character.name}</h3>
-      <p>{node.text}</p>
-      {node.options.some((option) => option.recruit) && <>
-        <h3>{texts.recruitmentRequirements}</h3>
-        {getRecruitRequirements(character).map((requirement, index) => <p key={index} className="recruitment-cost-note">{describeRequirement(run, character.id, requirement, floor)}</p>)}
-      </>}
-      {node.options.map((option, optionIndex) => <button key={optionIndex} disabled={option.recruit && recruitError !== null} title={option.recruit ? recruitError ?? undefined : undefined} onClick={() => onAction({ kind: "dialogue", optionIndex })}><strong>{option.text}</strong>{option.recruit && paymentNames.length > 0 && <small>{texts.handOver(paymentNames.join(", "))}</small>}</button>)}
-      <button className="room-option-secondary" onClick={() => onAction({ kind: "betray" })}><strong>{texts.betray(BETRAYAL_DELAY)}</strong></button>
-    </div>
-  );
-}
-
-function describeRequirement(run: RunState, characterId: string, requirement: RecruitRequirement, floor: number): string {
-  const texts = t.exploration.recruitRequirements;
-  switch (requirement.kind) {
-    case "giveRestore": return texts.giveRestore(requirement.amount ?? getRecruitmentCost(floor));
-    case "giveCard": return texts.giveCard(getCardDefinition(requirement.definitionId).name);
-    case "floor": return texts.floor(requirement.floor + 1);
-    case "encounters": return texts.encounters(requirement.count, run.characterEncounters[characterId] ?? 0);
-  }
 }
 
 /** Ilustración de la sección o, mientras no la tenga, el emoji indicado. */
@@ -549,6 +504,11 @@ function DungeonOverviewMap({ run, revealAllRooms }: { run: RunState; revealAllR
 
 function roomShortName(room: RoomNode): string {
   return room.type === "stairs" ? t.rooms.stairs : `${t.rooms[room.type]} · ${t.events[room.event].name}`;
+}
+
+/** La sala presenta a un personaje, al entrar o tras su combate. */
+function isRecruitEvent(event: RoomNode["event"]): boolean {
+  return getEventEffect(combatReward(event) ?? event).kind === "recruit";
 }
 
 /** Evento que deja en la sala vencer su combate, si lo hay. */

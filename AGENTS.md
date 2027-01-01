@@ -33,7 +33,6 @@ La compilación y las pruebas son validaciones diferentes; informa por separado 
 - `src/features`: flujos y pantallas del juego (título, exploración, combate, inventario).
 - `src/components`: componentes visuales compartidos.
 - `src/i18n`: textos traducibles. No escribas textos visibles directamente en los componentes.
-- `src/state`: estado de aplicación.
 - `src/persistence`: guardado local futuro.
 - `src/styles` y `src/assets`: presentación y recursos.
 

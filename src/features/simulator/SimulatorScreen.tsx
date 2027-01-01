@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CARD_DEFINITIONS, getCardDefinition } from "../../game/content/cards";
 import { BESTIARY_ENEMY_IDS, getEnemyDefinition, PURSUER_BOSS_ID } from "../../game/content/enemies";
-import { MAX_DECK_SIZE } from "../../game/content/items";
+import { MAX_DECK_SIZE, MAX_PARTY_SIZE } from "../../game/content/items";
 import type { CharacterState, CombatSetupEnemy, ResourceKind } from "../../game/model/types";
 import {
   addSimulatorCard,
@@ -9,7 +9,6 @@ import {
   buildSimulatorParty,
   createSimulatorMember,
   MAX_SIMULATOR_ENEMIES,
-  MAX_SIMULATOR_MEMBERS,
   SIMULATOR_CHARACTERS,
   type SimulatorMember,
 } from "../../game/simulator/simulator";
@@ -86,7 +85,7 @@ export function SimulatorScreen({ onClose, onBack }: SimulatorScreenProps) {
             />
           ))}
         </div>
-        {members.length < MAX_SIMULATOR_MEMBERS && (
+        {members.length < MAX_PARTY_SIZE && (
           <div className="simulator-row">
             <select aria-label={t.simulator.addMember} value={newMemberId} onChange={(event) => setNewMemberId(event.target.value)}>
               {CHARACTER_IDS.map((id) => <option key={id} value={id}>{SIMULATOR_CHARACTERS[id].name}</option>)}

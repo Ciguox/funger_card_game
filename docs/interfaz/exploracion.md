@@ -30,7 +30,21 @@ Las reglas de la mazmorra están en [../diseno/mazmorra.md](../diseno/mazmorra.m
 
 Al entrar en una sala sin combate, se abre un modal con la información de la sala. Se puede cerrar con una X, con Esc o pulsando fuera del modal; al cerrarlo, el mapa y la party permanecen visibles. El modal no repite el piso ni el nombre del evento, que ya cuenta la descripción, y solo ofrece «Volver al mapa» si la interacción no tiene su propia opción para marcharse.
 
-En el Altar, las copias iguales de un mismo dueño se agrupan en una sola opción con su cantidad; cada pulsación deja una.
+### Reclutamiento
+
+- El encuentro tiene su propia ventana: el personaje de cuerpo entero, sobre la escena de la región, y la conversación a su lado. En móvil, su busto queda arriba. Mientras no tenga ilustración se muestra su emoji.
+- El título es su nombre. Antes de hablar se lee su historia; al hablar, su línea de diálogo la sustituye. No se muestra la descripción de la sala, que contaría lo mismo.
+- La respuesta que recluta indica las cartas que se entregan o, si no se puede elegir, el motivo.
+- **Traicionar** se distingue en rojo de las demás opciones y va al final. Tras elegirla, el personaje queda a oscuras.
+- Si ya no queda nadie a quien reclutar en la sala, se dice en lugar de su descripción.
+
+### Altar
+
+- El altar tiene su propia ventana: la piedra a la izquierda y, a la derecha, las cartas del inventario y de los mazos de los integrantes vivos, con las mismas pilas que el [inventario](inventario.md). En móvil, la piedra queda arriba. Las cartas se desplazan en vertical; el altar y la salida quedan siempre a la vista.
+- **Ofrecer cartas:** se arrastran hasta el altar, o se eligen y se pulsa el altar. Se pueden elegir varias a la vez, de cualquier dueño, hasta las que aún admite; al pasarse, la nueva sustituye a la primera elegida.
+- Cada carta muestra las rondas que retrasa. Antes de confirmar se lee el retraso total, que nunca supera las rondas que lleva el jefe.
+- Las cartas ofrecidas aparecen sobre la piedra y se consumen de abajo arriba, como papel ardiendo. El sacrificio se aplica al momento: cerrar durante la animación no lo cambia.
+- Tras la última carta que admite, la ventana se cierra sola.
 
 ## Mano de consumibles
 

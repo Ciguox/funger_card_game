@@ -8,8 +8,8 @@ const ILLUSTRATIONS: Record<string, string> = {
   potato: "🥔", meat: "🥩", stew: "🍲", bandage: "🩹", dagger: "🔪", antidote: "🧪", green_herb: "🌿", water: "💧",
 };
 
-/** `ownerName` solo hace falta donde se mezclan cartas de varios dueños. */
-export function GameCardFace({ card, ownerName }: { card: CardInstance; ownerName?: string }) {
+/** `ownerName` solo hace falta donde se mezclan cartas de varios dueños; `note` es otro dato breve para el pie. */
+export function GameCardFace({ card, ownerName, note }: { card: CardInstance; ownerName?: string; note?: string }) {
   const definition = getCardDefinition(card.definitionId);
   const cures = getCardCures(definition);
   return (
@@ -17,10 +17,10 @@ export function GameCardFace({ card, ownerName }: { card: CardInstance; ownerNam
       {definition.kind === "attack"
         ? <div className="card-header"><span className="card-stat damage-stat">{definition.damage} {t.cardKinds.damage}</span><h3>{definition.name}</h3><span className="card-stat cost-stat">{definition.hungerCost > 0 ? `${definition.hungerCost} ${t.combat.resourceLabels.hunger}` : definition.consumable ? t.cardKinds.oneUse : t.cardKinds.free}</span></div>
         : <div className="card-header name-only"><h3>{definition.name}</h3></div>}
-      <div className="card-illustration" aria-label={`Ilustración: ${definition.name}`} role="img">{ILLUSTRATIONS[definition.id] ?? "🃏"}</div>
+      <div className="card-illustration" aria-label={t.common.illustration(definition.name)} role="img">{ILLUSTRATIONS[definition.id] ?? "🃏"}</div>
       {cures.length > 0 && <div className="card-cures">{cures.map(({ effect, stacks }) => <span key={effect} className={`status-badge status-${effect}`} role="img" aria-label={t.cardCures.tooltip(t.statusEffects[effect].name, stacks)} title={t.cardCures.tooltip(t.statusEffects[effect].name, stacks)}>{STATUS_ICONS[effect]}{stacks === null ? "" : `×${stacks === "all" ? t.cardCures.allShort : stacks}`}</span>)}</div>}
       <p className="card-description">{definition.description}</p>
-      <div className="card-footer"><span className={`card-type ${definition.kind}`}>{definition.kind === "restore" ? t.cardKinds.restore : t.cardKinds[definition.kind]}</span>{ownerName && <small>{ownerName}</small>}</div>
+      <div className="card-footer"><span className={`card-type ${definition.kind}`}>{definition.kind === "restore" ? t.cardKinds.restore : t.cardKinds[definition.kind]}</span>{(note ?? ownerName) && <small>{note ?? ownerName}</small>}</div>
     </>
   );
 }

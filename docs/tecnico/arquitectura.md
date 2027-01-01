@@ -30,7 +30,6 @@ src/
     title/                  # pantalla de título y selección de dificultad
   components/               # botones, barras, tooltips, modal y carta reutilizables
   i18n/                     # textos traducibles
-  state/                    # adaptador de estado de interfaz y comandos del juego
   persistence/              # guardado local, carga y migración de versión
   styles/                   # tokens, estilos globales y animaciones CSS
   assets/
@@ -104,7 +103,8 @@ Basta con guardar la imagen, en WebP (recomendado) o PNG, en su carpeta con el n
 | Fondo de región | `environments/regions/<región>.webp` | 1920 × 1080 | Fondo de página en exploración y combate |
 | Escena de región | `environments/regions/<región>_clear.webp`; sin ella se usa el fondo | 1920 × 1080 | Detrás de las rutas y de los enemigos |
 | Puerta o paso | `environments/doors/<nombre>.webp`, asignada a sus secciones en `ROOM_DOORS` (`components/art.ts`) | 480 × 710 | Salidas de la escena |
-| Personaje | `characters/<id>.webp`, con el id de `CHARACTER_DEFINITIONS`; el inicial usa `thief.webp` (`CHARACTER_FILES` en `components/art.ts`) | 480 × 710 | Tarjeta de party |
+| Personaje | `characters/<id>.webp`, con el id de `CHARACTER_DEFINITIONS`; el inicial usa `thief.webp` (`CHARACTER_FILES` en `components/art.ts`) | 480 × 710, con la cara centrada a un 20 % del alto | Tarjeta de party y ventana de reclutamiento |
+| Evento | `environments/rooms/<evento>.webp`; por ahora, solo `altar` | 480 × 710 | Modal del Altar |
 | Sala | `environments/rooms/<tipo de sala>.webp` (por ejemplo, `prisons_cell`) | 400 × 400 | Modal de la sala |
 
 - Los ids son los de `ENEMY_DEFINITIONS`, `RegionId` y `RoomType`. La subcarpeta de un enemigo es solo para ordenar: el nombre del archivo no puede repetirse entre ellas.
