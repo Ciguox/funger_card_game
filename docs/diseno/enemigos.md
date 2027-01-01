@@ -4,7 +4,7 @@ Cada región tiene sus propios enemigos en sus combates ([mazmorra.md](mazmorra.
 
 ## Cómo leer las fichas
 
-- **Partes:** vida de cabeza / torso / piernas. Como referencia, un integrante tiene 10 de vida y la Espada corta hace 4 de daño (la Espada larga, 6). La vida total crece con el piso: unos 10–55 en Prisiones y hasta 60–90 en El núcleo.
+- **Partes:** vida de cabeza / torso / piernas. Como referencia, un integrante tiene 15 de vida y la Espada corta hace 4 de daño (la Espada larga, 6). La vida total crece con el piso: unos 10–55 en Prisiones y hasta 60–90 en El núcleo.
 - **Acciones:** cada enemigo tiene tres acciones con un 33% de probabilidad cada una y **Vacilación** con un 1%, salvo que se indiquen otros pesos.
 - **Ira:** la acción que usa en Ira y qué la provoca. «Al perder una parte» es la regla del Coloso: si pierde una parte sin caer, su siguiente acción es la de Ira.
 - **🆕** marca una mecánica propia de estas fichas ([lista](#mecánicas-propias)). Todo lo demás usa los efectos de los demás enemigos: daño, sangrado, efectos de estado, probabilidades del 50% (con moneda), robar cartas del mazo y quitar cordura a todo el grupo.

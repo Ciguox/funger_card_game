@@ -23,7 +23,7 @@ La pantalla de título ofrece, junto a **Ajustes** ([ajustes.md](ajustes.md)), e
 
 Un combate de práctica con la pantalla de combate normal. **Volver al bestiario** regresa al bestiario.
 
-- **Grupo:** de 1 a 4 integrantes, elegidos entre el personaje inicial y los personajes reclutables, cada uno con su mazo inicial. Se puede ajustar su vida (de 1 a 10), hambre y cordura (de 0 a 10) y quitar o añadir cualquier carta del catálogo, hasta el límite del mazo.
+- **Grupo:** de 1 a 4 integrantes, elegidos entre el personaje inicial y los personajes reclutables, cada uno con su mazo inicial. Se puede ajustar su vida (de 1 a 15), hambre y cordura (de 0 a 15) y quitar o añadir cualquier carta del catálogo, hasta el límite del mazo.
 - **Enemigos:** hasta tres, elegidos entre los descubiertos en el bestiario (en modo desarrollador, todos). El Coloso lucha siempre en su sala, entre sus dos Pilares de contención, y ocupa los tres puestos.
 - El combate ocupa toda la pantalla, encima del título. El jefe perseguidor no irrumpe, y el botín se descarta.
 - Al terminar, «Volver al simulador» regresa a la preparación, que conserva el grupo y los enemigos e indica el resultado del último combate.

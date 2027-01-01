@@ -15,7 +15,7 @@
 ## Balance
 
 - **Decisión:** el simulador de balance jugará con un bot de reglas sencillas, más cercano a un jugador real que uno aleatorio. Se implementará después, junto con la telemetría local.
-- **Dónde se aplica:** [tecnico/herramientas.md](../tecnico/herramientas.md#herramientas-de-balance-previstas).
+- **Dónde se aplica:** [tecnico/herramientas.md](../tecnico/herramientas.md#simulador-de-balance).
 
 ## Interpretaciones de la implementación
 

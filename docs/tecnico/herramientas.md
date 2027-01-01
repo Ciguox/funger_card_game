@@ -9,7 +9,7 @@ Fuera de combate, el botón **🛠 Depuración** (abajo a la izquierda) o la tec
 - **Semilla** de la partida, con un botón para copiarla.
 - **Grupo:** vida, hambre y cordura de cada integrante (la vida no baja de 1, porque fuera de combate solo mata el hambre) y los estados, que se ponen y quitan con un clic. Poner un estado solo lo marca: no aplica el efecto que tiene al recibirse, como la vida máxima que quita Huesos rotos.
 - **Inventario:** añade cualquier carta del catálogo.
-- **Jefe:** adelanta o retrasa el contador de rondas (−10, −1, +1, +10), sin bajar de 0.
+- **Jefe:** adelanta o retrasa el contador de pasos (−10, −1, +1, +10), sin bajar de 0.
 - **Sala:** entra en cualquier sección y evento de la región del piso (por ejemplo, «Pasillo · Altar»). Sustituye a la sala actual o, en la entrada y en las Escaleras, a la primera a la que llevan. No aplica desgaste ni sangrado ni cuenta como sala nueva, así que se puede repetir. Para probar otra región, primero hay que ir a su piso.
 - **Ir a:** la entrada de cualquier piso (sus Escaleras de llegada) o la sala del jefe.
 
@@ -46,8 +46,27 @@ Cada partida terminada guarda un resumen en el navegador (`persistence/results.t
 - `debugUsed` marca las partidas con herramientas de depuración: hay que excluirlas al medir el balance.
 - `contentVersion` (`game/content/version.ts`) se sube al cambiar el balance, para no mezclar resultados de reglas distintas.
 
-## Herramientas de balance previstas
+## Simulador de balance
 
-Los objetivos de balance de [../estado.md](../estado.md#valores-provisionales-para-validar-en-pruebas) aún no se pueden medir. El registro de partidas mide la duración real; queda planificado, sin implementar:
+Un bot juega partidas completas con las funciones del motor, sin interfaz, y resume los resultados por dificultad. Los objetivos están en [../estado.md](../estado.md#valores-provisionales-para-validar-en-pruebas).
 
-- **Simulador de balance:** un script que juega N partidas por dificultad con un bot de reglas sencillas y resume la tasa de victoria, las rondas y acciones por partida, el piso y la causa de muerte, el margen frente al jefe, la puntuación, el uso del Altar y la Traición y el daño recibido por enemigo. Los valores ajustables se agruparán en un `content/tuning.ts` que el simulador pueda variar sin tocar el código.
+```text
+npm.cmd run balance
+npm.cmd run balance -- --runs 5000 --difficulty medium
+npm.cmd run balance -- --set tuning.boss.pursuitLimits.hard=30 --set "enemies.*.parts.*=x0.8"
+```
+
+| Opción | Efecto |
+| --- | --- |
+| `--runs` | Partidas por dificultad (2000 por defecto, unos segundos). |
+| `--seed` | Primera semilla (1). Las mismas semillas dan las mismas partidas, y todas las dificultades usan las mismas. |
+| `--difficulty` | `easy`, `medium` o `hard`; se puede repetir. Por defecto, las tres. |
+| `--set ruta=valor` | Cambia un valor numérico solo en esa ejecución; se puede repetir. Raíces: `tuning`, `cards`, `characters`, `enemies`, `actions`, `events` y `rooms`. `*` recorre todas las claves y `x0.8` multiplica el valor actual. |
+| `--json archivo` | Guarda todas las partidas para analizarlas aparte. |
+
+Muestra la tasa de victoria con su margen de error, el piso y la causa de las derrotas, cómo se encuentra al jefe, sus pasos frente al límite, salas, combates, cartas jugadas, reclutados, Altar, Traición y puntuación; y, por enemigo, la vida perdida, los muertos y las derrotas por combate. La vida perdida se atribuye al encuentro completo, con su sangrado, veneno y quemaduras.
+
+- **Código:** `game/balance/` (`combatBot`, `explorationBot`, `playRun`, `report` y `overrides`) y `scripts/balance.mjs`. La aplicación no lo importa, así que no va en la compilación.
+- **El bot** sigue reglas sencillas: concentra los ataques en el enemigo que más daño evita, busca el camino más corto para derrotarlo, bloquea según las intenciones visibles, recluta siempre que puede, evita los combates caros y usa las provisiones sin desperdiciarlas. No mira lo que un jugador no ve: a quién apunta cada enemigo, qué copia es una ilusión ni el evento de una sala sin revelar.
+- **Límites:** la tasa de victoria depende de su habilidad, así que sirve sobre todo para comparar cambios; para calibrarla hay que contrastarla con el [registro de partidas](#registro-de-partidas). No mide la duración en minutos. No rehace los mazos para quitar cartas flojas.
+- **Valores ajustables:** los que no pertenecen a la ficha de una carta, un enemigo o una sala están en `game/content/tuning.ts`. Las reglas los leen al usarlos (no los copies en constantes de módulo) para que `--set` funcione.

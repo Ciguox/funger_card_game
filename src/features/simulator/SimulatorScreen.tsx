@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CARD_DEFINITIONS, getCardDefinition } from "../../game/content/cards";
 import { BESTIARY_ENEMY_IDS, getEnemyDefinition, PURSUER_BOSS_ID } from "../../game/content/enemies";
 import { MAX_DECK_SIZE, MAX_PARTY_SIZE } from "../../game/content/items";
+import { TUNING } from "../../game/content/tuning";
 import type { CharacterState, CombatSetupEnemy, ResourceKind } from "../../game/model/types";
 import {
   addSimulatorCard,
@@ -159,9 +160,9 @@ function MemberEditor({ member, canRemove, onChange, onRemove }: MemberEditorPro
             <input
               type="number"
               min={resource === "health" ? 1 : 0}
-              max={10}
+              max={TUNING.party.bars[resource]}
               value={member.resources[resource]}
-              onChange={(event) => onChange({ ...member, resources: { ...member.resources, [resource]: Math.max(0, Math.min(10, Number(event.target.value))) } })}
+              onChange={(event) => onChange({ ...member, resources: { ...member.resources, [resource]: Math.max(0, Math.min(TUNING.party.bars[resource], Number(event.target.value))) } })}
             />
           </label>
         ))}

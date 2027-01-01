@@ -17,7 +17,8 @@ Cada personaje tiene tres barras independientes:
 Reglas comunes:
 
 - Los efectos de hambre y cordura se aplican a cada personaje por separado.
-- Las tres barras empiezan en **10** y tienen un máximo inicial de **10**. Cada dos salas, cada integrante pierde **1 punto de hambre y 1 de cordura**.
+- Las tres barras empiezan en **15** y tienen un máximo inicial de **15**.
+- **Desgaste:** en cada sala, todos los integrantes pierden **1 punto de hambre o 1 de cordura**. Cuál de los dos se decide al azar con la semilla de la partida, al 50% y con una sola tirada para todo el grupo.
 - La vida, el hambre y la cordura se recuperan mediante objetos consumibles ([cartas-y-equipo.md](cartas-y-equipo.md#consumibles)).
 - Los consumibles no pueden elevar una barra por encima de su máximo actual.
 

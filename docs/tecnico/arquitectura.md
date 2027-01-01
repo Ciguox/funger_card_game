@@ -18,9 +18,10 @@ src/
   game/
     model/                  # tipos de partida, personaje, carta, sala y enemigo
     engine/                 # reglas puras y resolución de acciones
-    content/                # cartas, equipo, consumibles, enemigos y salas
+    content/                # cartas, equipo, consumibles, enemigos, salas y valores ajustables (tuning.ts)
     generation/             # mapa, encuentros y eventos aleatorios
     run/                    # creación, avance y cierre de una partida
+    balance/                # bot que juega partidas completas para medir el balance
   features/
     exploration/            # mapa, escena, elecciones y «Mirar atrás»
     combat/                 # tablero, mano, objetivos y turno enemigo
@@ -147,7 +148,7 @@ Una sala es una **sección** (`RoomType`, el lugar) con un **evento** (`EventId`
 2. **Ficha** (`content/characters.ts`): añade una entrada a `CHARACTER_DEFINITIONS` con su mazo inicial (ids de carta, con repeticiones), su peso y su diálogo. El diálogo es un mapa de nodos que empieza en `start`; cada respuesta puede llevar `effects` (`give` entrega una carta al inventario, `steal` roba cartas al azar del grupo), `next` (nodo siguiente) o `recruit: true` (intenta reclutarlo). Una respuesta sin `next` ni `recruit` termina la conversación y cuenta como rechazo.
 3. **Requisitos** (`requirements`, opcional; sin él se usa el requisito por defecto): `giveRestore` (consumible de hambre o cordura; sin `amount`, el mínimo por piso), `giveCard` (una carta concreta), `floor` (piso, desde 0) y `encounters` (veces encontrado, contando la actual). Los de entrega consumen la carta que elige `getRecruitPayment` (la válida de menor valor, primero del inventario); los demás solo se comprueban.
 
-Un evento de reclutamiento elige entre sus `characters` que aún no se han unido (o tienen `repeatable`), con peso `weight` + `ENCOUNTER_WEIGHT_BONUS` por encuentro anterior. Con un solo candidato no se gasta tirada.
+Un evento de reclutamiento elige entre sus `characters` que aún no se han unido (o tienen `repeatable`), con peso `weight` + `TUNING.recruitment.encounterWeightBonus` por encuentro anterior. Con un solo candidato no se gasta tirada.
 
 ## Flujo de una acción de combate
 

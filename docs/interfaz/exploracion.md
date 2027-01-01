@@ -17,6 +17,7 @@ Las reglas de la mazmorra están en [../diseno/mazmorra.md](../diseno/mazmorra.m
   - En Prisiones, las celdas tienen puerta de barrotes; la Despensa y la Armería, de madera. Las Escaleras tienen su propio dibujo, y cualquier otra salida usa el hueco de respaldo.
   - Las puertas están en penumbra y se iluminan al señalarlas o enfocarlas. Al elegir una, la vista avanza hacia ella y se oscurece.
   - En pantallas estrechas, las puertas se ven de frente y en fila.
+- Al pie se lee el avance del jefe, como en combate.
 - La party aparece debajo, con el mismo componente de tarjetas que en combate y los cuatro espacios de party, siempre en una sola fila ([combate.md](combate.md#disposición)).
 - Un botón **Mapa** abre la vista general: se omiten las capas aún no visibles y la capa previa al jefe se sustituye por **...**, conectada con el jefe al extremo derecho; las salas visitadas muestran su tipo y nombre y las no elegidas aparecen como **???**.
 - **Herramienta de desarrollo:** controles de testeo permiten revelar u ocultar los nombres en ambas vistas. No forman parte del juego.
@@ -28,7 +29,7 @@ Las reglas de la mazmorra están en [../diseno/mazmorra.md](../diseno/mazmorra.m
 
 ## Salas sin combate
 
-Al entrar en una sala sin combate, se abre un modal con la información de la sala. Se puede cerrar con una X o pulsando fuera del modal, pero no con Esc, que abre los [ajustes](ajustes.md); al cerrarlo, el mapa y la party permanecen visibles. El modal no repite el piso ni el nombre del evento, que ya cuenta la descripción, y solo ofrece «Volver al mapa» si la interacción no tiene su propia opción para marcharse.
+Al entrar en una sala sin combate, se abre un modal con la información de la sala. Se puede cerrar con una X o pulsando fuera del modal, pero no con Esc, que abre los [ajustes](ajustes.md); al cerrarlo, el mapa y la party permanecen visibles. El modal no repite el piso ni el nombre del evento, que ya cuenta la descripción, y solo ofrece «Volver al mapa» si la interacción no tiene su propia opción para marcharse. El desgaste de entrar en una sala se explica solo en el primer modal de la partida.
 
 ### Reclutamiento
 
@@ -42,7 +43,7 @@ Al entrar en una sala sin combate, se abre un modal con la información de la sa
 
 - El altar tiene su propia ventana: la piedra a la izquierda y, a la derecha, las cartas del inventario y de los mazos de los integrantes vivos, con las mismas pilas que el [inventario](inventario.md). En móvil, la piedra queda arriba. Las cartas se desplazan en vertical; el altar y la salida quedan siempre a la vista.
 - **Ofrecer cartas:** se arrastran hasta el altar, o se eligen y se pulsa el altar. Se pueden elegir varias a la vez, de cualquier dueño, hasta las que aún admite; al pasarse, la nueva sustituye a la primera elegida.
-- Cada carta muestra las rondas que retrasa. Antes de confirmar se lee el retraso total, que nunca supera las rondas que lleva el jefe.
+- Cada carta muestra los pasos que retrasa. Antes de confirmar se lee el retraso total, ya descontado el paso de usar el altar, que nunca supera los que lleva el jefe.
 - Las cartas ofrecidas aparecen sobre la piedra y se consumen de abajo arriba, como papel ardiendo. El sacrificio se aplica al momento: cerrar durante la animación no lo cambia.
 - Tras la última carta que admite, la ventana se cierra sola.
 

@@ -2,8 +2,9 @@ import { CONTAINMENT_PILLAR_ID, getEnemyDefinition, PURSUER_BOSS_ID } from "../c
 import { getEventEffect } from "../content/events";
 import { isCombatEvent } from "../content/rooms";
 import { getCardDefinition } from "../content/cards";
-import { BETRAYAL_DELAY, BETRAYAL_SANITY_COST, CHARACTER_DEFINITIONS, DEFAULT_RECRUIT_REQUIREMENTS, ENCOUNTER_WEIGHT_BONUS, getCharacterDefinition } from "../content/characters";
+import { CHARACTER_DEFINITIONS, DEFAULT_RECRUIT_REQUIREMENTS, getCharacterDefinition } from "../content/characters";
 import { EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../content/items";
+import { TUNING } from "../content/tuning";
 import { nextRandom, pickWeighted, shuffleWithSeed } from "../engine/random";
 import { applyRestoreCard, canRestoreCharacter, getUselessRestoreMessage, NO_DEFENSE } from "../engine/combat";
 import { tickBleedAndPoison } from "../engine/statusEffects";
@@ -39,20 +40,21 @@ export function createInitialRun(seed = Date.now() >>> 0): RunState {
   };
 }
 
-/** Integrante con su mazo y las barras al máximo de 10, salvo que se indique otro valor actual. */
+/** Integrante con su mazo y las barras al máximo, salvo que se indique otro valor actual. */
 export function createCharacterState(id: string, name: string, definitionIds: readonly string[], current: Partial<Record<ResourceKind, number>> = {}): CharacterState {
   const copies: Record<string, number> = {};
   const deck = definitionIds.map((definitionId) => {
     copies[definitionId] = (copies[definitionId] ?? -1) + 1;
     return { instanceId: `${id}-${definitionId}-${copies[definitionId]}`, definitionId, ownerId: id };
   });
+  const { health, hunger, sanity } = TUNING.party.bars;
   return {
     id,
     name,
     alive: true,
-    health: { current: current.health ?? 10, max: 10 },
-    hunger: { current: current.hunger ?? 10, max: 10 },
-    sanity: { current: current.sanity ?? 10, max: 10 },
+    health: { current: current.health ?? health, max: health },
+    hunger: { current: current.hunger ?? hunger, max: hunger },
+    sanity: { current: current.sanity ?? sanity, max: sanity },
     deck,
     drawPile: [...deck],
     discardPile: [],
@@ -84,7 +86,11 @@ export function enterRoom(run: RunState, roomId: string): RunState {
   if (!room) return run;
 
   const roomsEntered = run.roomsEntered + 1;
-  const decayNow = roomsEntered % 2 === 0;
+  const { decay } = TUNING.party;
+  // Una sola tirada con la semilla de la partida decide qué barra baja en esta sala, la misma para todo el grupo.
+  const decayRoll = roomsEntered % decay.everyRooms === 0 ? nextRandom(run.seed) : null;
+  const hungerLoss = decayRoll && decayRoll.value < decay.hungerChance ? decay.amount : 0;
+  const sanityLoss = decayRoll ? decay.amount - hungerLoss : 0;
   let fledCount = run.fledCount;
   let deathCount = run.deathCount;
   const party = run.party.flatMap((member) => {
@@ -95,8 +101,8 @@ export function enterRoom(run: RunState, roomId: string): RunState {
       deathCount += 1;
       return [];
     }
-    const hunger = decayNow ? Math.max(0, character.hunger.current - 1) : character.hunger.current;
-    const sanity = decayNow ? Math.max(0, character.sanity.current - 1) : character.sanity.current;
+    const hunger = Math.max(0, character.hunger.current - hungerLoss);
+    const sanity = Math.max(0, character.sanity.current - sanityLoss);
     const sanityZeroRooms = sanity > 0 ? 0 : character.sanity.current > 0 ? 0 : character.sanityZeroRooms + 1;
     if (sanity === 0 && sanityZeroRooms >= 3) {
       fledCount += 1;
@@ -104,13 +110,14 @@ export function enterRoom(run: RunState, roomId: string): RunState {
     }
     return [{ ...character, hunger: { ...character.hunger, current: hunger }, sanity: { ...character.sanity, current: sanity }, sanityZeroRooms }];
   });
-  const opened = openRoom(run, room);
+  const opened = openRoom(decayRoll ? { ...run, seed: decayRoll.seed } : run, room);
   return {
     ...opened,
     party,
     fledCount,
     deathCount,
     roomsEntered,
+    bossPursuitRounds: run.bossPursuitRounds + TUNING.boss.stepsPerRoom,
     ...(party.some((character) => character.alive) ? {} : {
       status: "defeat",
       defeat: { cause: fledCount > run.fledCount ? "fled" : "combat", enemyIds: [] },
@@ -151,7 +158,7 @@ function getEventInteraction(run: RunState, room: RoomNode, event: EventId): { i
     const quantityRoll = nextRandom(seed);
     seed = quantityRoll.seed;
     // Como los enemigos y el reclutamiento, la comida deja de crecer a partir del tercer piso.
-    const quantity = (1 + Math.floor(quantityRoll.value * 2)) * Math.min(3, room.floor + 1) + effect.extra;
+    const quantity = (1 + Math.floor(quantityRoll.value * 2)) * Math.min(TUNING.dungeon.maxFoodFloorMultiplier, room.floor + 1) + effect.extra;
     const choices: ConsumableId[] = [];
     for (let index = 0; index < quantity; index += 1) {
       const itemRoll = nextRandom(seed);
@@ -201,7 +208,7 @@ export interface RoomInteractionResult {
 function pickRecruitableCharacter(run: RunState, seed: number, allowed: readonly string[]): { characterId: string | null; seed: number } {
   const pool = Object.values(CHARACTER_DEFINITIONS)
     .filter((character) => allowed.includes(character.id) && !run.betrayedCharacterIds.includes(character.id) && (character.repeatable || !run.recruitedCharacterIds.includes(character.id)))
-    .map((character) => ({ id: character.id, weight: character.weight + (run.characterEncounters[character.id] ?? 0) * ENCOUNTER_WEIGHT_BONUS }));
+    .map((character) => ({ id: character.id, weight: character.weight + (run.characterEncounters[character.id] ?? 0) * TUNING.recruitment.encounterWeightBonus }));
   if (pool.length <= 1) return { characterId: pool[0]?.id ?? null, seed };
   const roll = nextRandom(seed);
   return { characterId: pickWeighted(pool, roll.value).id, seed: roll.seed };
@@ -357,7 +364,28 @@ export function useExplorationConsumable(run: RunState, cardInstanceId: string, 
   };
 }
 
+/** Elegir una opción de un evento acerca al jefe; marcharse, no. */
 export function resolveRoomInteraction(run: RunState, action: RoomInteractionAction): RoomInteractionResult {
+  const steps = getChoiceSteps(run, action);
+  // El jefe avanza antes de aplicar la opción, para que un retraso cuente entero al principio de la partida.
+  const result = applyRoomInteraction(steps > 0 ? { ...run, bossPursuitRounds: run.bossPursuitRounds + steps } : run, action);
+  return result.succeeded ? result : { ...result, run };
+}
+
+/** Pasos que avanza el jefe al elegir esa opción. Las cartas de un mismo altar cuentan como una sola. */
+export function getChoiceSteps(run: RunState, action: RoomInteractionAction): number {
+  const pending = run.pendingRoomInteraction;
+  if (action.kind === "dismiss" || action.kind === "ignore") return 0;
+  if (action.kind === "sacrifice" && pending?.kind === "altar" && pending.sacrificed > 0) return 0;
+  if (action.kind === "dialogue" && pending?.kind === "recruitment" && pending.nodeId) {
+    const option = getCharacterDefinition(pending.characterId).dialogue[pending.nodeId]?.options[action.optionIndex];
+    // Una respuesta sin consecuencias solo termina la conversación.
+    if (option && !option.recruit && !option.next && !option.effects) return 0;
+  }
+  return TUNING.boss.stepsPerChoice;
+}
+
+function applyRoomInteraction(run: RunState, action: RoomInteractionAction): RoomInteractionResult {
   const pending = run.pendingRoomInteraction;
   if (!pending) return { run, message: t.runMessages.noPendingInteraction, succeeded: false };
   if (action.kind === "dismiss" || action.kind === "ignore") {
@@ -411,33 +439,43 @@ export function getSacrificeCandidates(run: RunState): CardInstance[] {
 
 /** Cartas que aún admite el altar abierto. */
 export function getSacrificesLeft(run: RunState): number {
-  const effect = getEventEffect("altar");
-  return run.pendingRoomInteraction?.kind === "altar" && effect.kind === "altar" ? effect.maxCards - run.pendingRoomInteraction.sacrificed : 0;
+  return run.pendingRoomInteraction?.kind === "altar" ? TUNING.altar.maxCards - run.pendingRoomInteraction.sacrificed : 0;
 }
 
-/** Rondas que retrasa al jefe sacrificar esa carta en el altar. */
+/** Pasos que retrasa al jefe sacrificar esa carta en el altar. */
 export function getSacrificeDelay(definitionId: string): number {
-  const effect = getEventEffect("altar");
-  if (effect.kind !== "altar") return 0;
-  return definitionId in EQUIPMENT_COPY_LIMITS ? effect.equipmentDelay : effect.cardDelay;
+  return definitionId in EQUIPMENT_COPY_LIMITS ? TUNING.altar.equipmentDelay : TUNING.altar.cardDelay;
 }
 
-/** El jefe retrocede esas rondas; el contador no baja de 0. */
+/** Pasos que retrocederá de verdad el jefe al ofrecer esas cartas juntas: descuenta el de usar el altar y no baja de 0. */
+export function getSacrificeTotal(run: RunState, cardIds: readonly string[]): number {
+  const cards = getSacrificeCandidates(run).filter((card) => cardIds.includes(card.instanceId));
+  if (cards.length === 0) return 0;
+  const steps = getChoiceSteps(run, { kind: "sacrifice", cardId: cards[0].instanceId });
+  const delay = cards.reduce((sum, card) => sum + getSacrificeDelay(card.definitionId), 0);
+  return run.bossPursuitRounds - Math.max(0, run.bossPursuitRounds + steps - delay);
+}
+
+/** Pasos que retrocede el jefe con una traición, descontado el de elegirla. */
+export function getBetrayalDelay(): number {
+  return TUNING.betrayal.delay - TUNING.boss.stepsPerChoice;
+}
+
+/** El jefe retrocede esos pasos; el contador no baja de 0. */
 function delayBoss(run: RunState, rounds: number): RunState {
   return { ...run, bossPursuitRounds: Math.max(0, run.bossPursuitRounds - rounds) };
 }
 
 function sacrificeCard(run: RunState, cardId: string): RoomInteractionResult {
   const pending = run.pendingRoomInteraction;
-  const effect = getEventEffect("altar");
-  if (pending?.kind !== "altar" || effect.kind !== "altar") return { run, message: t.runMessages.interactionFailed, succeeded: false };
+  if (pending?.kind !== "altar") return { run, message: t.runMessages.interactionFailed, succeeded: false };
   const card = getSacrificeCandidates(run).find((candidate) => candidate.instanceId === cardId);
   if (!card) return { run, message: t.runMessages.itemUnavailable, succeeded: false };
   const delay = getSacrificeDelay(card.definitionId);
   const sacrificed = pending.sacrificed + 1;
   const next = delayBoss(removeCards(run, [cardId]), delay);
   return {
-    run: { ...next, pendingRoomInteraction: sacrificed >= effect.maxCards ? null : { ...pending, sacrificed } },
+    run: { ...next, pendingRoomInteraction: sacrificed >= TUNING.altar.maxCards ? null : { ...pending, sacrificed } },
     message: t.runMessages.sacrificed(getCardDefinition(card.definitionId).name, delay),
     succeeded: true,
   };
@@ -450,11 +488,11 @@ function betrayCharacter(run: RunState): RoomInteractionResult {
   const character = getCharacterDefinition(pending.characterId);
   const { [character.id]: _met, ...characterEncounters } = run.characterEncounters;
   const party = run.party.map((member) => member.alive
-    ? { ...member, sanity: { ...member.sanity, current: Math.max(0, member.sanity.current - BETRAYAL_SANITY_COST) } }
+    ? { ...member, sanity: { ...member.sanity, current: Math.max(0, member.sanity.current - TUNING.betrayal.sanityCost) } }
     : member);
   return {
-    run: { ...delayBoss(run, BETRAYAL_DELAY), party, characterEncounters, betrayedCharacterIds: [...run.betrayedCharacterIds, character.id], pendingRoomInteraction: { ...pending, nodeId: null } },
-    message: t.runMessages.betrayed(character.name, BETRAYAL_DELAY),
+    run: { ...delayBoss(run, TUNING.betrayal.delay), party, characterEncounters, betrayedCharacterIds: [...run.betrayedCharacterIds, character.id], pendingRoomInteraction: { ...pending, nodeId: null } },
+    message: t.runMessages.betrayed(character.name, getBetrayalDelay()),
     succeeded: true,
   };
 }
@@ -576,10 +614,13 @@ export function setRunDifficulty(run: RunState, difficulty: Difficulty): RunStat
   return { ...run, difficulty };
 }
 
+/** Pasos del contador con los que irrumpe el jefe. */
 export function getBossRoundLimit(difficulty: Difficulty): number {
-  if (difficulty === "easy") return 120;
-  if (difficulty === "hard") return 40;
-  return 60;
+  return TUNING.boss.pursuitLimits[difficulty];
+}
+
+export function getEnemyHealthMultiplier(difficulty: Difficulty): number {
+  return TUNING.enemies.healthMultipliers[difficulty];
 }
 
 export function finishRoomCombat(
@@ -659,7 +700,7 @@ export function getRoomEncounter(event: EventId, floor: number, initialSeed: num
   }
   const encounterType = getEnemyDefinition(picked.enemy);
   const random = nextRandom(seed);
-  const enemyCount = 1 + Math.floor(random.value * Math.min(3, floor + 1));
+  const enemyCount = 1 + Math.floor(random.value * Math.min(TUNING.dungeon.maxEnemies, floor + 1));
   const enemies = Array.from({ length: enemyCount }, (_, index) => ({
     id: `floor-${floor + 1}-${encounterType.id}-${index + 1}`,
     definitionId: encounterType.id,

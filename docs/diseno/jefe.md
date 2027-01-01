@@ -1,14 +1,18 @@
 # Jefe perseguidor
 
 - El jefe perseguidor es algo grande y poderoso que persigue al grupo desde el inicio de la partida y lo obliga a adentrarse en la mazmorra. Es un enemigo propio, con sus partes, acciones y aspecto; no un guardia reforzado: **el Coloso** ([ficha](#el-coloso)).
-- Cada ronda completa de combate (fase del jugador y fase enemiga) acerca al jefe. El contador cuenta durante toda la partida y **no se reinicia** al terminar un encuentro, para mantener la tensión y la urgencia.
+- Un contador de **pasos** mide lo cerca que está. El jefe avanza **1 paso** con:
+  - cada **ronda completa de combate** (fase del jugador y fase enemiga);
+  - cada **sala** en la que entra el grupo, incluidas las Escaleras;
+  - cada **opción elegida en un evento**: recoger algo, responder en una conversación, escuchar los Susurros, usar el Altar o traicionar. Marcharse no cuenta, ni ignorar el evento. Las cartas ofrecidas en un mismo altar cuentan como una sola opción.
+- El contador cuenta durante toda la partida y **no se reinicia** al terminar un encuentro, para mantener la tensión y la urgencia. Si llega al límite fuera de un combate, el jefe irrumpe en el siguiente.
 - Al alcanzar el límite de la dificultad, irrumpe durante la siguiente fase enemiga, derrota a los enemigos presentes y ocupa su lugar en el combate. Si el grupo lo derrota entonces, gana la partida, aunque esté en el primer piso.
 - Si el grupo llega a la sala del jefe, al final de la mazmorra, sin haberlo derrotado, lo combate allí. La sala tiene **dos Pilares de contención**: cuando un pilar se rompe, libera una **Purga** contra el jefe que le causa mucho más daño del que el grupo puede infligirle directamente ([pilares](#pilares-de-contención)).
-- **Límites del MVP:** 120 rondas en fácil, 60 en medio y 40 en difícil, contadas por partida. Se mantienen con los cinco pisos: la presión es mayor y el jugador puede retrasar al jefe así:
-  - **Altar:** un evento en el que se sacrifican cartas del inventario o de los mazos de los integrantes vivos. Cada carta retrasa al jefe **3 rondas** (**6** si es equipo), hasta **3 cartas** por altar (Provisional). Aparece en el Pasillo de Prisiones, el Sendero, la Gruta, la Galería, las Salas del Laboratorio y la Cámara del núcleo ([mazmorra.md](mazmorra.md#secciones-y-eventos-por-región)).
-  - **Traición:** al encontrar a cualquier personaje reclutable, antes de hablar con él o durante la conversación, el grupo puede dejarlo atado para el jefe. El jefe se retrasa **10 rondas** mientras lo devora, cada integrante vivo pierde **1 de cordura** y ese personaje no vuelve a aparecer en la partida (Provisional).
-  - El contador del jefe no baja de 0: retrasarlo al principio de la partida no acumula rondas a favor.
-- Las tres dificultades del prototipo solo cambian este límite.
+- **Límites:** 60 pasos en fácil, 50 en medio y 40 en difícil, contados por partida (Provisional). Un descenso completo cuesta de media unos 52 ([../estado.md](../estado.md#mediciones-de-balance)): en fácil el jefe solo alcanza a quien se entretiene, en medio llega al final y en difícil, en el cuarto piso. El jugador puede retrasarlo así:
+  - **Altar:** un evento en el que se sacrifican cartas del inventario o de los mazos de los integrantes vivos. Cada carta retrasa al jefe **3 pasos** (**6** si es equipo), hasta **3 cartas** por altar (Provisional). Aparece en el Pasillo de Prisiones, el Sendero, la Gruta, la Galería, las Salas del Laboratorio y la Cámara del núcleo ([mazmorra.md](mazmorra.md#secciones-y-eventos-por-región)).
+  - **Traición:** al encontrar a cualquier personaje reclutable, antes de hablar con él o durante la conversación, el grupo puede dejarlo atado para el jefe. El jefe se retrasa **10 pasos** mientras lo devora, cada integrante vivo pierde **1 de cordura** y ese personaje no vuelve a aparecer en la partida (Provisional).
+  - El contador del jefe no baja de 0: retrasarlo al principio de la partida no acumula pasos a favor. El paso de la propia opción se suma antes de aplicar el retraso, así que el resultado es un paso menor.
+- Las dificultades cambian este límite y la [vida de los enemigos](combate.md#enemigos), incluida la del Coloso y sus pilares.
 - **Mirar atrás** permite ver al jefe acercándose ([../interfaz/exploracion.md](../interfaz/exploracion.md)).
 
 ## El Coloso

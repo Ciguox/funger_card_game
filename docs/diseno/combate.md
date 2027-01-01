@@ -8,6 +8,7 @@ La presentación de esta pantalla está en [../interfaz/combate.md](../interfaz/
 - Los enemigos suelen tener tres partes del cuerpo: **cabeza, torso y piernas**.
 - Las dos piernas forman una única parte; el jugador elige entre tres objetivos: cabeza, torso y piernas.
 - Cada parte tiene su propia barra de vida. Sus valores dependen del enemigo.
+- **Dificultad:** la vida de cada parte se multiplica por **0,8** en fácil, **1** en medio y **1,2** en difícil, redondeando hacia arriba. Se aplica a todos los enemigos, también a los invocados, al jefe y a sus pilares. Las fichas muestran la vida en dificultad media.
 - Destruir las piernas garantiza que los ataques posteriores acierten en la cabeza.
 - Cuando la vida de la cabeza o del torso llega a cero, ese enemigo es derrotado; el combate termina cuando todos los enemigos han caído.
 

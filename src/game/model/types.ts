@@ -132,6 +132,8 @@ export interface CombatState {
   log: string[];
   roundsCompleted: number;
   bossArrived: boolean;
+  /** Multiplicador de vida de la dificultad; también se aplica a los enemigos invocados y al jefe si irrumpe. */
+  enemyHealthMultiplier: number;
   /**
    * Orden de los enemigos que ve cada integrante sin cordura al seleccionar un ataque: los reales mezclados con
    * una copia ilusoria (`illusion:<id>`) de cada enemigo en pie. Se coloca al empezar cada fase del jugador.
@@ -200,8 +202,8 @@ export type EventEffect =
   | { kind: "food"; pool: ConsumableId[]; extra: number }
   /** Objetos: se ofrecen `offered` distintos de la lista para elegir uno. */
   | { kind: "item"; pool: string[]; offered: number }
-  /** Sacrificar cartas para retrasar al jefe: rondas por carta (más si es equipo), hasta `maxCards`. */
-  | { kind: "altar"; maxCards: number; cardDelay: number; equipmentDelay: number }
+  /** Sacrificar cartas para retrasar al jefe: sus valores están en content/tuning.ts. */
+  | { kind: "altar" }
   /** Un personaje reclutable, elegido entre los de la lista. */
   | { kind: "recruit"; characters: string[] }
   | { kind: "whispers" }
@@ -248,6 +250,7 @@ export interface RunState {
   revealedRoomIds: string[];
   pendingRoomInteraction: PendingRoomInteraction | null;
   roomsEntered: number;
+  /** Pasos que ha avanzado el jefe: rondas de combate, salas y opciones de eventos (docs/diseno/jefe.md). */
   bossPursuitRounds: number;
   difficulty: Difficulty;
   fledCount: number;

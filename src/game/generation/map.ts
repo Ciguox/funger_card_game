@@ -2,6 +2,7 @@ import type { DungeonFloor, DungeonMap, EventId, RegionId, RoomConnection, RoomN
 import { getEventEffect } from "../content/events";
 import { FLOOR_REGIONS } from "../content/regions";
 import { getRegionRooms, isCombatEvent, isFoodEvent, ROOM_DEFINITIONS } from "../content/rooms";
+import { TUNING } from "../content/tuning";
 import { nextRandom, pickWeighted } from "../engine/random";
 import { t } from "../../i18n";
 
@@ -24,7 +25,7 @@ function pickRegion(floor: number, cursor: RandomCursor): RegionId {
 }
 
 function makeLayer(floor: number, region: RegionId, layer: number, cursor: RandomCursor): RoomNode[] {
-  const roomCount = 1 + Math.floor(roll(cursor) * 4);
+  const roomCount = 1 + Math.floor(roll(cursor) * TUNING.dungeon.maxRoomsPerLayer);
   return Array.from({ length: roomCount }, (_, position) => {
     const section = pickWeighted(getRegionRooms(region), roll(cursor));
     return {
@@ -107,7 +108,8 @@ export function generateDungeon(initialSeed: number): { dungeon: DungeonMap; nex
   const cursor: RandomCursor = { seed: initialSeed >>> 0 };
   const floors: DungeonFloor[] = Array.from({ length: FLOOR_COUNT }, (_, index) => {
     const region = pickRegion(index, cursor);
-    const layerCount = 4 + Math.floor(roll(cursor) * 3);
+    const { minLayers, maxLayers } = TUNING.dungeon;
+    const layerCount = minLayers + Math.floor(roll(cursor) * (maxLayers - minLayers + 1));
     const layers = Array.from({ length: layerCount }, (_, layer) => makeLayer(index, region, layer, cursor));
     return { index, region, layers };
   });

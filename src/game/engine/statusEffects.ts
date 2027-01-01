@@ -1,8 +1,7 @@
 import type { CharacterState, ConditionId, CurableEffectId, StatusEffect, StatusEffectId } from "../model/types";
+import { TUNING } from "../content/tuning";
 
 export const SANITY_STATES = ["despair", "madness", "panic"] as const satisfies readonly StatusEffectId[];
-export const POISON_DAMAGE = 2;
-export const GANGRENE_MAX_HEALTH_LOSS = 3;
 /** Estados que terminan al acabar el combate. */
 export const COMBAT_ONLY_CONDITIONS: readonly ConditionId[] = ["confused", "burned", "paralyzed"];
 /** Estados que impiden jugar las cartas del personaje. */
@@ -44,7 +43,7 @@ export function applyCondition(character: CharacterState, id: ConditionId): Char
   if (!character.alive || hasCondition(character, id)) return character;
   let next: CharacterState = { ...character, conditions: [...character.conditions, id] };
   if (id === "broken_bones") next = setMaxHealth(next, next.health.max - Math.ceil(next.health.max / 3));
-  if (id === "gangrene") next = setMaxHealth(next, Math.max(0, next.health.max - GANGRENE_MAX_HEALTH_LOSS));
+  if (id === "gangrene") next = setMaxHealth(next, Math.max(0, next.health.max - TUNING.status.gangreneMaxHealthLoss));
   return next;
 }
 
@@ -57,7 +56,7 @@ export function cureEffect(character: CharacterState, effect: CurableEffectId, s
   if (!hasCurableEffect(character, effect)) return character;
   if (effect === "bleed") return { ...character, bleed: stacks === undefined ? 0 : Math.max(0, character.bleed - stacks) };
   const cured = { ...character, conditions: character.conditions.filter((id) => id !== effect) };
-  return effect === "gangrene" ? { ...cured, health: { ...cured.health, max: cured.health.max + GANGRENE_MAX_HEALTH_LOSS } } : cured;
+  return effect === "gangrene" ? { ...cured, health: { ...cured.health, max: cured.health.max + TUNING.status.gangreneMaxHealthLoss } } : cured;
 }
 
 /**
@@ -67,7 +66,7 @@ export function cureEffect(character: CharacterState, effect: CurableEffectId, s
 export function tickBleedAndPoison(character: CharacterState, inCombat: boolean): { character: CharacterState; bleedDamage: number; poisonDamage: number } {
   if (!character.alive) return { character, bleedDamage: 0, poisonDamage: 0 };
   const bleedDamage = character.bleed;
-  const poisonDamage = inCombat && hasCondition(character, "poisoned") ? POISON_DAMAGE : 0;
+  const poisonDamage = inCombat && hasCondition(character, "poisoned") ? TUNING.status.poisonDamage : 0;
   // Fuera de combate los efectos de estado no matan: dejan al menos 1 de vida. Solo el hambre puede matar explorando.
   const minimum = inCombat ? 0 : Math.min(1, character.health.current);
   const current = Math.max(minimum, character.health.current - bleedDamage - poisonDamage);

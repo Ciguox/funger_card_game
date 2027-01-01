@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Difficulty, RunState } from "../../game/model/types";
 import { useEscape } from "../../components/useEscape";
-import { getRoom } from "../../game/run/run";
+import { getBossRoundLimit, getEnemyHealthMultiplier, getRoom } from "../../game/run/run";
 import { t } from "../../i18n";
 import { useSavedRun } from "../../persistence/savedRun";
 import { updateSettings, useSettings } from "../../persistence/settings";
@@ -57,7 +57,7 @@ export function TitleScreen({ onStart, onContinue }: TitleScreenProps) {
                 />
                 <span className="difficulty-option-heading">
                   <strong>{t.exploration[option]}</strong>
-                  <span>{t.title.bossLimit[getDifficultyKey(option)]}</span>
+                  <span>{t.title.difficultyDetails(getBossRoundLimit(option), getEnemyHealthMultiplier(option))}</span>
                 </span>
               </label>
             ))}
@@ -108,10 +108,6 @@ export function TitleScreen({ onStart, onContinue }: TitleScreenProps) {
       </div>}
     </main>
   );
-}
-
-function getDifficultyKey(difficulty: Difficulty): "easy" | "medium" | "hard" {
-  return difficulty;
 }
 
 /** Dónde se quedó la partida guardada y en qué dificultad. */

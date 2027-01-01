@@ -2,6 +2,7 @@
 import { CHARACTER_DEFINITIONS } from "../content/characters";
 import { getEnemyDefinition, PURSUER_BOSS_ID } from "../content/enemies";
 import { MAX_DECK_SIZE, MAX_PARTY_SIZE } from "../content/items";
+import { TUNING } from "../content/tuning";
 import type { CharacterState, CombatSetupEnemy, ResourceKind } from "../model/types";
 import { createStarterCharacter } from "../run/starterCharacter";
 import { createCharacterState, getBossRoomEncounter } from "../run/run";
@@ -24,7 +25,7 @@ export const SIMULATOR_CHARACTERS: Record<string, { name: string; deck: string[]
 
 export function createSimulatorMember(characterId: string): SimulatorMember {
   const character = SIMULATOR_CHARACTERS[characterId];
-  return { characterId, name: character.name, resources: { health: 10, hunger: 10, sanity: 10 }, deck: [...character.deck] };
+  return { characterId, name: character.name, resources: { ...TUNING.party.bars }, deck: [...character.deck] };
 }
 
 export function addSimulatorCard(member: SimulatorMember, definitionId: string): SimulatorMember {

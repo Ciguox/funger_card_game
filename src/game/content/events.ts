@@ -24,8 +24,8 @@ export const EVENT_DEFINITIONS: Record<EventId, EventDefinition> = {
   whispers: { id: "whispers", icon: "👂", effect: { kind: "whispers" } },
   stash: { id: "stash", icon: "🎒", effect: { kind: "item", pool: [...CONSUMABLE_IDS], offered: 2 } },
   descent: { id: "descent", icon: "🪜", effect: { kind: "nothing" } },
-  // Retrasa al jefe a cambio de cartas (docs/diseno/jefe.md). Valores provisionales.
-  altar: { id: "altar", icon: "🕯️", effect: { kind: "altar", maxCards: 3, cardDelay: 3, equipmentDelay: 6 } },
+  // Retrasa al jefe a cambio de cartas (docs/diseno/jefe.md). Sus valores están en content/tuning.ts.
+  altar: { id: "altar", icon: "🕯️", effect: { kind: "altar" } },
 
   // Prisiones.
   prisons_zombies: { id: "prisons_zombies", icon: "⚔️", effect: { kind: "combat", encounters: PRISON_CORRIDOR } },

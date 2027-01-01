@@ -16,6 +16,7 @@ import {
   resolveRoomInteraction,
   useExplorationConsumable,
 } from "./run";
+import { nextRandom } from "../engine/random";
 import { CHARACTER_DEFINITIONS } from "../content/characters";
 
 function inventoryCard(definitionId: string, instanceId = `inventory-${definitionId}`): CardInstance {
@@ -57,7 +58,7 @@ describe("generación y avance de partida", () => {
     expect(next.party[0].bleed).toBe(1);
   });
 
-  it("aplica hambre y cordura cada dos salas", () => {
+  it("en cada sala baja el hambre o la cordura según la semilla, y el jefe se acerca", () => {
     let run = createInitialRun(771);
     const firstRoomId = getAvailableRoomIds(run)[0];
     run = enterRoom(run, firstRoomId);
@@ -68,8 +69,16 @@ describe("generación y avance de partida", () => {
     run = enterRoom(run, secondRoomId);
 
     expect(run.roomsEntered).toBe(2);
-    expect(run.party[0].hunger.current).toBe(9);
-    expect(run.party[0].sanity.current).toBe(9);
+    expect(run.bossPursuitRounds).toBe(2);
+    expect(run.party[0].hunger.current + run.party[0].sanity.current).toBe(28);
+
+    const enterFirst = (seed: number) => {
+      const start = createInitialRun(seed);
+      return enterRoom(start, getAvailableRoomIds(start)[0]);
+    };
+    expect(enterFirst(771)).toEqual(enterFirst(771));
+    const hunger = Array.from({ length: 40 }, (_, seed) => enterFirst((seed + 1) * 104729).party[0].hunger.current);
+    expect(new Set(hunger)).toEqual(new Set([14, 15]));
   });
 
   it("mantiene en uno el coste de reclutamiento del primer piso y limita a tres en el tercero", () => {
@@ -96,9 +105,9 @@ describe("generación y avance de partida", () => {
     expect([...picked].sort()).toEqual(["bat", "mother_bat", "wolf"]);
   });
 
-  it("configura los límites de rondas del jefe por dificultad", () => {
-    expect(getBossRoundLimit("easy")).toBe(120);
-    expect(getBossRoundLimit("medium")).toBe(60);
+  it("configura los límites de pasos del jefe por dificultad", () => {
+    expect(getBossRoundLimit("easy")).toBe(60);
+    expect(getBossRoundLimit("medium")).toBe(50);
     expect(getBossRoundLimit("hard")).toBe(40);
   });
 });
@@ -121,7 +130,8 @@ describe("personajes reclutables", () => {
       const next = enterRoom(run, roomId);
       expect(next.pendingRoomInteraction).toEqual({ roomId, kind: "recruitment", characterId: "ally", nodeId: "start" });
       expect(next.characterEncounters).toEqual({ ally: 1 });
-      expect(next.seed).toBe(run.seed);
+      // Solo gasta la tirada del desgaste: con un único candidato no se sortea.
+      expect(next.seed).toBe(nextRandom(run.seed).seed);
       return;
     }
     throw new Error("Ninguna semilla genera un prisionero en la primera capa");
@@ -224,7 +234,7 @@ describe("armería", () => {
 });
 
 describe("retrasar al jefe", () => {
-  /** Partida situada en la primera sala con altar que genere alguna semilla, con el jefe a 20 rondas. */
+  /** Partida situada en la primera sala con altar que genere alguna semilla, con el jefe a 20 pasos. */
   function runAtAltar(): RunState {
     for (let seed = 1; ; seed += 1) {
       const run = createInitialRun(seed);
@@ -237,13 +247,14 @@ describe("retrasar al jefe", () => {
     const run = runAtAltar();
     const [sword, potato, beer] = ["short_sword", "potato", "beer"].map((id) => run.party[0].deck.find((card) => card.definitionId === id)!.instanceId);
     const first = resolveRoomInteraction(run, { kind: "sacrifice", cardId: sword });
-    expect(first.run.bossPursuitRounds).toBe(14);
+    // Usar el altar cuenta como una opción: un paso, solo con la primera carta.
+    expect(first.run.bossPursuitRounds).toBe(15);
     expect(first.run.party[0].deck.some((card) => card.instanceId === sword)).toBe(false);
     const second = resolveRoomInteraction(first.run, { kind: "sacrifice", cardId: potato });
-    expect(second.run.bossPursuitRounds).toBe(11);
+    expect(second.run.bossPursuitRounds).toBe(12);
     expect(second.run.pendingRoomInteraction).toMatchObject({ kind: "altar", sacrificed: 2 });
     const third = resolveRoomInteraction(second.run, { kind: "sacrifice", cardId: beer });
-    expect(third.run.bossPursuitRounds).toBe(8);
+    expect(third.run.bossPursuitRounds).toBe(9);
     expect(third.run.pendingRoomInteraction).toBeNull();
     expect(resolveRoomInteraction({ ...run, bossPursuitRounds: 2 }, { kind: "sacrifice", cardId: sword }).run.bossPursuitRounds).toBe(0);
   });
@@ -252,7 +263,7 @@ describe("retrasar al jefe", () => {
     const run = { ...runInRecruitment(), bossPursuitRounds: 30 };
     const betrayed = resolveRoomInteraction(run, { kind: "betray" });
     expect(betrayed.succeeded).toBe(true);
-    expect(betrayed.run.bossPursuitRounds).toBe(20);
+    expect(betrayed.run.bossPursuitRounds).toBe(21);
     expect(betrayed.run.party[0].sanity.current).toBe(run.party[0].sanity.current - 1);
     expect(betrayed.run.betrayedCharacterIds).toEqual(["ally"]);
     expect(betrayed.run.pendingRoomInteraction).toMatchObject({ nodeId: null });

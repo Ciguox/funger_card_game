@@ -32,3 +32,4 @@ Las reglas vigentes están siempre en esos documentos; este registro solo explic
 - [2027-01-01 — Sin información repetida](2027-01-01-informacion-repetida.md)
 - [2027-01-01 — El Altar muestra las cartas](2027-01-01-altar-con-cartas.md)
 - [2027-01-01 — Guardado de la partida y menú durante la partida](2027-01-01-guardado-y-menu.md)
+- [2027-01-01 — Dificultad, desgaste y persecución](2027-01-01-dificultad-y-persecucion.md)

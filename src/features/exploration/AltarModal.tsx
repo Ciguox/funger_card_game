@@ -4,7 +4,7 @@ import { GameCardFace } from "../../components/GameCardFace";
 import { motionMs } from "../../components/motion";
 import { EVENT_DEFINITIONS } from "../../game/content/events";
 import type { CardInstance, RunState } from "../../game/model/types";
-import { getBossRoundLimit, getSacrificeCandidates, getSacrificeDelay, getSacrificesLeft } from "../../game/run/run";
+import { getBossRoundLimit, getSacrificeCandidates, getSacrificeDelay, getSacrificesLeft, getSacrificeTotal } from "../../game/run/run";
 import { t } from "../../i18n";
 import { CardPileView, groupCards, readDraggedCardIds, writeDraggedCardIds } from "../inventory/CardPileView";
 
@@ -35,10 +35,6 @@ export function AltarModal({ run, description, notice, onSacrifice, onClose }: A
 
   const candidates = getSacrificeCandidates(run);
   const left = getSacrificesLeft(run);
-  // El jefe no retrocede más allá de 0: se promete solo lo que se retrasará de verdad.
-  const delayOf = (cardIds: readonly string[]) => Math.min(run.bossPursuitRounds, candidates
-    .filter((card) => cardIds.includes(card.instanceId))
-    .reduce((sum, card) => sum + getSacrificeDelay(card.definitionId), 0));
 
   useEffect(() => {
     if (burning.length === 0) return;
@@ -101,7 +97,7 @@ export function AltarModal({ run, description, notice, onSacrifice, onClose }: A
                 </span>
               ))}
             </span>
-            <strong>{selectedIds.length > 0 ? texts.sacrifice(selectedIds.length, delayOf(selectedIds)) : texts.hint}</strong>
+            <strong>{selectedIds.length > 0 ? texts.sacrifice(selectedIds.length, getSacrificeTotal(run, selectedIds)) : texts.hint}</strong>
           </button>
           <p role="status">{texts.left(left)} {t.combat.pursuitStatus(run.bossPursuitRounds, getBossRoundLimit(run.difficulty))}</p>
           <button className="modal-continue-button" onClick={onClose}>{texts.leave}</button>

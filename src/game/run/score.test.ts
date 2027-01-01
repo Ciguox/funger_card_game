@@ -15,11 +15,11 @@ describe("puntuación final", () => {
       inventory: [{ instanceId: "inv-shield", definitionId: "shield", ownerId: "inventory" }, { instanceId: "inv-beer", definitionId: "beer", ownerId: "inventory" }],
     };
     const score = calculateScore(run);
-    // 30 de barras; 4 consumibles del mazo + 1 del inventario + 2 piezas equipadas (espada corta y bloqueo) + 1 escudo guardado.
-    expect(score.terms.map(({ id, value }) => [id, value])).toEqual([["vitals", 30], ["cards", 8], ["layers", 20], ["victory", 50]]);
-    expect(score.subtotal).toBe(108);
+    // 45 de barras; 4 consumibles del mazo + 1 del inventario + 2 piezas equipadas (espada corta y bloqueo) + 1 escudo guardado.
+    expect(score.terms.map(({ id, value }) => [id, value])).toEqual([["vitals", 45], ["cards", 8], ["layers", 20], ["victory", 50]]);
+    expect(score.subtotal).toBe(123);
     expect(score.multiplier).toBe(1.5);
-    expect(score.total).toBe(162);
+    expect(score.total).toBe(185);
     expect(calculateScore({ ...run, status: "defeat", party: [], inventory: [], difficulty: "hard" }).total).toBe(40);
   });
 });

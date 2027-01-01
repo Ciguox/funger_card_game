@@ -18,6 +18,7 @@ import { usePlayTime } from "./usePlayTime";
 import { RecruitmentModal } from "./RecruitmentModal";
 import { InventoryModal } from "../inventory/InventoryModal";
 import { getCardDefinition } from "../../game/content/cards";
+import { isCombatEvent } from "../../game/content/rooms";
 import { EVENT_DEFINITIONS, getEventEffect } from "../../game/content/events";
 import { canRestoreCharacter } from "../../game/engine/combat";
 import { GameCardFace } from "../../components/GameCardFace";
@@ -36,6 +37,7 @@ import {
   finishRoomCombat,
   getAvailableRoomIds,
   getBossRoundLimit,
+  getEnemyHealthMultiplier,
   getRoom,
   getRoomDescription,
   getRoomEncounter,
@@ -97,7 +99,8 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
   const recruitment = run.pendingRoomInteraction?.kind === "recruitment" ? run.pendingRoomInteraction : null;
   const availableIds = new Set(getAvailableRoomIds(run));
   const activeFloorIndex = currentRoom?.floor ?? 0;
-  const shouldDecay = run.roomsEntered > 0 && run.roomsEntered % 2 === 0;
+  // El desgaste es igual en todas las salas: se explica una vez, en la primera sala sin combate.
+  const explainWear = run.visitedRoomIds.filter((id) => !isCombatEvent(getRoom(run, id)!.event)).length === 1;
   const isCombatStatus = run.status === "combat" || run.status === "boss_combat";
   const isBossFight = run.status === "boss_combat";
   const finished = run.status === "defeat" || run.status === "victory";
@@ -276,6 +279,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
             pursuitRounds={run.bossPursuitRounds}
             pursuitLimit={getBossRoundLimit(run.difficulty)}
             pursuitBoss={getBossEncounter()[0]}
+            enemyHealthMultiplier={getEnemyHealthMultiplier(run.difficulty)}
             isBossFight={isBossFight}
             inventoryCount={run.inventory.length}
             onLootToInventory={storeCombatLoot}
@@ -356,10 +360,12 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
         </div>
       )}
 
+      {!isCombatStatus && !finished && <footer className="footer-note">{t.combat.pursuitStatus(run.bossPursuitRounds, getBossRoundLimit(run.difficulty))}</footer>}
+
       {openRoomModalId && modalRoom?.event === "altar" && <AltarModal
         run={run}
         description={getRoomDescription(modalRoom)}
-        notice={shouldDecay ? t.exploration.resourcesWear : null}
+        notice={explainWear ? t.exploration.resourcesWear : null}
         onSacrifice={sacrificeCards}
         onClose={closeRoomModal}
       />}
@@ -368,7 +374,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
         key={recruitment.roomId}
         run={run}
         interaction={recruitment}
-        notice={shouldDecay ? t.exploration.resourcesWear : null}
+        notice={explainWear ? t.exploration.resourcesWear : null}
         message={roomInteractionMessage}
         onAction={interactWithRoom}
         onClose={closeRoomModal}
@@ -382,7 +388,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
             <div className="room-modal-copy">
               <h2 id="room-modal-title">{getRoomTypeName(modalRoom.type)}</h2>
               <p>{run.pendingRoomInteraction?.kind === "empty" && isRecruitEvent(modalRoom.event) ? t.exploration.recruitment.nobody : getRoomDescription(modalRoom)}</p>
-              {shouldDecay && <p className="decay-note">{t.exploration.resourcesWear}</p>}
+              {explainWear && <p className="decay-note">{t.exploration.resourcesWear}</p>}
               <RoomInteractionPanel run={run} onAction={interactWithRoom} />
               {roomInteractionMessage && <p className="room-interaction-message">{roomInteractionMessage}</p>}
               {run.pendingRoomInteraction?.kind !== "whispers" && <button className="modal-continue-button" onClick={closeRoomModal}>{t.exploration.roomBackToMap}</button>}

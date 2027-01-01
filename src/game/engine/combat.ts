@@ -2,6 +2,7 @@ import { getCardDefinition } from "../content/cards";
 import { ENEMY_ACTIONS, describeEnemyEffect } from "../content/enemyActions";
 import { ENEMY_DEFINITIONS, getEnemyDefinition } from "../content/enemies";
 import { EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE } from "../content/items";
+import { TUNING } from "../content/tuning";
 import { t } from "../../i18n";
 import type {
   CombatRoll,
@@ -24,22 +25,26 @@ import type {
 import { nextRandom, pickWeighted, rollD20, shuffleWithSeed } from "./random";
 import { applyCondition, CARD_LOCK_CONDITIONS, COMBAT_ONLY_CONDITIONS, cureEffect, hasCondition, hasCurableEffect, tickBleedAndPoison } from "./statusEffects";
 
-const HAND_SIZE_PER_CHARACTER = 3;
 export const UNASSIGNED_LOOT_OWNER_ID = "unassigned-loot";
 export const NO_DEFENSE: ActiveDefense = { armor: 0, charges: 0, percentage: 0 };
-/** Una invocación solo añade enemigos mientras haya menos de tres en pie. */
-const MAX_STANDING_ENEMIES = 3;
 const BODY_PARTS = ["head", "torso", "legs"] as const;
 
-function makeEnemy(setup: CombatSetupEnemy): EnemyState {
+/** Vida de una parte con el multiplicador de la dificultad, redondeada hacia arriba. Una parte con 0 sigue sin existir. */
+export function scaleEnemyHealth(health: number, multiplier: number): number {
+  // Se descarta el error de coma flotante, que redondearía de más un producto exacto.
+  return Math.ceil(Number((health * multiplier).toFixed(6)));
+}
+
+function makeEnemy(setup: CombatSetupEnemy, healthMultiplier: number): EnemyState {
+  const [head, torso, legs] = [setup.parts.head, setup.parts.torso, setup.parts.legs].map((health) => scaleEnemyHealth(health, healthMultiplier));
   return {
     id: setup.id,
     definitionId: setup.definitionId,
     name: setup.name,
     parts: {
-      head: { current: setup.parts.head, max: setup.parts.head },
-      torso: { current: setup.parts.torso, max: setup.parts.torso },
-      legs: { current: setup.parts.legs, max: setup.parts.legs },
+      head: { current: head, max: head },
+      torso: { current: torso, max: torso },
+      legs: { current: legs, max: legs },
     },
     defeated: false,
     intent: null,
@@ -205,19 +210,21 @@ export function startCombat(
   enemySetup: CombatSetupEnemy[],
   initialSeed = 1,
   bossArrived = false,
+  enemyHealthMultiplier = 1,
 ): CombatState {
   let state: CombatState = {
     phase: "player",
     round: 1,
     seed: initialSeed >>> 0,
     party: partySetup.map(makeCharacter),
-    enemies: enemySetup.map(makeEnemy),
+    enemies: enemySetup.map((enemy) => makeEnemy(enemy, enemyHealthMultiplier)),
     hand: [],
     consumedCards: [],
     pendingLoot: [],
     log: [t.combat.messages.combatStarts],
     roundsCompleted: 0,
     bossArrived,
+    enemyHealthMultiplier,
     illusions: {},
     rolls: [],
   };
@@ -225,7 +232,7 @@ export function startCombat(
   for (const character of state.party) {
     const shuffled = shuffleWithSeed(character.drawPile, state.seed);
     state.seed = shuffled.seed;
-    const drawn = drawCards({ ...character, drawPile: shuffled.items }, state.hand, HAND_SIZE_PER_CHARACTER, state.seed);
+    const drawn = drawCards({ ...character, drawPile: shuffled.items }, state.hand, TUNING.combat.handSize, state.seed);
     state.seed = drawn.seed;
     state.hand = drawn.hand;
     state.party = state.party.map((member) => member.id === character.id ? drawn.character : member);
@@ -633,9 +640,9 @@ function applyEnemyEffect(state: CombatState, context: EnemyActionContext, effec
     }
     case "summon": {
       const standing = state.enemies.filter((item) => !item.defeated && !getEnemyDefinition(item.definitionId).structure).length;
-      if (standing >= MAX_STANDING_ENEMIES) return applyEnemyEffect(state, context, effect.otherwise);
+      if (standing >= TUNING.combat.maxStandingEnemies) return applyEnemyEffect(state, context, effect.otherwise);
       const definition = getEnemyDefinition(effect.enemy);
-      const summoned = makeEnemy({ id: `${enemyId}-summon-${state.round}`, definitionId: definition.id, name: definition.name, parts: { ...definition.parts } });
+      const summoned = makeEnemy({ id: `${enemyId}-summon-${state.round}`, definitionId: definition.id, name: definition.name, parts: { ...definition.parts } }, state.enemyHealthMultiplier);
       return withLog({ ...state, enemies: [...state.enemies, summoned] }, t.combat.messages.enemySummons(enemyName, context.label, definition.name));
     }
     case "hide": {
@@ -663,7 +670,7 @@ function applyEnemyEffect(state: CombatState, context: EnemyActionContext, effec
         }, enraged ? t.combat.messages.stealEmptyRage(enemyName) : t.combat.messages.stealEmpty(enemyName));
       }
       const party = state.party.map((member) => member.id === victim.id
-        ? { ...victim, nextHandReduction: Math.min(HAND_SIZE_PER_CHARACTER, victim.nextHandReduction + 1) }
+        ? { ...victim, nextHandReduction: Math.min(TUNING.combat.handSize, victim.nextHandReduction + 1) }
         : member);
       const enemies = state.enemies.map((item) => item.id === enemyId
         ? { ...item, stealCount: item.stealCount + 1, stolenCards: [...item.stolenCards, stolen] }
@@ -711,7 +718,7 @@ function beginPlayerPhase(state: CombatState): CombatState {
 
   for (const character of [...nextState.party]) {
     if (!character.alive) continue;
-    const count = Math.max(0, HAND_SIZE_PER_CHARACTER - character.nextHandReduction);
+    const count = Math.max(0, TUNING.combat.handSize - character.nextHandReduction);
     const readyCharacter = { ...character, nextHandReduction: 0 };
     const drawn = drawCards(readyCharacter, nextState.hand, count, nextState.seed);
     nextState = {
@@ -724,7 +731,7 @@ function beginPlayerPhase(state: CombatState): CombatState {
   return placeIllusions(prepareEnemyIntents(nextState));
 }
 
-/** Las quemaduras causan de 1 a 3 de daño a cada integrante afectado al comenzar la fase enemiga. */
+/** Las quemaduras causan un daño al azar (content/tuning.ts) a cada integrante afectado al comenzar la fase enemiga. */
 function applyBurns(state: CombatState): CombatState {
   let seed = state.seed;
   const log = [...state.log];
@@ -732,7 +739,8 @@ function applyBurns(state: CombatState): CombatState {
     if (!member.alive || !hasCondition(member, "burned")) return member;
     const roll = nextRandom(seed);
     seed = roll.seed;
-    const damage = 1 + Math.floor(roll.value * 3);
+    const { burnMinDamage, burnMaxDamage } = TUNING.status;
+    const damage = burnMinDamage + Math.floor(roll.value * (burnMaxDamage - burnMinDamage + 1));
     log.push(t.combat.messages.burnDamage(member.name, damage));
     return changeResource(member, "health", -damage);
   });
@@ -740,6 +748,7 @@ function applyBurns(state: CombatState): CombatState {
 }
 
 export interface BossPursuitSetup {
+  /** Pasos del contador al empezar el combate. */
   roundsElapsed: number;
   roundLimit: number;
   boss: CombatSetupEnemy;
@@ -750,7 +759,7 @@ export function resolveEnemyPhase(state: CombatState, pursuit?: BossPursuitSetup
   let nextState = applyBurns(state);
   if (nextState.phase !== "enemy") return { state: nextState, message: t.combat.messages.enemyPhaseEnded, succeeded: true };
   if (pursuit && !state.bossArrived && pursuit.roundsElapsed + state.roundsCompleted + 1 >= pursuit.roundLimit) {
-    nextState = { ...nextState, enemies: [makeEnemy(pursuit.boss)], bossArrived: true, log: [...nextState.log, t.combat.messages.bossArrives] };
+    nextState = { ...nextState, enemies: [makeEnemy(pursuit.boss, state.enemyHealthMultiplier)], bossArrived: true, log: [...nextState.log, t.combat.messages.bossArrives] };
     nextState = prepareEnemyIntents(nextState);
   }
   for (const enemy of [...nextState.enemies]) {

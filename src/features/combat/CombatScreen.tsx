@@ -29,6 +29,8 @@ interface CombatScreenProps {
   seed: number;
   pursuitRounds?: number;
   pursuitLimit?: number;
+  /** Multiplicador de vida enemiga de la dificultad. */
+  enemyHealthMultiplier?: number;
   /** Sin jefe (simulador), el jefe no irrumpe y el pie no muestra su avance. */
   pursuitBoss?: CombatSetupEnemy;
   isBossFight?: boolean;
@@ -73,7 +75,7 @@ interface DepartingCard {
   y: number;
 }
 
-export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 0, pursuitLimit = 0, pursuitBoss, isBossFight = false, finishLabel = t.combat.returnExploration, inventoryCount, onLootToInventory, onFinish, onDebugUsed }: CombatScreenProps) {
+export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 0, pursuitLimit = 0, pursuitBoss, enemyHealthMultiplier = 1, isBossFight = false, finishLabel = t.combat.returnExploration, inventoryCount, onLootToInventory, onFinish, onDebugUsed }: CombatScreenProps) {
   const { devMode } = useSettings();
   const [game, setGame] = useState<CombatState>(() => startCombat(
     party.map((character) => ({
@@ -94,6 +96,7 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
     enemies,
     seed,
     isBossFight,
+    enemyHealthMultiplier,
   ));
   const statusTransitions = useStatusTransitions(game.party, { announceSanityOnMount: !isBossFight });
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);

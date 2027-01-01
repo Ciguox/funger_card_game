@@ -9,7 +9,7 @@
 ## Simulador de combate
 
 - **Decisión:** un combate jugable de práctica, que se abre desde el bestiario, con el grupo y los enemigos que elija el jugador, solo entre los enemigos descubiertos (todos en modo desarrollador). Sus derrotas no cuentan para el bestiario. La simulación automática con un bot sigue planificada como parte del simulador de balance.
-- **Dónde se aplica:** [interfaz/bestiario-simulador.md](../interfaz/bestiario-simulador.md#simulador-de-combate) y [tecnico/herramientas.md](../tecnico/herramientas.md#herramientas-de-balance-previstas).
+- **Dónde se aplica:** [interfaz/bestiario-simulador.md](../interfaz/bestiario-simulador.md#simulador-de-combate) y [tecnico/herramientas.md](../tecnico/herramientas.md#simulador-de-balance).
 
 ## Interpretaciones de la implementación
 
