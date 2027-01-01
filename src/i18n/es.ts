@@ -1,6 +1,6 @@
 import type { AnimationSpeed } from "../persistence/settings";
 import { MAX_DECK_SIZE, MAX_INVENTORY_SIZE } from "../game/content/items";
-import type { BodyPartName, EnemyActionId, EnemyCategory, EventId, RegionId, ResourceKind, RoomType, ScoreTermId, StatusEffectId } from "../game/model/types";
+import type { BodyPartName, DefeatCause, EnemyActionId, EnemyCategory, EventId, RegionId, ResourceKind, RoomType, ScoreTermId, StatusEffectId } from "../game/model/types";
 
 interface StatusEffectText {
   name: string;
@@ -55,7 +55,7 @@ export const es = {
     run: "Expedición",
     progress: "Progreso",
     reset: "Borrar todo el progreso",
-    resetHint: "Borra el bestiario y la expedición en curso. Conserva los ajustes.",
+    resetHint: "Borra el bestiario, el historial y la expedición en curso. Conserva los ajustes.",
     confirmReset: "Sí, borrar todo",
     cancelReset: "Cancelar",
     resetDone: "Progreso borrado.",
@@ -72,6 +72,36 @@ export const es = {
     seedHint: "La misma semilla genera la misma mazmorra. Déjala vacía para una partida nueva.",
     devMode: "Modo desarrollador",
     devModeHint: "Muestra las herramientas de depuración en la partida.",
+  },
+  history: {
+    open: "Historial",
+    title: "Historial",
+    empty: "Aún no has terminado ninguna expedición.",
+    summary: (runs: number, victories: number, best: number) => `Expediciones: ${runs} · Victorias: ${victories} · Mejor puntuación: ${best}`,
+    points: (score: number) => `${score} ${score === 1 ? "punto" : "puntos"}`,
+    export: "Exportar JSON",
+    victory: "El Coloso ha caído",
+    defeat: "Derrota",
+    causes: {
+      combat: "Muerte en combate",
+      starvation: "Muerte por inanición",
+      fled: "El grupo huyó, sin cordura",
+      abandoned: "Expedición abandonada",
+    } satisfies Record<DefeatCause, string>,
+    causeAgainst: (cause: string, enemies: string) => `${cause} contra ${enemies}`,
+    debugUsed: "Con herramientas de depuración: no cuenta en el resumen.",
+    difficulty: "Dificultad",
+    duration: "Duración",
+    minutes: (minutes: number, seconds: number) => `${minutes} min ${seconds} s`,
+    depth: "Profundidad",
+    boss: "Avance del jefe",
+    rounds: (rounds: number, limit: number) => `${rounds}/${limit} rondas`,
+    losses: "Bajas",
+    deathsAndFled: (deaths: number, fled: number) => `${deaths} ${deaths === 1 ? "muerto" : "muertos"}, ${fled} ${fled === 1 ? "huido" : "huidos"}`,
+    recruited: "Reclutados",
+    betrayed: "Traicionados",
+    seed: "Semilla",
+    route: "Ruta",
   },
   bestiary: {
     open: "Bestiario",

@@ -11,7 +11,7 @@ Los ajustes se abren con **Esc** en cualquier pantalla, también en combate o co
 | Modo desarrollador | Interruptor (activado o no) | Muestra las herramientas de depuración en la partida ([../tecnico/herramientas.md](../tecnico/herramientas.md)). |
 
 - Si hay abierta una ventana de consulta (inventario, mapa o una pila de cartas), o un modal del título, Esc la cierra; los ajustes se abren al pulsarlo otra vez. Los modales de evento no se cierran con Esc.
-- **Borrar todo el progreso** (solo en el título) vacía el bestiario y elimina la partida guardada, con confirmación y sin vuelta atrás. Conserva los ajustes, incluida la dificultad recordada. Todo progreso que se añada en el futuro debe borrarse también aquí.
+- **Borrar todo el progreso** (solo en el título) vacía el bestiario y el [historial](historial.md) y elimina la partida guardada, con confirmación y sin vuelta atrás. Conserva los ajustes, incluida la dificultad recordada. Todo progreso que se añada en el futuro debe borrarse también aquí.
 - La dificultad elegida en el título se recuerda para la próxima vez.
 - La semilla de la partida se muestra en la pantalla final, junto a las demás estadísticas.
 - El tiempo que los avisos de las acciones enemigas permanecen en pantalla no depende de la velocidad de animación: es tiempo de lectura.

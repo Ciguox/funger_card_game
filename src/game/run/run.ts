@@ -111,7 +111,10 @@ export function enterRoom(run: RunState, roomId: string): RunState {
     fledCount,
     deathCount,
     roomsEntered,
-    status: party.some((character) => character.alive) ? opened.status : "defeat",
+    ...(party.some((character) => character.alive) ? {} : {
+      status: "defeat",
+      defeat: { cause: fledCount > run.fledCount ? "fled" : "combat", enemyIds: [] },
+    }),
   };
 }
 
@@ -559,7 +562,7 @@ export function moveCards(run: RunState, cardInstanceIds: string[], destinationI
 /** Abandona la expedición: cuenta como la derrota de todo el grupo, tenga la vida que tenga. */
 export function abandonRun(run: RunState): RunState {
   if (run.status === "victory" || run.status === "defeat") return run;
-  return { ...run, party: [], deathCount: run.deathCount + run.party.length, pendingRoomInteraction: null, status: "defeat" };
+  return { ...run, party: [], deathCount: run.deathCount + run.party.length, pendingRoomInteraction: null, status: "defeat", defeat: { cause: "abandoned", enemyIds: [] } };
 }
 
 /** Partida guardada lista para seguir. Una conversación ya terminada no se vuelve a abrir. */
@@ -586,6 +589,8 @@ export function finishRoomCombat(
   seed: number,
   roundsCompleted = 0,
   bossDefeated = false,
+  /** Enemigos en pie al perder, por id de ficha. */
+  remainingEnemyIds: readonly string[] = [],
 ): RunState {
   const completedRoomIds = result === "victory" && run.currentRoomId
     ? [...run.completedRoomIds, run.currentRoomId]
@@ -607,6 +612,12 @@ export function finishRoomCombat(
     bossPursuitRounds: run.bossPursuitRounds + roundsCompleted,
     completedRoomIds,
     status: result === "defeat" ? "defeat" : bossDefeated ? "victory" : "exploring",
+    ...(result === "defeat" ? {
+      defeat: {
+        cause: party.length > 0 && party.every((member) => member.deathCause === "starvation") ? "starvation" : "combat",
+        enemyIds: [...new Set(remainingEnemyIds)],
+      },
+    } : {}),
   };
 }
 

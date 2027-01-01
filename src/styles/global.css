@@ -1098,3 +1098,20 @@ body {
 @media (max-width: 680px) { .exploration-screen .exploration-intro { padding-right: 34px; } }
 .title-settings-reset { padding-top: 14px; border-top: 1px solid var(--line); }
 .title-settings-button:disabled { opacity: .45; pointer-events: none; }
+
+/* Historial: la lista y la ficha reutilizan las del bestiario; la ruta aparece nodo a nodo. */
+.history-layout { grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); justify-content: stretch; }
+.history-entry { gap: 10px; min-height: 0; overflow-y: auto; }
+.history-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 16px; margin: 0; }
+.history-facts dt { color: var(--muted); font-size: 11px; }
+.history-facts dd { margin: 2px 0 0; font-size: 14px; }
+.history-floor { display: grid; gap: 6px; }
+.history-floor > span { color: var(--muted); font-size: 12px; }
+.history-floor ol { display: flex; flex-wrap: wrap; gap: 8px 0; margin: 0; padding: 0; list-style: none; }
+.history-floor li { display: flex; align-items: center; animation: history-step 260ms ease-out both; }
+.history-floor li + li::before { width: 16px; height: 2px; background: var(--gold); opacity: .6; content: ""; }
+.history-floor li > span { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: #0e0c0b; font-size: 15px; }
+.history-floor .history-end > span { border-color: var(--gold); }
+@keyframes history-step { from { opacity: 0; transform: translateX(-8px); } }
+@media (max-width: 720px) { .history-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }.history-layout .bestiary-list { grid-template-columns: 1fr; max-height: 24vh; }.history-facts { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { .history-floor li { animation: none; } }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getBossRoomEncounter, createInitialRun, getAvailableRoomIds, getRoom } from "../run/run";
 import { startCombat } from "../engine/combat";
-import { addInventoryCard, applyScenario, jumpToBoss, jumpToFloor, loseCombat, setResource, shiftBossRounds, toggleCondition, winCombat } from "./debug";
+import { addInventoryCard, applyScenario, enterDebugRoom, getDebugRooms, jumpToBoss, jumpToFloor, loseCombat, setResource, shiftBossRounds, toggleCondition, winCombat } from "./debug";
 
 describe("herramientas de depuración", () => {
   const run = createInitialRun(1729);
@@ -36,6 +36,32 @@ describe("herramientas de depuración", () => {
     expect(shiftBossRounds(run, 10).bossPursuitRounds).toBe(10);
     const twice = addInventoryCard(addInventoryCard(run, "potato"), "potato");
     expect(new Set(twice.inventory.map((card) => card.instanceId)).size).toBe(2);
+  });
+
+  it("ofrece solo las secciones de la región del piso", () => {
+    expect(getDebugRooms(run).every((room) => room.regions.includes("prisons"))).toBe(true);
+    const deeper = jumpToFloor(run, 2);
+    expect(getDebugRooms(deeper).length).toBeGreaterThan(0);
+    expect(getDebugRooms(deeper).every((room) => room.regions.includes(run.dungeon.floors[2].region))).toBe(true);
+  });
+
+  it("entra en la sala elegida sin desgaste y se puede repetir en el mismo sitio", () => {
+    const altar = enterDebugRoom(run, "prisons_corridor", "altar");
+    expect(getRoom(altar, altar.currentRoomId)).toMatchObject({ type: "prisons_corridor", event: "altar", floor: 0, layer: 0 });
+    expect(altar.pendingRoomInteraction).toMatchObject({ kind: "altar", sacrificed: 0 });
+    expect(altar.roomsEntered).toBe(0);
+    expect(altar.party).toEqual(run.party);
+    const combat = enterDebugRoom(altar, "prisons_cell", "prisons_guards");
+    expect(combat).toMatchObject({ status: "combat", currentRoomId: altar.currentRoomId, pendingRoomInteraction: null });
+    expect(combat.visitedRoomIds).toEqual(altar.visitedRoomIds);
+    expect(combat.completedRoomIds).not.toContain(altar.currentRoomId);
+    // El mapa original no cambia.
+    expect(getRoom(run, altar.currentRoomId)).toEqual(getRoom(createInitialRun(1729), altar.currentRoomId));
+  });
+
+  it("rechaza un evento que no pertenece a la sección o a la región", () => {
+    expect(enterDebugRoom(run, "prisons_pantry", "altar")).toBe(run);
+    expect(enterDebugRoom(run, "core_chamber", "altar")).toBe(run);
   });
 
   it("gana o pierde un combate al instante; los pilares no cuentan", () => {

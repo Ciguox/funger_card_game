@@ -259,6 +259,41 @@ export interface RunState {
   /** Personajes traicionados (devorados por el jefe): no vuelven a aparecer. */
   betrayedCharacterIds: string[];
   status: "exploring" | "combat" | "boss_combat" | "boss_reached" | "victory" | "defeat";
+  /** Cómo se perdió la partida; solo en las derrotas. */
+  defeat?: RunDefeat;
+  /** Se usaron herramientas de depuración: el resultado no cuenta para el balance. */
+  debugUsed?: boolean;
+}
+
+/** "fled": los últimos integrantes huyeron por falta de cordura. */
+export type DefeatCause = "combat" | "starvation" | "fled" | "abandoned";
+
+export interface RunDefeat {
+  cause: DefeatCause;
+  /** Enemigos en pie en el combate perdido, por id de ficha y sin repetir. */
+  enemyIds: string[];
+}
+
+/** Resumen de una partida terminada (run/summary.ts). */
+export interface RunSummary {
+  contentVersion: number;
+  seed: number;
+  difficulty: Difficulty;
+  victory: boolean;
+  defeat: RunDefeat | null;
+  score: number;
+  /** Puntos que aportó cada término, antes del multiplicador. */
+  scoreTerms: Partial<Record<ScoreTermId, number>>;
+  bossRounds: number;
+  bossRoundLimit: number;
+  /** Región de cada piso alcanzado. */
+  regions: RegionId[];
+  route: Pick<RoomNode, "type" | "event" | "floor" | "layer">[];
+  recruitedIds: string[];
+  betrayedIds: string[];
+  deaths: number;
+  fled: number;
+  debugUsed: boolean;
 }
 
 /** Condiciones para reclutar. Las de entrega consumen la carta elegida; las demás solo se comprueban. */

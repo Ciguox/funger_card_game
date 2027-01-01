@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { getRegionBackground, getRegionScene, getRoomArt } from "../../components/art";
 import { motionMs } from "../../components/motion";
-import { applyScenario, type DebugScenario } from "../../game/debug/debug";
+import { applyScenario, markDebugUsed, type DebugScenario } from "../../game/debug/debug";
 import { useSettings } from "../../persistence/settings";
 import { recordDefeats } from "../../persistence/bestiary";
 import { BESTIARY_ENEMY_IDS } from "../../game/content/enemies";
-import { saveRun } from "../../persistence/savedRun";
+import { recordResult } from "../../persistence/results";
+import { savePlayTime, saveRun } from "../../persistence/savedRun";
 import { GameMenu } from "../settings/GameMenu";
 import { DebugPanel } from "../debug/DebugPanel";
 import { CombatScreen } from "../combat/CombatScreen";
@@ -13,6 +14,7 @@ import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharac
 import { useStatusTransitions } from "../../components/statusEffects";
 import { AltarModal } from "./AltarModal";
 import { DoorScene, type SceneExit } from "./DoorScene";
+import { usePlayTime } from "./usePlayTime";
 import { RecruitmentModal } from "./RecruitmentModal";
 import { InventoryModal } from "../inventory/InventoryModal";
 import { getCardDefinition } from "../../game/content/cards";
@@ -21,6 +23,8 @@ import { canRestoreCharacter } from "../../game/engine/combat";
 import { GameCardFace } from "../../components/GameCardFace";
 import { MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../../game/content/items";
 import { getRoomTypeName } from "../../game/generation/map";
+import { summarizeRun } from "../../game/run/summary";
+import { describeDefeat } from "../../components/defeat";
 import { calculateScore } from "../../game/run/score";
 import { useEscape } from "../../components/useEscape";
 import { useFlip } from "../../components/useFlip";
@@ -56,11 +60,14 @@ interface ExplorationScreenProps {
   scenario?: DebugScenario | null;
   /** Partida guardada que se continúa; sustituye a la dificultad, la semilla y el escenario. */
   savedRun?: RunState;
+  /** Tiempo ya jugado de la partida guardada. */
+  savedPlayedMs?: number;
+  /** false: partida de prueba, que no se guarda ni se registra. */
   autosave?: boolean;
   onReturnToTitle: () => void;
 }
 
-export function ExplorationScreen({ initialDifficulty, initialSeed = null, scenario = null, savedRun, autosave = true, onReturnToTitle }: ExplorationScreenProps) {
+export function ExplorationScreen({ initialDifficulty, initialSeed = null, scenario = null, savedRun, savedPlayedMs = 0, autosave = true, onReturnToTitle }: ExplorationScreenProps) {
   const [run, setRun] = useState<RunState>(() => {
     if (savedRun) return resumeRun(savedRun);
     const created = { ...createInitialRun(initialSeed ?? undefined), difficulty: initialDifficulty };
@@ -113,6 +120,9 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
     : cardWidth;
   const cardOverlap = Math.max(0, cardWidth - cardStep);
 
+  const recorded = useRef(false);
+  const getPlayedMs = usePlayTime(savedPlayedMs, (playedMs) => { if (autosave) savePlayTime(playedMs); });
+
   // El fondo de la página depende de la región del piso actual (estilos :root[data-region]) y de su ilustración.
   useEffect(() => {
     const root = document.documentElement;
@@ -135,8 +145,15 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
   }, mapOverviewOpen || inventoryOpen);
 
   useEffect(() => {
-    if (autosave) saveRun(run);
+    if (autosave) saveRun(run, getPlayedMs());
   }, [autosave, run]);
+
+  // Una sola vez por partida: al terminar no queda nada guardado que permita repetir el final.
+  useEffect(() => {
+    if (!autosave || !finished || recorded.current) return;
+    recorded.current = true;
+    recordResult(summarizeRun(run), getPlayedMs());
+  }, [autosave, finished, run]);
 
   useEffect(() => {
     const lane = handLaneRef.current;
@@ -170,7 +187,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
   }
 
   function onCombatFinished(result: "victory" | "defeat", party: CharacterState[], seed: number, roundsCompleted: number, bossDefeated: boolean, enemies: EnemyState[]) {
-    setRun((current) => finishRoomCombat(current, result, party, seed, roundsCompleted, bossDefeated));
+    setRun((current) => finishRoomCombat(current, result, party, seed, roundsCompleted, bossDefeated, enemies.filter((enemy) => !enemy.defeated).map((enemy) => enemy.definitionId)));
     // Solo las partidas reales desbloquean y cuentan entradas del bestiario.
     recordDefeats(enemies.filter((enemy) => enemy.defeated && BESTIARY_ENEMY_IDS.includes(enemy.definitionId)).map((enemy) => enemy.definitionId));
     // Si el combate deja otro evento en la sala (equipo, un personaje que se une…), se atiende en su modal.
@@ -240,7 +257,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
   return (
     <main className={`app-shell exploration-screen ${restarting ? "descent-restart" : ""}`}>
       <GameMenu onAbandon={finished ? undefined : abandon} onSaveAndExit={finished || !autosave ? undefined : onReturnToTitle} inCombat={isCombatStatus} />
-      {devMode && !isCombatStatus && !finished && <DebugPanel run={run} onChange={setRun} onEnterRoom={showEnteredRoom} />}
+      {devMode && !isCombatStatus && !finished && <DebugPanel run={run} onChange={(next) => setRun(markDebugUsed(next))} onEnterRoom={(next) => showEnteredRoom(markDebugUsed(next))} />}
       {!isCombatStatus && <section className="intro-panel exploration-intro">
         <div>
           <h1>{run.status === "defeat" ? t.exploration.defeat : run.status === "victory" ? t.exploration.victory : currentRoom ? getRoomTypeName(currentRoom.type) : t.exploration.chooseStart}</h1>
@@ -263,6 +280,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
             inventoryCount={run.inventory.length}
             onLootToInventory={storeCombatLoot}
             onFinish={onCombatFinished}
+            onDebugUsed={() => setRun(markDebugUsed)}
           />
         </div>
       )}
@@ -407,6 +425,7 @@ function ScorePanel({ run, restarting, onRestart }: { run: RunState; restarting:
         <li><span className="score-operator">×</span><span>{texts.difficulty(t.exploration[run.difficulty])}</span><span /><strong>{multiplier}</strong></li>
         <li className="score-total"><span className="score-operator">=</span><span>{texts.final}</span><span /><strong>{score.total}</strong></li>
       </ol>
+      {run.defeat && <p className="score-stats">{describeDefeat(run.defeat)}</p>}
       <p className="score-stats">{texts.stats(run.deathCount, run.fledCount, room ? texts.depth(room.floor + 1, room.type === "stairs" ? null : room.layer + 1) : texts.entrance, run.dungeon.seed)}</p>
       <button className="restart-button new-run-button" disabled={restarting} onClick={onRestart}>{t.exploration.returnToTitle}</button>
     </section>

@@ -38,6 +38,8 @@ interface CombatScreenProps {
   onLootToInventory: (card: CardInstance) => boolean;
   /** `enemies` es el estado final de los enemigos, para contar los derrotados en el bestiario. */
   onFinish: (result: "victory" | "defeat", party: CharacterState[], seed: number, roundsCompleted: number, bossDefeated: boolean, enemies: EnemyState[]) => void;
+  /** Se ganó o perdió con las herramientas de depuración. */
+  onDebugUsed?: () => void;
 }
 
 interface EnemyToast {
@@ -71,7 +73,7 @@ interface DepartingCard {
   y: number;
 }
 
-export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 0, pursuitLimit = 0, pursuitBoss, isBossFight = false, finishLabel = t.combat.returnExploration, inventoryCount, onLootToInventory, onFinish }: CombatScreenProps) {
+export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 0, pursuitLimit = 0, pursuitBoss, isBossFight = false, finishLabel = t.combat.returnExploration, inventoryCount, onLootToInventory, onFinish, onDebugUsed }: CombatScreenProps) {
   const { devMode } = useSettings();
   const [game, setGame] = useState<CombatState>(() => startCombat(
     party.map((character) => ({
@@ -336,8 +338,8 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
       {playerRolls && <div className="roll-blocker" aria-hidden="true" />}
       {devMode && (game.phase === "player" || game.phase === "enemy") && (
         <div className="debug-combat-bar">
-          <button onClick={() => setGame(winCombat)}>🛠 {t.debug.winCombat}</button>
-          <button onClick={() => setGame(loseCombat)}>🛠 {t.debug.loseCombat}</button>
+          <button onClick={() => { setGame(winCombat); onDebugUsed?.(); }}>🛠 {t.debug.winCombat}</button>
+          <button onClick={() => { setGame(loseCombat); onDebugUsed?.(); }}>🛠 {t.debug.loseCombat}</button>
         </div>
       )}
       <header className="combat-meta-row">

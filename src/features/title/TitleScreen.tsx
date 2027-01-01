@@ -6,6 +6,7 @@ import { t } from "../../i18n";
 import { useSavedRun } from "../../persistence/savedRun";
 import { updateSettings, useSettings } from "../../persistence/settings";
 import { BestiaryScreen } from "../bestiary/BestiaryScreen";
+import { HistoryScreen } from "../history/HistoryScreen";
 import { ResetProgress } from "../settings/ResetProgress";
 import { SettingsModal } from "../settings/SettingsModal";
 import { SimulatorScreen } from "../simulator/SimulatorScreen";
@@ -16,7 +17,7 @@ const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
 interface TitleScreenProps {
   /** `seed` es null para una partida con semilla aleatoria. */
   onStart: (difficulty: Difficulty, seed: number | null) => void;
-  onContinue?: (run: RunState) => void;
+  onContinue?: (run: RunState, playedMs: number) => void;
 }
 
 export function TitleScreen({ onStart, onContinue }: TitleScreenProps) {
@@ -24,11 +25,12 @@ export function TitleScreen({ onStart, onContinue }: TitleScreenProps) {
   const difficulty = settings.difficulty;
   const setDifficulty = (option: Difficulty) => updateSettings({ difficulty: option });
   // Los paneles se abren como modales para no desmontar el título ni repetir su animación de entrada.
-  const [panel, setPanel] = useState<"settings" | "bestiary" | "simulator" | "confirm" | null>(null);
+  const [panel, setPanel] = useState<"settings" | "bestiary" | "simulator" | "history" | "confirm" | null>(null);
   const [seed, setSeed] = useState("");
   const closePanel = () => setPanel(null);
   const saved = useSavedRun();
-  const savedRun = saved === "unreadable" ? null : saved?.run ?? null;
+  const savedGame = saved === "unreadable" ? null : saved;
+  const savedRun = savedGame?.run;
   const start = () => onStart(difficulty, seed ? Number(seed) : null);
   useEscape(() => setPanel("settings"));
 
@@ -64,10 +66,10 @@ export function TitleScreen({ onStart, onContinue }: TitleScreenProps) {
         </fieldset>
 
         {saved === "unreadable" && <p className="title-footnote" role="status">{t.title.unreadableSave}</p>}
-        {savedRun && (
-          <button className="title-start-button title-continue-button" onClick={() => onContinue?.(savedRun)}>
+        {savedGame && (
+          <button className="title-start-button title-continue-button" onClick={() => onContinue?.(savedGame.run, savedGame.playedMs)}>
             <strong>{t.title.continue}</strong>
-            <small>{describeRun(savedRun)}</small>
+            <small>{describeRun(savedGame.run)}</small>
           </button>
         )}
         <button className={`title-start-button ${savedRun ? "secondary" : ""}`} onClick={savedRun ? () => setPanel("confirm") : start}>
@@ -76,12 +78,14 @@ export function TitleScreen({ onStart, onContinue }: TitleScreenProps) {
         </button>
         <nav className="title-menu">
           <button className="title-settings-button" aria-haspopup="dialog" onClick={() => setPanel("bestiary")}>{t.bestiary.open}</button>
+          <button className="title-settings-button" aria-haspopup="dialog" onClick={() => setPanel("history")}>{t.history.open}</button>
           <button className="title-settings-button" aria-haspopup="dialog" onClick={() => setPanel("settings")}>{t.settings.open}</button>
         </nav>
       </section>
       {/* Un solo fondo para todos los modales: al cambiar de uno a otro sigue montado y no vuelve a aparecer. */}
       {panel && <div className="room-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closePanel(); }}>
         {panel === "bestiary" && <BestiaryScreen onClose={closePanel} onOpenSimulator={() => setPanel("simulator")} />}
+        {panel === "history" && <HistoryScreen onClose={closePanel} />}
         {panel === "simulator" && <SimulatorScreen onClose={closePanel} onBack={() => setPanel("bestiary")} />}
         {panel === "settings" && (
           <SettingsModal onClose={closePanel} footer={<ResetProgress />}>

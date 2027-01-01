@@ -31,7 +31,7 @@ Por ejemplo, `http://localhost:5173/?scenario=boss&seed=1729`. Sin modo desarrol
 
 ## Pruebas de componentes
 
-Las pruebas de React Testing Library recorren los flujos principales en jsdom: título y ajustes (`features/title/TitleScreen.test.tsx`) y partida completa (`app/App.test.tsx`): del título a la exploración, el panel hasta la sala del jefe, un escenario por URL, la victoria, la pantalla final y el reinicio. Las del simulador están en `features/simulator/SimulatorScreen.test.tsx`. `src/test/setup.ts` limpia los ajustes y el bestiario guardados y la URL entre pruebas y simula `matchMedia`, que jsdom no implementa.
+Las pruebas de React Testing Library recorren los flujos principales en jsdom: título y ajustes (`features/title/TitleScreen.test.tsx`) y partida completa (`app/App.test.tsx`): del título a la exploración, el panel hasta la sala del jefe, un escenario por URL, la victoria, la pantalla final y el reinicio. Las del simulador están en `features/simulator/SimulatorScreen.test.tsx`. El guardado, los ajustes con Esc, el abandono y el reinicio del progreso se prueban de principio a fin en `app/savedGame.test.tsx`; el altar, el reclutamiento y el historial, junto a su componente. `src/test/setup.ts` limpia todo lo guardado en el navegador y la URL entre pruebas y simula `matchMedia`, que jsdom no implementa.
 
 Para probar un flujo, conviene activar el modo desarrollador y saltar al punto que interesa con las funciones de depuración en lugar de jugar hasta él. Con la velocidad «Sin animaciones», los temporizadores de animación duran 0 ms.
 
@@ -39,9 +39,15 @@ Para probar un flujo, conviene activar el modo desarrollador y saltar al punto q
 
 Cada push a `main` o `development` ejecuta los tests, compila y publica el juego en GitHub Pages (`.github/workflows/pages.yml`), en `https://ciguox.github.io/funger_card_game/`, para probarlo desde el móvil. El build usa rutas relativas (`base: "./"` en `vite.config.ts`). Los ajustes, el bestiario y el modo desarrollador se guardan en el navegador de cada dispositivo.
 
+## Registro de partidas
+
+Cada partida terminada guarda un resumen en el navegador (`persistence/results.ts`), que se ve en el [historial](../interfaz/historial.md) y se exporta en JSON. Lo calcula el motor (`game/run/summary.ts`): semilla, dificultad, resultado, causa de la derrota y enemigos en pie, puntuación por términos, avance del jefe, ruta, reclutados, traicionados y bajas. La interfaz añade la fecha y la duración, que no cuenta el tiempo con la página oculta.
+
+- `debugUsed` marca las partidas con herramientas de depuración: hay que excluirlas al medir el balance.
+- `contentVersion` (`game/content/version.ts`) se sube al cambiar el balance, para no mezclar resultados de reglas distintas.
+
 ## Herramientas de balance previstas
 
-Los objetivos de balance de [../estado.md](../estado.md#valores-provisionales-para-validar-en-pruebas) aún no se pueden medir. Están planificadas, sin implementar:
+Los objetivos de balance de [../estado.md](../estado.md#valores-provisionales-para-validar-en-pruebas) aún no se pueden medir. El registro de partidas mide la duración real; queda planificado, sin implementar:
 
 - **Simulador de balance:** un script que juega N partidas por dificultad con un bot de reglas sencillas y resume la tasa de victoria, las rondas y acciones por partida, el piso y la causa de muerte, el margen frente al jefe, la puntuación, el uso del Altar y la Traición y el daño recibido por enemigo. Los valores ajustables se agruparán en un `content/tuning.ts` que el simulador pueda variar sin tocar el código.
-- **Telemetría local:** cada partida real guardará un resumen en el navegador (duración, resultado, piso, puntuación y semilla), exportable en JSON desde los ajustes. Es la única forma de medir la duración real de una partida.

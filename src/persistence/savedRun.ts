@@ -10,13 +10,13 @@ import { createStore } from "./store";
 const SAVE_VERSION = 1;
 
 /** Partida en curso, null si no hay, o "unreadable" si la guardada no sirve para esta versión del juego. */
-export type SavedRun = { version: number; run: RunState } | "unreadable" | null;
+export type SavedRun = { version: number; run: RunState; playedMs: number } | "unreadable" | null;
 
 const store = createStore<SavedRun>("funger.run", "progress", (stored) => {
   if (stored === null) return null;
-  const saved = stored as { version?: unknown; run?: unknown };
+  const saved = stored as { version?: unknown; run?: unknown; playedMs?: unknown };
   try {
-    return saved.version === SAVE_VERSION && isPlayable(saved.run as RunState) ? { version: SAVE_VERSION, run: saved.run as RunState } : "unreadable";
+    return saved.version === SAVE_VERSION && isPlayable(saved.run as RunState) ? { version: SAVE_VERSION, run: saved.run as RunState, playedMs: typeof saved.playedMs === "number" ? saved.playedMs : 0 } : "unreadable";
   } catch {
     // Le falta alguna parte.
     return "unreadable";
@@ -31,7 +31,7 @@ export const useSavedRun = store.use;
  * Guarda la partida en curso; al terminar, la borra. Un combate se guarda solo al empezar: lo que pase dentro (como el
  * botín que se envía al inventario) no cuenta, porque al continuar se repite entero con la misma semilla.
  */
-export function saveRun(run: RunState): void {
+export function saveRun(run: RunState, playedMs: number): void {
   if (run.status === "victory" || run.status === "defeat") {
     clearSavedRun();
     return;
@@ -39,7 +39,13 @@ export function saveRun(run: RunState): void {
   const saved = store.get();
   const inCombat = run.status === "combat" || run.status === "boss_combat";
   if (inCombat && saved && saved !== "unreadable" && saved.run.status === run.status && saved.run.currentRoomId === run.currentRoomId && saved.run.seed === run.seed && saved.run.dungeon.seed === run.dungeon.seed) return;
-  store.set({ version: SAVE_VERSION, run });
+  store.set({ version: SAVE_VERSION, run, playedMs });
+}
+
+/** Actualiza solo el tiempo de juego, también en mitad de un combate. */
+export function savePlayTime(playedMs: number): void {
+  const saved = store.get();
+  if (saved && saved !== "unreadable") store.set({ ...saved, playedMs });
 }
 
 export function clearSavedRun(): void {

@@ -1,6 +1,7 @@
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
 import { reloadBestiary } from "../persistence/bestiary";
+import { reloadResults } from "../persistence/results";
 import { reloadSavedRun } from "../persistence/savedRun";
 import { reloadSettings } from "../persistence/settings";
 
@@ -13,5 +14,6 @@ afterEach(() => {
   reloadSettings();
   reloadBestiary();
   reloadSavedRun();
+  reloadResults();
   window.history.replaceState(null, "", "/");
 });

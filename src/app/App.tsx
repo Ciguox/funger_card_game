@@ -11,6 +11,7 @@ interface RunSetup {
   scenario: DebugScenario | null;
   /** Partida guardada que se continúa. */
   savedRun?: RunState;
+  savedPlayedMs?: number;
   /** Las partidas empezadas por URL son de prueba: no sustituyen a la guardada. */
   temporary?: boolean;
 }
@@ -30,7 +31,7 @@ export function App() {
   if (!setup) {
     return <TitleScreen
       onStart={(difficulty, seed) => setSetup({ difficulty, seed, scenario: null })}
-      onContinue={(run) => setSetup({ difficulty: run.difficulty, seed: null, scenario: null, savedRun: run })}
+      onContinue={(run, playedMs) => setSetup({ difficulty: run.difficulty, seed: null, scenario: null, savedRun: run, savedPlayedMs: playedMs })}
     />;
   }
 
@@ -40,6 +41,7 @@ export function App() {
       initialSeed={setup.seed}
       scenario={setup.scenario}
       savedRun={setup.savedRun}
+      savedPlayedMs={setup.savedPlayedMs}
       autosave={!setup.temporary}
       onReturnToTitle={() => setSetup(null)}
     />

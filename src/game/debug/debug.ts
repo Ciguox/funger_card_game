@@ -9,6 +9,11 @@ import { getAvailableRoomIds, getRoom, openRoom } from "../run/run";
 export const DEBUG_SCENARIOS = ["boss", "floor-2", "floor-3", "floor-4", "floor-5"] as const;
 export type DebugScenario = (typeof DEBUG_SCENARIOS)[number];
 
+/** Marca la partida como de prueba: su resultado no cuenta para el balance. */
+export function markDebugUsed(run: RunState): RunState {
+  return run.debugUsed ? run : { ...run, debugUsed: true };
+}
+
 /** Fija un recurso entre 0 y su máximo; la vida no baja de 1, porque fuera de combate solo mata el hambre. */
 export function setResource(run: RunState, characterId: string, resource: ResourceKind, value: number): RunState {
   return {
