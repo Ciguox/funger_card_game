@@ -24,7 +24,6 @@ type PileView = "draw" | "discard" | "consumed";
 
 interface CombatScreenProps {
   roomTitle: string;
-  roomsVisited: number;
   party: CharacterState[];
   enemies: CombatSetupEnemy[];
   seed: number;
@@ -72,7 +71,7 @@ interface DepartingCard {
   y: number;
 }
 
-export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pursuitRounds = 0, pursuitLimit = 0, pursuitBoss, isBossFight = false, finishLabel = t.combat.returnExploration, inventoryCount, onLootToInventory, onFinish }: CombatScreenProps) {
+export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 0, pursuitLimit = 0, pursuitBoss, isBossFight = false, finishLabel = t.combat.returnExploration, inventoryCount, onLootToInventory, onFinish }: CombatScreenProps) {
   const { devMode } = useSettings();
   const [game, setGame] = useState<CombatState>(() => startCombat(
     party.map((character) => ({
@@ -351,13 +350,11 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
       <header className="combat-meta-row">
         <div className="combat-round-chip">{t.combat.round(game.round.toString().padStart(2, "0"))}</div>
         <h1>{roomTitle}</h1>
-        <span className="rooms-visited-count" title={t.combat.visitedRooms(roomsVisited)} aria-label={t.combat.visitedRooms(roomsVisited)}>{roomsVisited.toString().padStart(2, "0")}</span>
       </header>
 
       <div className="combat-layout">
         <section className="battlefield" aria-label={t.combat.battlefield}>
           <div className="enemy-stage">
-          <div className="section-label"><span className="eyebrow">{t.combat.enemies}</span><span>{t.combat.standingEnemies(game.enemies.filter((enemy) => !enemy.defeated && !getEnemyDefinition(enemy.definitionId).structure).length)}</span></div>
           <div className="enemy-list">
             {enemySlots.map(({ slotId, enemy }) => (
               <EnemyPanel
@@ -375,7 +372,6 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
             ))}
           </div>
           </div>
-          <div className="section-label party-label"><span className="eyebrow">{t.common.party}</span><span>{t.combat.living(game.party.filter((member) => member.alive).length)}</span></div>
           <div className="party-list" ref={partyListRef}>
             {visibleParty.map((character) => {
               const characterEvents = visualEvents.filter((event) => event.actorId === character.id || event.targetCharacterId === character.id);
@@ -436,7 +432,7 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
         {(selectedDefinition || message || selectedCard) && <div className="hand-action-status">
           {isSelectedLoot && <p>{hasLootRecipientAvailable ? t.combat.lootNeedsRecipient : t.combat.lootNoRecipient}</p>}
           {isSelectedLoot && !hasLootRecipientAvailable && <button className="quiet-button" onClick={() => leaveLootInRoom(selectedCard.instanceId)}>{t.combat.leaveLoot}</button>}
-          {(selectedDefinition || message) && <p>{selectedDefinition ? `${selectedDefinition.description} ${selectedDefinition.kind === "attack" ? t.combat.chooseEnemyPart : t.combat.chooseCharacterTarget}` : message}</p>}
+          {(selectedDefinition || message) && <p>{selectedDefinition ? selectedDefinition.kind === "attack" ? t.combat.chooseEnemyPart : t.combat.chooseCharacterTarget : message}</p>}
           {selectedCard && <button className="quiet-button" onClick={() => setSelectedCardId(null)}>{t.combat.cancelSelection}</button>}
         </div>}
         <div className="combat-hand-layout">
@@ -485,9 +481,7 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
       {finished && (
         <div className="combat-result-backdrop">
           <section className="combat-result-modal" role="dialog" aria-modal="true" aria-labelledby="combat-result-title">
-            <span className="eyebrow">{t.combat.resultEyebrow}</span>
             <h2 id="combat-result-title">{game.phase === "victory" ? t.combat.victory : t.combat.defeat}</h2>
-            <p>{game.phase === "victory" ? t.combat.roomClear : t.combat.runOver}</p>
             <button className="modal-continue-button" onClick={finishCombat}>{finishLabel}</button>
           </section>
         </div>
@@ -503,7 +497,7 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
         <div className="pile-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setPileView(null); }}>
           <section className="pile-modal" role="dialog" aria-modal="true" aria-labelledby="pile-modal-title">
             <header className="pile-modal-heading">
-              <div><span className="eyebrow">{t.combat.pileState}</span><h2 id="pile-modal-title">{pileTitle(pileView)} <small>({pileCards.length})</small></h2></div>
+              <h2 id="pile-modal-title">{pileTitle(pileView)} <small>({pileCards.length})</small></h2>
               <button className="pile-modal-close" aria-label={t.common.close} onClick={() => setPileView(null)}>×</button>
             </header>
             {pileCards.length === 0
@@ -533,9 +527,8 @@ function LootChoiceModal({ game, inventoryCount, onChooseCharacter, onChooseInve
   return (
     <div className="loot-choice-backdrop">
       <section className="loot-choice-modal" role="dialog" aria-modal="true" aria-labelledby="loot-choice-title">
-        <span className="eyebrow">{t.combat.lootEyebrow}</span>
         <h2 id="loot-choice-title">{t.combat.lootQuestion(pending.enemyName, cardName)}</h2>
-        <article className="card-preview loot-choice-card"><GameCardFace card={card} ownerName={t.combat.rewardInventory} /></article>
+        <article className="card-preview loot-choice-card"><GameCardFace card={card} /></article>
         <div className="loot-recipient-options">
           {recipients.map((character) => { const error = getLootRecipientError(game, character.id, card.definitionId); return <button key={character.id} disabled={error !== null} title={error ?? undefined} onClick={() => onChooseCharacter(card.instanceId, character.id)}><strong>{character.name}</strong><small>{t.combat.deckCards(character.deck.length)}</small></button>; })}
           <button disabled={inventoryCount >= MAX_INVENTORY_SIZE} onClick={() => onChooseInventory(card.instanceId)}><strong>{t.combat.inventoryLabel}</strong><small>{t.combat.inventoryCount(inventoryCount)}</small></button>

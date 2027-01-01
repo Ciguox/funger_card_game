@@ -51,7 +51,6 @@ export function SimulatorScreen({ onClose, onBack }: SimulatorScreenProps) {
       <div className="simulator-battle">
         <CombatScreen
           roomTitle={t.simulator.title}
-          roomsVisited={0}
           party={battle.party}
           enemies={battle.enemies}
           seed={battle.seed}
@@ -69,7 +68,6 @@ export function SimulatorScreen({ onClose, onBack }: SimulatorScreenProps) {
     <TitleModal
       wide
       title={t.simulator.title}
-      eyebrow={t.simulator.eyebrow}
       onClose={onClose}
       actions={<button className="map-open-button" onClick={onBack}>{t.simulator.back}</button>}
     >

@@ -52,7 +52,7 @@ Cambios decididos que el código aún no refleja. Al implementar uno, quítalo d
 
 ## Errores conocidos
 
-1. **La ventana del Altar no cabe en pantallas bajas:** con muchas cartas, `.room-modal` mide más que la pantalla (991 px en una de 900) y no se puede desplazar, así que las últimas cartas y el botón inferior quedan fuera. Se puede cerrar con la X o con Esc. Falta limitar su alto y permitir el desplazamiento.
+1. **La ventana del Altar no cabe en pantallas bajas:** con muchas cartas distintas, `.room-modal` puede medir más que la pantalla y no se puede desplazar, así que las últimas cartas y «Dejar el altar» quedan fuera. Agrupar las copias iguales lo hace menos frecuente, pero no lo resuelve. Se puede cerrar con la X o con Esc. Falta limitar su alto y permitir el desplazamiento.
 
 ## Decisiones pendientes
 

@@ -108,7 +108,7 @@ Basta con guardar la imagen, en WebP (recomendado) o PNG, en su carpeta con el n
 | Sala | `environments/rooms/<tipo de sala>.webp` (por ejemplo, `prisons_cell`) | 400 × 400 | Modal de la sala |
 
 - Los ids son los de `ENEMY_DEFINITIONS`, `RegionId` y `RoomType`. La subcarpeta de un enemigo es solo para ordenar: el nombre del archivo no puede repetirse entre ellas.
-- Dibuja al enemigo una sola vez, en vertical y con proporción 2:3 (por ejemplo, 1600 × 2400), llenando casi todo el lienzo; de ese original salen la imagen entera y las capas. Los originales se guardan en `art/originals/`, fuera de `src/`, para que no se publiquen.
+- Dibuja al enemigo una sola vez, en vertical y con proporción 2:3 (por ejemplo, 1600 × 2400), llenando casi todo el lienzo; de ese original salen la imagen entera y las capas.
 - Si un enemigo solo tiene una de las dos formas, se usa esa en ambos sitios.
 - Las capas de un enemigo comparten **el mismo lienzo** y tienen fondo transparente. Se apilan torso, piernas y cabeza, de atrás adelante: lo que se vea al perder las piernas (los muñones) se dibuja en la capa del torso.
 - Una puerta se dibuja de frente, llenando el lienzo y con fondo transparente; la perspectiva la pone el juego. Lo que quede transparente, como el hueco entre barrotes, se ve oscuro. Un paso sin hoja (el de respaldo, las escaleras) se dibuja con su hueco ya relleno y se indica en `getDoorArt`.

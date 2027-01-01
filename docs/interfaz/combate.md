@@ -4,9 +4,9 @@ Las reglas que representa esta pantalla están en [../diseno/combate.md](../dise
 
 ## Disposición
 
-- En la parte superior, en una fila compacta: la ronda a la izquierda, el piso y el tipo de sala en el centro y el contador de salas visitadas a la derecha.
+- En la parte superior, en una fila compacta: la ronda a la izquierda y el piso y el tipo de sala en el centro. Los enemigos y la party no llevan título ni recuento: se ven.
 - Los enemigos están de pie en la sala, grandes y sin ficha ni marco, sobre la escena de la región y en una fila centrada, al estilo de *Fear & Hunger*. Encima de cada uno solo se ven su nombre y su intención. Se apunta directamente sobre su cuerpo, dividido de arriba abajo en cabeza, torso y piernas.
-- **La vida de un enemigo no está a la vista.** La de sus partes aparece al pasar el ratón por él, al enfocarlo con el teclado o al arrastrar una carta encima. En pantallas táctiles, al elegir una carta de ataque. Las estructuras, como los Pilares de contención, tienen una sola parte («Integridad») y no cuentan entre los enemigos en pie.
+- **La vida de un enemigo no está a la vista.** La de sus partes aparece al pasar el ratón por él, al enfocarlo con el teclado o al arrastrar una carta encima. En pantallas táctiles, al elegir una carta de ataque. Las estructuras, como los Pilares de contención, tienen una sola parte («Integridad»).
 - La ilustración tiene una capa por parte del cuerpo: la parte a la que se apunta se resalta, la que recibe un golpe parpadea y la destruida desaparece. El torso queda siempre detrás de las piernas y la cabeza, también resaltado, para que no se vean sus muñones. Mientras un enemigo no tenga arte, se ve su emoji.
 - El pie de la pantalla indica el avance del jefe perseguidor, o que ha irrumpido. En la sala del jefe recuerda que romper los pilares desata la Purga.
 - La party muestra cuatro espacios; los vacíos se indican solo con un icono. Exploración y combate reutilizan el mismo componente de tarjeta de party, con el retrato a la izquierda del nombre y las barras de vida, hambre y cordura. El retrato ilustrado ocupa el alto de la tarjeta; sin ilustración se ve un emoji.
@@ -22,7 +22,7 @@ Las reglas que representa esta pantalla están en [../diseno/combate.md](../dise
 ## Mano
 
 - La mano común ocupa el tercio inferior de la pantalla.
-- Las cartas tienen tamaño fijo e incluyen una zona de ilustración, que durante el prototipo puede representarse con un emoji. En las cartas de ataque, el daño aparece en la esquina superior izquierda, el coste en la esquina superior derecha y el nombre entre ambos.
+- Las cartas tienen tamaño fijo e incluyen una zona de ilustración, que durante el prototipo puede representarse con un emoji. En las cartas de ataque, el daño aparece en la esquina superior izquierda, el coste en la esquina superior derecha y el nombre entre ambos; las demás solo llevan el nombre arriba. El tipo se lee en el pie, con el dueño cuando se mezclan cartas de varios.
 - Las cartas se muestran centradas, una junto a otra y sin barra de desplazamiento mientras quepan en el ancho disponible. Cuando la mano excede ese espacio, se solapan proporcionalmente al número de cartas y al espacio; siguen pudiéndose seleccionar y arrastrar.
 - Los botones de **Robo**, **Descarte** y, si corresponde, **Consumidas** flanquean la mano: Robo a la izquierda; Descarte y Consumidas a la derecha, apilados junto a **Terminar fase**. Las cartas se centran en el espacio restante. Cada botón abre una vista de las cartas de esa zona, con su cantidad; la vista se cierra con la X, con Esc o al pulsar fuera de ella.
 - No se muestra un panel de registro de acciones de combate.
@@ -47,4 +47,4 @@ Al aparecer las ilusiones, las copias se deslizan, se separan, se agrupan en el 
 
 - Al derrotar un enemigo con pool de botín, la carta pasa a la mano común y se abre un modal: «El [enemigo] derrotado ha dejado caer [carta]. ¿Quién lo toma?». El jugador puede asignarla a un integrante vivo, incorporándola a su mano y mazo, o guardarla en el inventario general. Si todos los mazos están llenos y el inventario también, puede dejarla en la sala.
 - Al morir un integrante, su ficha y sus cartas de la mano se apagan y se desvanecen; después se retiran y el resto de fichas y cartas se desliza para ocupar el hueco.
-- Al ganar o morir en combate, se abre un modal con **Victoria** o **Has muerto** y una acción para volver a exploración.
+- Al ganar o morir en combate, se abre un modal que solo lleva **Victoria** o **Has muerto** y una acción para volver a exploración.

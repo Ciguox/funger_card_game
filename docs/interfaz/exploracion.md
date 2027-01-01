@@ -10,6 +10,7 @@ Las reglas de la mazmorra están en [../diseno/mazmorra.md](../diseno/mazmorra.m
 
 ## Vista de rutas
 
+- La cabecera muestra la sala actual y, a su lado, la capa («Capa 2 de 5») o el piso al que bajan las Escaleras. El piso y la región se leen solo en la barra de pisos.
 - La vista muestra solo las rutas disponibles desde la sala actual y siempre presenta su categoría (pasillo, celda, despensa, armería o escaleras). Un control muestra u oculta el contenido (combate, vacío, reclutamiento, entre otros).
 - **La sala se ve en primera persona** y cada ruta es una puerta que se pulsa, con su nombre en un rótulo:
   - Con una salida, está al fondo del pasillo; con dos, una en cada pared; con tres, además la del fondo; con cuatro, dos en cada pared.
@@ -27,7 +28,9 @@ Las reglas de la mazmorra están en [../diseno/mazmorra.md](../diseno/mazmorra.m
 
 ## Salas sin combate
 
-Al entrar en una sala sin combate, se abre un modal con la información de la sala. Se puede cerrar con una X, con Esc o pulsando fuera del modal; al cerrarlo, el mapa y la party permanecen visibles.
+Al entrar en una sala sin combate, se abre un modal con la información de la sala. Se puede cerrar con una X, con Esc o pulsando fuera del modal; al cerrarlo, el mapa y la party permanecen visibles. El modal no repite el piso ni el nombre del evento, que ya cuenta la descripción, y solo ofrece «Volver al mapa» si la interacción no tiene su propia opción para marcharse.
+
+En el Altar, las copias iguales de un mismo dueño se agrupan en una sola opción con su cantidad; cada pulsación deja una.
 
 ## Mano de consumibles
 

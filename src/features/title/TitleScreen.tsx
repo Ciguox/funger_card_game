@@ -48,10 +48,10 @@ export function TitleScreen({ onStart }: TitleScreenProps) {
                   <strong>{t.exploration[option]}</strong>
                   <span>{t.title.bossLimit[getDifficultyKey(option)]}</span>
                 </span>
-                <span className="difficulty-option-description">{t.title.difficultyDescription}</span>
               </label>
             ))}
           </div>
+          <p className="title-footnote">{t.title.difficultyNote}</p>
         </fieldset>
 
         <button className="title-start-button" onClick={() => onStart(difficulty, seed ? Number(seed) : null)}>
@@ -62,14 +62,13 @@ export function TitleScreen({ onStart }: TitleScreenProps) {
           <button className="title-settings-button" aria-haspopup="dialog" onClick={() => setPanel("bestiary")}>{t.bestiary.open}</button>
           <button className="title-settings-button" aria-haspopup="dialog" onClick={() => setPanel("settings")}>{t.settings.open}</button>
         </nav>
-        <p className="title-footnote">{t.title.prototypeNote}</p>
       </section>
       {/* Un solo fondo para todos los modales: al cambiar de uno a otro sigue montado y no vuelve a aparecer. */}
       {panel && <div className="room-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closePanel(); }}>
         {panel === "bestiary" && <BestiaryScreen onClose={closePanel} onOpenSimulator={() => setPanel("simulator")} />}
         {panel === "simulator" && <SimulatorScreen onClose={closePanel} onBack={() => setPanel("bestiary")} />}
         {panel === "settings" && (
-          <TitleModal title={t.settings.title} eyebrow={t.settings.eyebrow} onClose={closePanel}>
+          <TitleModal title={t.settings.title} onClose={closePanel}>
             <fieldset>
               <legend>{t.settings.animationSpeed}</legend>
               <div className="title-settings-options">

@@ -23,8 +23,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sala del jefe" }));
     expect(screen.getByRole("heading", { level: 1, name: "El Coloso" })).toBeTruthy();
     expect(screen.getAllByText("Pilar de contención")).toHaveLength(2);
-    // Los pilares no cuentan como enemigos en pie, y en su sala el jefe no «irrumpe».
-    expect(screen.getByText("1 en pie")).toBeTruthy();
+    // En su sala el jefe no «irrumpe».
     expect(screen.getByText(/El Coloso custodia el Núcleo/)).toBeTruthy();
   });
 
@@ -47,7 +46,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /El Coloso/ }));
     expect(within(screen.getByRole("article", { name: "El Coloso" })).getByText("Derrotado 1 vez")).toBeTruthy();
     // Con el modo desarrollador se ven todas, aunque solo una esté descubierta.
-    fireEvent.click(screen.getByRole("button", { name: /^Zombi×/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Zombi" }));
     expect(within(screen.getByRole("article", { name: "Zombi" })).getByText("Derrotado 0 veces")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
     expect(screen.queryByRole("dialog")).toBeNull();

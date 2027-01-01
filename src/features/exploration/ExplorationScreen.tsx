@@ -224,12 +224,9 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
       {devMode && !isCombatStatus && !finished && <DebugPanel run={run} onChange={setRun} />}
       {!isCombatStatus && <section className="intro-panel exploration-intro">
         <div>
-          <p className="eyebrow">{t.exploration.dungeonFloors(run.dungeon.floors.length)}</p>
-          <h1>{run.status === "defeat" ? t.exploration.defeat : run.status === "victory" ? t.exploration.victory : currentRoom ? `${t.exploration.floor(currentRoom.floor + 1)} · ${getRoomTypeName(currentRoom.type)}` : t.exploration.chooseStart}</h1>
+          <h1>{run.status === "defeat" ? t.exploration.defeat : run.status === "victory" ? t.exploration.victory : currentRoom ? getRoomTypeName(currentRoom.type) : t.exploration.chooseStart}</h1>
         </div>
-        <div className="round-card exploration-count" title={t.exploration.roomsVisited(run.roomsEntered)} aria-label={t.exploration.roomsVisited(run.roomsEntered)}>
-          <strong>{run.roomsEntered.toString().padStart(2, "0")}</strong>
-        </div>
+        {!finished && currentRoom && <span className="route-hint">{currentRoom.type === "stairs" ? t.exploration.stairsHint(activeFloorIndex + 2) : t.exploration.layerProgress(currentRoom.layer + 1, run.dungeon.floors[activeFloorIndex].layers.length)}</span>}
       </section>}
 
       {isCombatStatus && currentRoom && encounter && (
@@ -237,7 +234,6 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
           <CombatScreen
             key={`${currentRoom.id}-${run.roomsEntered}`}
             roomTitle={isBossFight ? t.enemies.pursuerBoss : `${t.exploration.floor(currentRoom.floor + 1)} · ${getRoomTypeName(currentRoom.type)}`}
-            roomsVisited={run.roomsEntered}
             party={run.party}
             enemies={encounter.enemies}
             seed={encounter.nextSeed}
@@ -257,22 +253,18 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
           {finished && <ScorePanel run={run} restarting={restarting} onRestart={restartDescent} />}
           {!finished && <section className="panel route-panel">
             <div className="panel-heading route-panel-heading">
-              <div><span className="eyebrow">{t.exploration.routes}</span><h2>{currentRoom?.type === "stairs" ? t.exploration.floorTransition(activeFloorIndex + 1, activeFloorIndex + 2) : currentRoom ? t.exploration.floor(activeFloorIndex + 1) : t.exploration.entranceFloor}</h2></div>
+              <FloorProgress run={run} activeFloorIndex={activeFloorIndex} />
               <div className="route-tools">
-                <span className="route-hint">{currentRoom?.type === "stairs" ? t.exploration.stairsHint : currentRoom ? t.exploration.layerProgress(currentRoom.layer + 1, run.dungeon.floors[activeFloorIndex].layers.length) : t.exploration.chooseConnectedRoom}</span>
                 <button className="map-open-button" onClick={() => setShowNextRoomContent((show) => !show)}>{showNextRoomContent ? t.exploration.hideContents : t.exploration.showContents}</button>
                 <button className="map-open-button" onClick={() => setMapOverviewOpen(true)}>{t.exploration.map}</button>
                 <button className="map-open-button" onClick={() => setInventoryOpen(true)}>{t.common.inventory}</button>
               </div>
             </div>
-            <FloorProgress run={run} activeFloorIndex={activeFloorIndex} />
             <LocalRouteChoices run={run} availableIds={availableIds} showContent={showNextRoomContent} onChooseRoom={chooseRoom} onReachBoss={() => setRun((current) => reachBoss(current))} />
           </section>}
 
-          <aside className="panel party-travel-panel">
-            <div className="panel-heading party-travel-heading">
-              <div><span className="eyebrow">{t.common.party}</span><h2>{t.exploration.aliveCount(run.party.filter((member) => member.alive).length)}{run.fledCount > 0 && <small className="fled-count">{t.exploration.fledCount(run.fledCount)}</small>}</h2></div>
-            </div>
+          <aside className="panel party-travel-panel" aria-label={t.common.party}>
+            {run.fledCount > 0 && !finished && <p className="fled-count">{t.exploration.fledCount(run.fledCount)}</p>}
             <div className="party-travel-list" ref={partyListRef}>
               {run.party.map((character) => {
                 const selectedTarget = canReceiveSelectedConsumable(character);
@@ -315,12 +307,12 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
             </div>
           </aside>
 
-          {!finished && explorationConsumables.length > 0 && <section className="panel hand-panel combat-hand exploration-consumable-hand" aria-label={t.exploration.availableConsumables}>
-            <div className="exploration-hand-heading"><div><span className="eyebrow">{t.exploration.provisions}</span><h3>{t.exploration.consumableHand}</h3></div><p>{selectedConsumableId ? t.exploration.chooseTarget : t.exploration.selectCardAndTarget}</p></div>
+          {!finished && explorationConsumables.length > 0 && <section className="panel hand-panel combat-hand exploration-consumable-hand" aria-label={t.exploration.provisions}>
+            <div className="exploration-hand-heading"><h3>{t.exploration.provisions}</h3><p>{selectedConsumableId ? t.exploration.chooseTarget : t.exploration.selectCardAndTarget}</p></div>
             {roomInteractionMessage && <p className="room-interaction-message">{roomInteractionMessage}</p>}
             <div className="hand-card-lane exploration-hand-lane" ref={handLaneRef}>
               <div className={`cards-row playable-cards ${shouldOverlapCards ? "hand-overlap" : ""}`} style={{ gap: shouldOverlapCards ? 0 : normalCardGap }}>
-                {explorationConsumables.map((card, index) => <button key={card.instanceId} type="button" className={`card-preview playable-card exploration-consumable-card ${selectedConsumableId === card.instanceId ? "selected" : ""}`} style={{ marginLeft: index > 0 && shouldOverlapCards ? -cardOverlap : undefined }} draggable onClick={() => { setSelectedConsumableId((selected) => selected === card.instanceId ? null : card.instanceId); setRoomInteractionMessage(""); }} onDragStart={(event) => { event.dataTransfer.setData("text/plain", card.instanceId); event.dataTransfer.effectAllowed = "move"; setDraggingConsumableId(card.instanceId); setSelectedConsumableId(card.instanceId); }} onDragEnd={() => { setDraggingConsumableId(null); setDraggingOverPartyId(null); }} aria-pressed={selectedConsumableId === card.instanceId}><GameCardFace card={card} ownerName={t.common.inventory} /></button>)}
+                {explorationConsumables.map((card, index) => <button key={card.instanceId} type="button" className={`card-preview playable-card exploration-consumable-card ${selectedConsumableId === card.instanceId ? "selected" : ""}`} style={{ marginLeft: index > 0 && shouldOverlapCards ? -cardOverlap : undefined }} draggable onClick={() => { setSelectedConsumableId((selected) => selected === card.instanceId ? null : card.instanceId); setRoomInteractionMessage(""); }} onDragStart={(event) => { event.dataTransfer.setData("text/plain", card.instanceId); event.dataTransfer.effectAllowed = "move"; setDraggingConsumableId(card.instanceId); setSelectedConsumableId(card.instanceId); }} onDragEnd={() => { setDraggingConsumableId(null); setDraggingOverPartyId(null); }} aria-pressed={selectedConsumableId === card.instanceId}><GameCardFace card={card} /></button>)}
               </div>
             </div>
           </section>}
@@ -333,13 +325,12 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
             <button className="room-modal-close" aria-label={t.common.close} onClick={closeRoomModal}>×</button>
             <RoomArt type={modalRoom.type} icon={EVENT_DEFINITIONS[modalRoom.event].icon} className="room-modal-art" />
             <div className="room-modal-copy">
-              <span className="eyebrow">{t.exploration.floor(modalRoom.floor + 1)} · {t.exploration.layerNumber(modalRoom.layer + 1)} · {t.exploration.roomNumber(modalRoom.position + 1)}</span>
               <h2 id="room-modal-title">{getRoomTypeName(modalRoom.type)}</h2>
               <p>{getRoomDescription(modalRoom)}</p>
               {shouldDecay && <p className="decay-note">{t.exploration.resourcesWear}</p>}
               <RoomInteractionPanel run={run} onAction={interactWithRoom} />
               {roomInteractionMessage && <p className="room-interaction-message">{roomInteractionMessage}</p>}
-              <button className="modal-continue-button" onClick={closeRoomModal}>{t.exploration.roomBackToMap}</button>
+              {!hasOwnExit(run.pendingRoomInteraction) && <button className="modal-continue-button" onClick={closeRoomModal}>{t.exploration.roomBackToMap}</button>}
             </div>
           </section>
         </div>
@@ -348,7 +339,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
       {mapOverviewOpen && (
         <div className="map-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMapOverviewOpen(false); }}>
           <section className="map-modal" role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
-            <div className="map-modal-heading"><div><span className="eyebrow">{t.exploration.mapOverviewEyebrow}</span><h2 id="map-modal-title">{t.exploration.mapOverview}</h2></div><button className="room-modal-close" aria-label={t.common.close} onClick={() => setMapOverviewOpen(false)}>×</button></div>
+            <div className="map-modal-heading"><h2 id="map-modal-title">{t.exploration.mapOverview}</h2><button className="room-modal-close" aria-label={t.common.close} onClick={() => setMapOverviewOpen(false)}>×</button></div>
             {devMode && <div className="map-debug-controls"><button className="map-open-button" onClick={() => setRevealAllMapRooms((show) => !show)}>{revealAllMapRooms ? t.exploration.hideRooms : t.exploration.showRooms}</button></div>}
             <DungeonOverviewMap run={run} revealAllRooms={revealAllMapRooms} />
           </section>
@@ -372,15 +363,13 @@ function ScorePanel({ run, restarting, onRestart }: { run: RunState; restarting:
   const room = getRoom(run, run.currentRoomId);
   return (
     <section className="panel score-panel" aria-labelledby="score-title">
-      <span className="eyebrow">{texts.eyebrow}</span>
-      <h2 id="score-title">{texts.total(score.total)}</h2>
+      <h2 id="score-title">{texts.title}</h2>
       <ol className="score-operation">
         {score.terms.map((term, index) => <li key={term.id}><span className="score-operator">{index === 0 ? "" : "+"}</span><span>{texts.terms[term.id]}</span><span className="score-detail">{term.points === 1 ? "" : `${term.count} × ${term.points}`}</span><strong>{term.value}</strong></li>)}
         <li className="score-subtotal"><span className="score-operator">=</span><span>{texts.subtotal}</span><span /><strong>{score.subtotal}</strong></li>
         <li><span className="score-operator">×</span><span>{texts.difficulty(t.exploration[run.difficulty])}</span><span /><strong>{multiplier}</strong></li>
         <li className="score-total"><span className="score-operator">=</span><span>{texts.final}</span><span /><strong>{score.total}</strong></li>
       </ol>
-      <p className="score-formula">{`(${score.terms.map((term) => term.value).join(" + ")}) × ${multiplier} = ${score.total}`}</p>
       <p className="score-stats">{texts.stats(run.deathCount, run.fledCount, room ? texts.depth(room.floor + 1, room.type === "stairs" ? null : room.layer + 1) : texts.entrance, run.dungeon.seed)}</p>
       <button className="restart-button new-run-button" disabled={restarting} onClick={onRestart}>{t.exploration.startAnother}</button>
     </section>
@@ -399,6 +388,11 @@ function FloorProgress({ run, activeFloorIndex }: { run: RunState; activeFloorIn
   );
 }
 
+/** Interacciones con su propia opción para marcharse: no necesitan además «Volver al mapa». */
+function hasOwnExit(interaction: PendingRoomInteraction | null): boolean {
+  return interaction?.kind === "whispers" || interaction?.kind === "altar" || (interaction?.kind === "recruitment" && interaction.nodeId !== null);
+}
+
 function RoomInteractionPanel({ run, onAction }: { run: RunState; onAction: (action: RoomInteractionAction) => void }) {
   const interaction = run.pendingRoomInteraction;
   if (!interaction) return null;
@@ -406,22 +400,30 @@ function RoomInteractionPanel({ run, onAction }: { run: RunState; onAction: (act
   if (interaction.kind === "food") {
     const rewards = new Map<string, number>();
     for (const itemId of interaction.choices) rewards.set(itemId, (rewards.get(itemId) ?? 0) + 1);
-    return <div className="room-interaction-options"><h3>{t.events[interaction.event].name}</h3><div className="pantry-reward-list">{[...rewards].map(([itemId, quantity]) => <span key={itemId}><strong>×{quantity}</strong> {getCardDefinition(itemId).name}</span>)}</div><button onClick={() => onAction({ kind: "claim_food" })}><strong>{t.exploration.roomContents.collectProvisions(interaction.choices.length)}</strong><small>{t.exploration.roomContents.storedInInventory}</small></button></div>;
+    return <div className="room-interaction-options"><div className="pantry-reward-list">{[...rewards].map(([itemId, quantity]) => <span key={itemId}><strong>×{quantity}</strong> {getCardDefinition(itemId).name}</span>)}</div><button onClick={() => onAction({ kind: "claim_food" })}><strong>{t.exploration.roomContents.collectProvisions}</strong></button></div>;
   }
   if (interaction.kind === "recruitment") return <RecruitmentDialogue key={interaction.roomId} run={run} interaction={interaction} onAction={onAction} />;
   if (interaction.kind === "whispers") {
-    return <div className="room-interaction-options"><h3>{t.events.whispers.name}</h3><p>{t.exploration.roomContents.whisperDetails}</p>{run.party.filter((character) => character.alive && character.sanity.current > 0).map((character) => <button key={character.id} onClick={() => onAction({ kind: "whisper", characterId: character.id })}><strong>{character.name}</strong><small>{t.exploration.roomContents.sanity(character.sanity.current)}</small></button>)}<button className="room-option-secondary" onClick={() => onAction({ kind: "ignore" })}>{t.exploration.roomContents.ignoreWhispers}</button></div>;
+    return <div className="room-interaction-options"><p>{t.exploration.roomContents.whisperDetails}</p>{run.party.filter((character) => character.alive && character.sanity.current > 0).map((character) => <button key={character.id} onClick={() => onAction({ kind: "whisper", characterId: character.id })}><strong>{character.name}</strong><small>{t.exploration.roomContents.sanity(character.sanity.current)}</small></button>)}<button className="room-option-secondary" onClick={() => onAction({ kind: "ignore" })}>{t.exploration.roomContents.ignoreWhispers}</button></div>;
   }
   if (interaction.kind === "altar") {
     const effect = getEventEffect("altar");
     const remaining = effect.kind === "altar" ? effect.maxCards - interaction.sacrificed : 0;
-    return <div className="room-interaction-options"><h3>{t.events.altar.name}</h3><p>{t.exploration.roomContents.altarDetails(remaining)}</p>{getSacrificeCandidates(run).map((card) => {
+    // Las copias iguales de un mismo dueño comparten botón: cada pulsación deja una.
+    const candidates = new Map<string, { card: CardInstance; copies: number }>();
+    for (const card of getSacrificeCandidates(run)) {
+      const key = `${card.ownerId}-${card.definitionId}`;
+      const group = candidates.get(key);
+      if (group) group.copies += 1;
+      else candidates.set(key, { card, copies: 1 });
+    }
+    return <div className="room-interaction-options"><p>{t.exploration.roomContents.altarDetails(remaining)}</p>{[...candidates.values()].map(({ card, copies }) => {
       const ownerName = run.party.find((member) => member.id === card.ownerId)?.name ?? t.common.inventory;
-      return <button key={card.instanceId} onClick={() => onAction({ kind: "sacrifice", cardId: card.instanceId })}><strong>{t.exploration.roomContents.sacrifice(getCardDefinition(card.definitionId).name, ownerName, getSacrificeDelay(card.definitionId))}</strong><small>{getCardDefinition(card.definitionId).description}</small></button>;
+      return <button key={card.instanceId} onClick={() => onAction({ kind: "sacrifice", cardId: card.instanceId })}><strong>{t.exploration.roomContents.sacrifice(`${getCardDefinition(card.definitionId).name}${copies > 1 ? ` ×${copies}` : ""}`, ownerName, getSacrificeDelay(card.definitionId))}</strong><small>{getCardDefinition(card.definitionId).description}</small></button>;
     })}<button className="room-option-secondary" onClick={() => onAction({ kind: "dismiss" })}>{t.exploration.roomContents.leaveAltar}</button></div>;
   }
   if (interaction.kind === "item") {
-    return <div className="room-interaction-options"><h3>{t.events[interaction.event].name}</h3><p>{interaction.choices.length > 1 ? t.exploration.roomContents.chooseItem : t.exploration.roomContents.storedInInventory}</p>{interaction.choices.map((itemId, index) => <button key={`${itemId}-${index}`} onClick={() => onAction({ kind: "claim", itemId })}><strong>{getCardDefinition(itemId).name}</strong><small>{getCardDefinition(itemId).description}</small></button>)}</div>;
+    return <div className="room-interaction-options">{interaction.choices.map((itemId, index) => <button key={`${itemId}-${index}`} onClick={() => onAction({ kind: "claim", itemId })}><strong>{getCardDefinition(itemId).name}</strong><small>{getCardDefinition(itemId).description}</small></button>)}</div>;
   }
   return null;
 }
@@ -529,8 +531,7 @@ function DungeonOverviewMap({ run, revealAllRooms }: { run: RunState; revealAllR
           <line className="map-line" x1={ellipsisX} y1={entranceY} x2={bossX} y2={entranceY} />
         </svg>
         <div className="overview-map-label" style={{ left: 42, top: 12 }}>{t.exploration.entrance}</div>
-        {columns.map((column, columnIndex) => <div className="overview-map-label" key={column.id} style={{ left: startX + columnIndex * layerGap, top: 12 }}>{column.kind === "stairs" ? t.rooms.stairs : column.kind === "ellipsis" ? "" : t.exploration.floorLayer(column.floor + 1, column.layer + 1)}</div>)}
-        <div className="overview-map-label" style={{ left: bossX, top: 12 }}>{t.exploration.boss}</div>
+        {columns.map((column, columnIndex) => <div className="overview-map-label" key={column.id} style={{ left: startX + columnIndex * layerGap, top: 12 }}>{column.kind !== "layer" ? "" : t.exploration.floorLayer(column.floor + 1, column.layer + 1)}</div>)}
         <div className="overview-entrance" style={{ left: 42, top: entranceY }}>⬇️</div>
         {columns.flatMap((layer) => layer.rooms.map((room) => {
           const point = positions.get(room.id)!;

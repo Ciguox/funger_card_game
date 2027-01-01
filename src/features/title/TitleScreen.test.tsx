@@ -49,7 +49,7 @@ describe("TitleScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bestiario" }));
     expect(screen.queryAllByRole("button", { name: "???" })).toHaveLength(0);
     expect(screen.getByRole("article", { name: "Zombi" }).textContent).toContain("Derrotado 2 veces");
-    fireEvent.click(screen.getByRole("button", { name: /^Guardia×/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardia" }));
     expect(screen.getByRole("article", { name: "Guardia" }).textContent).toContain("Derrotado 0 veces");
     expect(screen.getByText(`Descubiertos: 1/${BESTIARY_ENEMY_IDS.length}`)).toBeTruthy();
   });

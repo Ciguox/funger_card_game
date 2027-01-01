@@ -11,7 +11,6 @@ describe("tiradas visibles", () => {
     const { container } = render(
       <CombatScreen
         roomTitle="Sala"
-        roomsVisited={1}
         party={[createCharacterState("hero", "Explorador", ["short_sword", "short_sword", "short_sword", "short_sword", "short_sword"])]}
         enemies={[{ id: "enemy", definitionId: "zombie", name: "Zombi", parts: { head: 1, torso: 6, legs: 3 } }]}
         seed={1729}

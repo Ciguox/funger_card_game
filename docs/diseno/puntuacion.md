@@ -9,5 +9,5 @@
 - Los personajes muertos o huidos no aportan sus barras ni sus cartas a la puntuación, pero se registra por separado cuántos murieron y cuántos huyeron.
 - También se guardan la profundidad alcanzada y la ruta elegida. Al consultar el resultado, se podrá mostrar la ruta con una animación de una línea avanzando por los nodos recorridos.
 - La puntuación se calcula en el motor, no en la interfaz ([../tecnico/backend.md](../tecnico/backend.md)).
-- La pantalla final la muestra como una operación: cada término con lo que ha sumado (por ejemplo, «Capas superadas 17 × 10 = 170»), el subtotal, el multiplicador de la dificultad y el total, junto a la fórmula completa en una línea, los muertos, los huidos y la profundidad. La mano de consumibles no aparece en esa pantalla.
+- La pantalla final la muestra como una operación: cada término con lo que ha sumado (por ejemplo, «Capas superadas 17 × 10 = 170»), el subtotal, el multiplicador de la dificultad y el total, junto a los muertos, los huidos y la profundidad. La mano de consumibles no aparece en esa pantalla.
 - **Reiniciar descenso** vuelve a la pantalla de título tras una animación en la que la pantalla se hunde y se funde a negro. La pantalla de título aparece siempre desde negro, también al abrir el juego.

@@ -106,7 +106,7 @@ export function InventoryModal({ run, onMove, onClose }: InventoryModalProps) {
           >
             <header><h3 id="inventory-modal-title">{t.common.inventory}</h3><span>{run.inventory.length}/99</span></header>
             <div className="inventory-pile-row">
-              {groupCards(run.inventory).map((pile) => <InventoryCardPile key={pile.definitionId} pile={pile} sourceId="inventory" ownerName={t.common.inventory} selection={selection} onActivate={activatePile} onDragStart={prepareDrag} />)}
+              {groupCards(run.inventory).map((pile) => <InventoryCardPile key={pile.definitionId} pile={pile} sourceId="inventory" selection={selection} onActivate={activatePile} onDragStart={prepareDrag} />)}
               {run.inventory.length === 0 && <p className="inventory-empty">{t.inventory.noCards}</p>}
             </div>
           </section>
@@ -120,13 +120,12 @@ export function InventoryModal({ run, onMove, onClose }: InventoryModalProps) {
               onDrop={(event) => { if (character.alive) acceptDrop(event, character.id); }}
             >
               <header><h3>{character.name}{!character.alive && <small className="inventory-dead-label"> · {t.inventory.fallen}</small>}</h3><span>{t.inventory.deckCount(character.deck.length)}</span></header>
-              {character.alive && <p className="inventory-help">{selection && selection.sourceId !== character.id ? t.inventory.selectDestination : t.inventory.selectPile}</p>}
               <div className="inventory-pile-row">
-                {groupCards(character.deck).map((pile) => <InventoryCardPile key={pile.definitionId} pile={pile} sourceId={character.id} ownerName={character.name} selection={selection} onActivate={activatePile} onDragStart={prepareDrag} />)}
+                {groupCards(character.deck).map((pile) => <InventoryCardPile key={pile.definitionId} pile={pile} sourceId={character.id} selection={selection} onActivate={activatePile} onDragStart={prepareDrag} />)}
                 {character.deck.length === 0 && <p className="inventory-empty">{t.inventory.emptyDeck}</p>}
               </div>
             </section>)}
-            {Array.from({ length: Math.max(0, 4 - run.party.length) }, (_, index) => <section key={`empty-inventory-slot-${index}`} className="inventory-character-row inventory-character-empty"><header><h3>{t.inventory.availableSlot}</h3><span>{t.inventory.deckCount(0)}</span></header></section>)}
+            {Array.from({ length: Math.max(0, 4 - run.party.length) }, (_, index) => <section key={`empty-inventory-slot-${index}`} className="inventory-character-row inventory-character-empty"><header><h3>{t.inventory.availableSlot}</h3></header></section>)}
           </div>
         </div>
         <footer className="inventory-modal-footer">
@@ -138,10 +137,9 @@ export function InventoryModal({ run, onMove, onClose }: InventoryModalProps) {
   );
 }
 
-function InventoryCardPile({ pile, sourceId, ownerName, selection, onActivate, onDragStart }: {
+function InventoryCardPile({ pile, sourceId, selection, onActivate, onDragStart }: {
   pile: CardPile;
   sourceId: string;
-  ownerName: string;
   selection: CardSelection | null;
   onActivate: (sourceId: string, pile: CardPile, cardId?: string) => void;
   onDragStart: (sourceId: string, pile: CardPile, cardIds: string[]) => void;
@@ -173,7 +171,7 @@ function InventoryCardPile({ pile, sourceId, ownerName, selection, onActivate, o
           onClick={(event) => { event.stopPropagation(); onActivate(sourceId, pile, index === 0 ? undefined : card.instanceId); }}
           onDragStart={(event) => handleDragStart(event, card.instanceId)}
         >
-          <GameCardFace card={card} ownerName={ownerName} />
+          <GameCardFace card={card} />
           {index === 0 && <span className="inventory-pile-count">×{pile.cards.length}</span>}
         </button>;
       })}

@@ -35,7 +35,6 @@ export function BestiaryScreen({ onClose, onOpenSimulator }: BestiaryScreenProps
     <TitleModal
       wide
       title={t.bestiary.title}
-      eyebrow={t.bestiary.eyebrow}
       onClose={onClose}
       actions={<button className="map-open-button" onClick={onOpenSimulator}>{t.simulator.open}</button>}
     >
@@ -45,7 +44,6 @@ export function BestiaryScreen({ onClose, onOpenSimulator }: BestiaryScreenProps
           {BESTIARY_ENEMY_IDS.map((id) => (
             <button key={id} aria-pressed={id === selectedId} onClick={() => setSelectedId(id)}>
               <span>{isUnlocked(id) ? getEnemyDefinition(id).name : t.bestiary.locked}</span>
-              {isUnlocked(id) && <small>×{defeats[id] ?? 0}</small>}
             </button>
           ))}
         </nav>
@@ -105,28 +103,19 @@ function BestiaryCard({ enemy, defeats, turns, onFlip }: BestiaryCardProps) {
         </article>
         <article className="bestiary-entry bestiary-card-back" aria-label={t.bestiary.details(enemy.name)} aria-hidden={!flipped}>
           {/* El desplazamiento va por dentro, para que la esquina doblada quede fija en la cara. */}
-          <div className="bestiary-card-scroll"><BestiaryDetails enemy={enemy} defeats={defeats} /></div>
+          <div className="bestiary-card-scroll"><BestiaryDetails enemy={enemy} /></div>
         </article>
       </div>
     </div>
   );
 }
 
-function BestiaryDetails({ enemy, defeats }: { enemy: EnemyDefinition; defeats: number }) {
+function BestiaryDetails({ enemy }: { enemy: EnemyDefinition }) {
   const totalWeight = enemy.actions.reduce((sum, item) => sum + item.weight, 0);
   const totalLoot = enemy.lootPool?.reduce((sum, item) => sum + item.weight, 0) ?? 0;
   return (
     <>
-      <span className="eyebrow">{t.enemies.categories[enemy.category]}</span>
       <h2>{enemy.name}</h2>
-      <p className="bestiary-defeats">{t.bestiary.defeated(defeats)}</p>
-
-      <h3>{t.bestiary.parts}</h3>
-      <dl className="bestiary-parts">
-        {PARTS.filter((part) => enemy.parts[part] > 0).map((part) => (
-          <div key={part}><dt>{t.bodyParts[part]}</dt><dd>{enemy.parts[part]}</dd></div>
-        ))}
-      </dl>
 
       <h3>{t.bestiary.actions}</h3>
       <ul className="bestiary-actions">
