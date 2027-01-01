@@ -5,6 +5,8 @@ import { applyScenario, type DebugScenario } from "../../game/debug/debug";
 import { useSettings } from "../../persistence/settings";
 import { recordDefeats } from "../../persistence/bestiary";
 import { BESTIARY_ENEMY_IDS } from "../../game/content/enemies";
+import { saveRun } from "../../persistence/savedRun";
+import { GameMenu } from "../settings/GameMenu";
 import { DebugPanel } from "../debug/DebugPanel";
 import { CombatScreen } from "../combat/CombatScreen";
 import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharacterCard";
@@ -20,9 +22,11 @@ import { GameCardFace } from "../../components/GameCardFace";
 import { MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../../game/content/items";
 import { getRoomTypeName } from "../../game/generation/map";
 import { calculateScore } from "../../game/run/score";
+import { useEscape } from "../../components/useEscape";
 import { useFlip } from "../../components/useFlip";
 import type { CardInstance, CharacterState, Difficulty, EnemyState, RoomNode, RunState } from "../../game/model/types";
 import {
+  abandonRun,
   createInitialRun,
   enterRoom,
   finishRoomCombat,
@@ -38,6 +42,7 @@ import {
   moveCards,
   resolveRoomInteraction,
   reachBoss,
+  resumeRun,
   useExplorationConsumable,
 } from "../../game/run/run";
 import type { RoomInteractionAction } from "../../game/run/run";
@@ -49,16 +54,20 @@ interface ExplorationScreenProps {
   initialSeed?: number | null;
   /** Escenario de depuración con el que empieza la partida. */
   scenario?: DebugScenario | null;
+  /** Partida guardada que se continúa; sustituye a la dificultad, la semilla y el escenario. */
+  savedRun?: RunState;
+  autosave?: boolean;
   onReturnToTitle: () => void;
 }
 
-export function ExplorationScreen({ initialDifficulty, initialSeed = null, scenario = null, onReturnToTitle }: ExplorationScreenProps) {
+export function ExplorationScreen({ initialDifficulty, initialSeed = null, scenario = null, savedRun, autosave = true, onReturnToTitle }: ExplorationScreenProps) {
   const [run, setRun] = useState<RunState>(() => {
+    if (savedRun) return resumeRun(savedRun);
     const created = { ...createInitialRun(initialSeed ?? undefined), difficulty: initialDifficulty };
     return scenario ? applyScenario(created, scenario) : created;
   });
   const { devMode } = useSettings();
-  const [openRoomModalId, setOpenRoomModalId] = useState<string | null>(null);
+  const [openRoomModalId, setOpenRoomModalId] = useState<string | null>(run.pendingRoomInteraction?.roomId ?? null);
   const [mapOverviewOpen, setMapOverviewOpen] = useState(false);
   const [showNextRoomContent, setShowNextRoomContent] = useState(true);
   const [revealAllMapRooms, setRevealAllMapRooms] = useState(false);
@@ -119,18 +128,15 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
     };
   }, [activeRegion]);
 
+  // Esc cierra el mapa y el inventario; en las salas abre los ajustes (GameMenu), para no perder el evento sin querer.
+  useEscape(() => {
+    setMapOverviewOpen(false);
+    setInventoryOpen(false);
+  }, mapOverviewOpen || inventoryOpen);
+
   useEffect(() => {
-    if (!openRoomModalId && !mapOverviewOpen && !inventoryOpen) return;
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        closeRoomModal();
-        setMapOverviewOpen(false);
-        setInventoryOpen(false);
-      }
-    }
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [openRoomModalId, mapOverviewOpen, inventoryOpen]);
+    if (autosave) saveRun(run);
+  }, [autosave, run]);
 
   useEffect(() => {
     const lane = handLaneRef.current;
@@ -185,6 +191,13 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
     setRun((current) => dismissRoomInteraction(current));
   }
 
+  function abandon() {
+    setOpenRoomModalId(null);
+    setMapOverviewOpen(false);
+    setInventoryOpen(false);
+    setRun((current) => abandonRun(current));
+  }
+
   function interactWithRoom(action: RoomInteractionAction) {
     const result = resolveRoomInteraction(run, action);
     setRun(result.run);
@@ -226,6 +239,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
 
   return (
     <main className={`app-shell exploration-screen ${restarting ? "descent-restart" : ""}`}>
+      <GameMenu onAbandon={finished ? undefined : abandon} onSaveAndExit={finished || !autosave ? undefined : onReturnToTitle} inCombat={isCombatStatus} />
       {devMode && !isCombatStatus && !finished && <DebugPanel run={run} onChange={setRun} onEnterRoom={showEnteredRoom} />}
       {!isCombatStatus && <section className="intro-panel exploration-intro">
         <div>
@@ -394,7 +408,7 @@ function ScorePanel({ run, restarting, onRestart }: { run: RunState; restarting:
         <li className="score-total"><span className="score-operator">=</span><span>{texts.final}</span><span /><strong>{score.total}</strong></li>
       </ol>
       <p className="score-stats">{texts.stats(run.deathCount, run.fledCount, room ? texts.depth(room.floor + 1, room.type === "stairs" ? null : room.layer + 1) : texts.entrance, run.dungeon.seed)}</p>
-      <button className="restart-button new-run-button" disabled={restarting} onClick={onRestart}>{t.exploration.startAnother}</button>
+      <button className="restart-button new-run-button" disabled={restarting} onClick={onRestart}>{t.exploration.returnToTitle}</button>
     </section>
   );
 }

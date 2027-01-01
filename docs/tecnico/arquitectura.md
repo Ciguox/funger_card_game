@@ -78,7 +78,7 @@ Los nombres de archivo deben derivarse de identificadores estables del catálogo
 - **Generación:** recibe una semilla y produce un mapa y encuentros reproducibles. Guarda la semilla y el recorrido para mostrar la ruta final.
 - **Estado de interfaz:** conserva el estado de la partida y el estado temporal de pantalla (modal abierto, carta seleccionada, animación). La selección visual no debe modificar reglas hasta que el jugador confirme una acción válida.
 - **Presentación:** representa el estado y envía comandos al motor. No calcula daño, robo, azar, costes ni efectos de hambre o cordura por su cuenta.
-- **Persistencia:** `persistence/store.ts` guarda un valor en `localStorage` bajo una clave versionada y lo valida al leerlo; lo usan los ajustes (`settings.ts`) y el bestiario (`bestiary.ts`). Serializa una versión explícita del estado de partida y de los resultados. Al cargar, valida y migra datos de versiones anteriores; las definiciones del catálogo se referencian por ID, no copiando componentes visuales al guardado.
+- **Persistencia:** `persistence/store.ts` guarda un valor en `localStorage` bajo una clave versionada y lo valida al leerlo; lo usan los ajustes (`settings.ts`) y el bestiario (`bestiary.ts`) y la partida en curso (`savedRun.ts`). Serializa una versión explícita del estado de partida y de los resultados. Al cargar, valida y migra datos de versiones anteriores; las definiciones del catálogo se referencian por ID, no copiando componentes visuales al guardado.
 
 ## Cómo añadir un enemigo
 
@@ -162,4 +162,8 @@ Los eventos sirven para coordinar animación y registro; el estado guardado sigu
 
 El estado de partida debe incluir dificultad, semilla, capa y sala actual, grafo generado, ruta recorrida, party, mazos y zonas de cartas, inventario, enemigos y sus partes, ronda, progreso del jefe y resultado. El estado de interfaz —por ejemplo, qué tooltip está abierto— no se guarda.
 
-Para el prototipo se propone `localStorage` para resultados y preferencias, y `IndexedDB` para una partida en curso si se decide ofrecer reanudación. Si el MVP no necesita reanudar, se puede comenzar guardando solo resultados en `localStorage`. El guardado debe llevar un número de versión y limitarse a datos serializables; no se guardan funciones ni objetos de la interfaz.
+`savedRun.ts` guarda el `RunState` en `localStorage` tras cada cambio. El estado interno de un combate (`CombatState`) no se guarda: se guarda la partida al empezar el combate y este se repite con la misma semilla. **Al cambiar la forma de `RunState` hay que subir `SAVE_VERSION`**; de momento no hay migraciones y las partidas de otra versión se descartan, igual que las que nombran contenido que ya no existe. Esc se atiende con `components/useEscape.ts`, que lo entrega solo a la última ventana abierta.
+
+Cada almacén se declara en `createStore` como `"progress"` o `"preferences"`. Los de progreso los borra el reinicio completo de los ajustes (`resetProgress`), sin tener que registrarlos en ningún otro sitio; al añadir uno, actualiza también su texto (`settings.resetHint`).
+
+El guardado debe llevar un número de versión y limitarse a datos serializables; no se guardan funciones ni objetos de la interfaz.

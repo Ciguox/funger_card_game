@@ -556,6 +556,18 @@ export function moveCards(run: RunState, cardInstanceIds: string[], destinationI
   return { ...run, inventory, party };
 }
 
+/** Abandona la expedición: cuenta como la derrota de todo el grupo, tenga la vida que tenga. */
+export function abandonRun(run: RunState): RunState {
+  if (run.status === "victory" || run.status === "defeat") return run;
+  return { ...run, party: [], deathCount: run.deathCount + run.party.length, pendingRoomInteraction: null, status: "defeat" };
+}
+
+/** Partida guardada lista para seguir. Una conversación ya terminada no se vuelve a abrir. */
+export function resumeRun(run: RunState): RunState {
+  const pending = run.pendingRoomInteraction;
+  return pending?.kind === "recruitment" && pending.nodeId === null ? dismissRoomInteraction(run) : run;
+}
+
 export function setRunDifficulty(run: RunState, difficulty: Difficulty): RunState {
   if (run.roomsEntered > 0) return run;
   return { ...run, difficulty };

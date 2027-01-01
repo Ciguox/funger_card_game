@@ -27,7 +27,7 @@ Con el modo desarrollador activo, estos parámetros empiezan la partida sin pasa
 | `scenario=boss` | Empieza en el combate de la sala del jefe. |
 | `scenario=floor-N` | Empieza en la entrada del piso N (de 2 a 5). |
 
-Por ejemplo, `http://localhost:5173/?scenario=boss&seed=1729`. Sin modo desarrollador, los parámetros se ignoran.
+Por ejemplo, `http://localhost:5173/?scenario=boss&seed=1729`. Sin modo desarrollador, los parámetros se ignoran. Estas partidas no se guardan, para no sustituir a la partida en curso.
 
 ## Pruebas de componentes
 

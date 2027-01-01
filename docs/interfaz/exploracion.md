@@ -28,7 +28,7 @@ Las reglas de la mazmorra están en [../diseno/mazmorra.md](../diseno/mazmorra.m
 
 ## Salas sin combate
 
-Al entrar en una sala sin combate, se abre un modal con la información de la sala. Se puede cerrar con una X, con Esc o pulsando fuera del modal; al cerrarlo, el mapa y la party permanecen visibles. El modal no repite el piso ni el nombre del evento, que ya cuenta la descripción, y solo ofrece «Volver al mapa» si la interacción no tiene su propia opción para marcharse.
+Al entrar en una sala sin combate, se abre un modal con la información de la sala. Se puede cerrar con una X o pulsando fuera del modal, pero no con Esc, que abre los [ajustes](ajustes.md); al cerrarlo, el mapa y la party permanecen visibles. El modal no repite el piso ni el nombre del evento, que ya cuenta la descripción, y solo ofrece «Volver al mapa» si la interacción no tiene su propia opción para marcharse.
 
 ### Reclutamiento
 

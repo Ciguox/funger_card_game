@@ -9,6 +9,7 @@ import { EmptyPartySlot, PartyCharacterCard, type PartyVisualEffect } from "../.
 import { STATUS_ICONS, useStatusTransitions } from "../../components/statusEffects";
 import { EnemyFigure } from "../../components/EnemyFigure";
 import { GameCardFace } from "../../components/GameCardFace";
+import { useEscape } from "../../components/useEscape";
 import { useFlip } from "../../components/useFlip";
 import { assignLootCard, canRestoreCharacter, discardDeadHands, discardUnassignedLoot, endPlayerPhase, getIllusionLayout, getLootRecipientError, ILLUSION_PREFIX, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot, UNASSIGNED_LOOT_OWNER_ID } from "../../game/engine/combat";
 import { MAX_DECK_SIZE, MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../../game/content/items";
@@ -168,14 +169,7 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
     };
   }, []);
 
-  useEffect(() => {
-    if (!pileView) return;
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setPileView(null);
-    }
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [pileView]);
+  useEscape(() => setPileView(null), pileView !== null);
 
   useEffect(() => {
     const toast = enemyToastQueue[0];

@@ -9,8 +9,18 @@ export interface Store<T> {
   use: () => T;
 }
 
+/** "progress" es lo que el jugador consigue y borra el reinicio completo; "preferences" se conserva. */
+export type StoreKind = "progress" | "preferences";
+
+const progressResets: (() => void)[] = [];
+
+/** Borra todos los almacenes de progreso (bestiario, partida en curso…). */
+export function resetProgress(): void {
+  progressResets.forEach((reset) => reset());
+}
+
 /** Valor guardado en `localStorage` bajo una clave versionada. `parse` valida lo leído y da el valor por defecto. */
-export function createStore<T>(key: string, parse: (stored: unknown) => T): Store<T> {
+export function createStore<T>(key: string, kind: StoreKind, parse: (stored: unknown) => T): Store<T> {
   const listeners = new Set<() => void>();
   const read = (): T => {
     try {
@@ -26,6 +36,17 @@ export function createStore<T>(key: string, parse: (stored: unknown) => T): Stor
     return () => { listeners.delete(listener); };
   };
   const get = () => current;
+  if (kind === "progress") {
+    progressResets.push(() => {
+      current = parse(null);
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        // Sin almacenamiento no hay nada que borrar.
+      }
+      notify();
+    });
+  }
   return {
     get,
     set(value) {

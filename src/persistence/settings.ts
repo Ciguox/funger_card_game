@@ -15,7 +15,7 @@ const SPEEDS: AnimationSpeed[] = ["normal", "fast", "off"];
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
 
 /** Descarta los valores guardados que no reconoce. */
-const store = createStore<Settings>("funger.settings.v1", (stored) => {
+const store = createStore<Settings>("funger.settings.v1", "preferences", (stored) => {
   const value = (stored ?? {}) as Partial<Settings>;
   return {
     animationSpeed: SPEEDS.includes(value.animationSpeed as AnimationSpeed) ? value.animationSpeed! : "normal",

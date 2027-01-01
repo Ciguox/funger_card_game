@@ -32,5 +32,6 @@ Reglas comunes:
 - Un personaje con cero de vida muere. Durante la exploración, los efectos de estado no pueden matarlo (lo dejan a 1 de vida); el hambre sí. Sale del grupo y sus cartas desaparecen: las de su mazo no pasan al inventario y las que tenía en la mano se retiran. Los demás ocupan su lugar.
 - La expedición continúa mientras quede al menos un integrante vivo.
 - Si todos los personajes mueren, termina el descenso.
+- El jugador puede **abandonar** la expedición en cualquier momento, también en combate. Cuenta como la derrota de todo el grupo, tenga la vida que tenga.
 - La victoria consiste en derrotar al jefe perseguidor, ya sea cuando irrumpe en un combate o en su sala, al final de la mazmorra ([jefe.md](jefe.md)).
 - Si un personaje huye tras el estado de Pánico, abandona la party y se lleva todo su mazo, equipo incluido.

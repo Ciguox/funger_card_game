@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useEscape } from "../../components/useEscape";
 import { t } from "../../i18n";
 
 interface TitleModalProps {
@@ -15,11 +16,7 @@ interface TitleModalProps {
  * TitleScreen y es común a todos los modales, para que al pasar de uno a otro no se vea el título entre ambos.
  */
 export function TitleModal({ title, actions, wide = false, onClose, children }: TitleModalProps) {
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [onClose]);
+  useEscape(onClose);
 
   return (
     <section className={`title-modal ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={title}>

@@ -3,7 +3,7 @@ import { createStore } from "./store";
 /** Veces que se ha derrotado cada enemigo en partidas reales, por id de ficha. Sin entrada, sigue bloqueado. */
 export type BestiaryDefeats = Record<string, number>;
 
-const store = createStore<BestiaryDefeats>("funger.bestiary.v1", (stored) => {
+const store = createStore<BestiaryDefeats>("funger.bestiary.v1", "progress", (stored) => {
   if (!stored || typeof stored !== "object") return {};
   return Object.fromEntries(Object.entries(stored).filter(([, count]) => Number.isInteger(count) && count > 0)) as BestiaryDefeats;
 });

@@ -762,7 +762,7 @@ body {
   100% { opacity: 0; filter: grayscale(1) brightness(.5); transform: translateY(46px) rotate(-6deg) scale(.86); }
 }
 
-/* Reiniciar descenso: la pantalla se hunde y se funde a negro antes de volver al título (RESTART_ANIMATION_MS). */
+/* Volver al menú principal: la pantalla se hunde y se funde a negro antes de volver al título (RESTART_ANIMATION_MS). */
 .descent-restart { animation: descent-restart 900ms cubic-bezier(.55, 0, .75, .2) forwards; pointer-events: none; }
 .descent-restart .new-run-button { box-shadow: 0 0 0 2px var(--gold), 0 0 26px var(--gold); }
 @keyframes descent-restart {
@@ -1083,3 +1083,18 @@ body {
   .recruit-portrait > img { object-fit: cover; object-position: 50% 16%; }
   .recruit-copy { max-height: calc(68dvh - 50px); padding: 18px; }
 }
+
+/* Ajustes durante la partida (Esc o ⚙), por encima de cualquier otra ventana. */
+.game-menu-button { position: absolute; z-index: 20; top: 8px; right: 8px; display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--line); background: color-mix(in srgb, #191714, var(--region-glow) var(--surface-mix)); color: var(--muted); cursor: pointer; font-size: 17px; }
+.game-menu-button:hover { border-color: var(--gold); color: var(--gold); }
+.room-modal-backdrop.game-menu-backdrop { z-index: 120; }
+.title-modal .title-settings-button { justify-self: start; margin: 0; }
+.title-settings-button.danger { border-color: #7a3528; color: #e9a795; }
+.title-settings-button.danger:hover { border-color: #c4513c; background: #2c1411; color: #ffc4b4; }
+.abandon-confirm { display: flex; flex-wrap: wrap; gap: 8px; }
+.title-continue-button { flex-direction: column; gap: 3px; }
+.title-continue-button small { font: 11px ui-monospace, monospace; opacity: .8; }
+.title-start-button.secondary { margin-top: 10px; border-color: var(--line); background: transparent; box-shadow: none; color: var(--muted); }
+@media (max-width: 680px) { .exploration-screen .exploration-intro { padding-right: 34px; } }
+.title-settings-reset { padding-top: 14px; border-top: 1px solid var(--line); }
+.title-settings-button:disabled { opacity: .45; pointer-events: none; }

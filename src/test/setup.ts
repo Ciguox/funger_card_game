@@ -1,6 +1,7 @@
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
 import { reloadBestiary } from "../persistence/bestiary";
+import { reloadSavedRun } from "../persistence/savedRun";
 import { reloadSettings } from "../persistence/settings";
 
 // jsdom no implementa matchMedia; las pantallas solo lo usan para compactar la mano.
@@ -11,5 +12,6 @@ afterEach(() => {
   localStorage.clear();
   reloadSettings();
   reloadBestiary();
+  reloadSavedRun();
   window.history.replaceState(null, "", "/");
 });

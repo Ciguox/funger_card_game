@@ -37,7 +37,7 @@ describe("App", () => {
     fireEvent.click(within(result).getByRole("button"));
     expect(screen.getByRole("heading", { level: 1, name: "Has derrotado al jefe." })).toBeTruthy();
     expect(screen.getByText(/Semilla: 1729/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Reiniciar descenso" }));
+    fireEvent.click(screen.getByRole("button", { name: "Volver al menú principal" }));
     expect(await screen.findByRole("button", { name: "Comenzar expedición" })).toBeTruthy();
 
     // El jefe derrotado queda desbloqueado en el bestiario, con su contador.
