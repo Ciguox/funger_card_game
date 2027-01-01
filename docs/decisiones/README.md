@@ -28,3 +28,4 @@ Las reglas vigentes están siempre en esos documentos; este registro solo explic
 - [2026-12-30 — Bestiario y simulador de combate](2026-12-30-bestiario-simulador.md)
 - [2026-12-31 — Forma de las tiradas visibles](2026-12-31-tiradas-visibles.md)
 - [2026-12-31 — Enemigos por región](2026-12-31-enemigos-por-region.md)
+- [2027-01-01 — Ilustraciones y estilos](2027-01-01-ilustraciones.md)

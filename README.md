@@ -38,4 +38,4 @@ El diseño del juego, la interfaz, la arquitectura y el estado del proyecto est�
 - `src/persistence`: guardado local y migraciones futuras.
 - `src/styles` y `src/assets`: presentación y recursos visuales.
 
-La aplicación inicia una expedición reproducible de tres pisos con salas, encuentros, eventos, inventario, reclutamiento y un jefe perseguidor. El hambre y la cordura bajan cada dos salas; el progreso se conserva entre encuentros durante la sesión. Las reglas de combate viven en `src/game/engine/combat.ts` y el avance de partida en `src/game/run/run.ts`, separados de React.
+La aplicación inicia una expedición reproducible de cinco pisos con salas, encuentros, eventos, inventario, reclutamiento y un jefe perseguidor. El hambre y la cordura bajan cada dos salas; el progreso se conserva entre encuentros durante la sesión. Las reglas de combate viven en `src/game/engine/combat.ts` y el avance de partida en `src/game/run/run.ts`, separados de React.

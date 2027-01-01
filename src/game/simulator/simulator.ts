@@ -11,6 +11,7 @@ export const MAX_SIMULATOR_MEMBERS = 4;
 export const MAX_SIMULATOR_ENEMIES = 3;
 
 export interface SimulatorMember {
+  characterId: string;
   name: string;
   resources: Record<ResourceKind, number>;
   deck: string[];
@@ -24,7 +25,7 @@ export const SIMULATOR_CHARACTERS: Record<string, { name: string; deck: string[]
 
 export function createSimulatorMember(characterId: string): SimulatorMember {
   const character = SIMULATOR_CHARACTERS[characterId];
-  return { name: character.name, resources: { health: 10, hunger: 10, sanity: 10 }, deck: [...character.deck] };
+  return { characterId, name: character.name, resources: { health: 10, hunger: 10, sanity: 10 }, deck: [...character.deck] };
 }
 
 export function addSimulatorCard(member: SimulatorMember, definitionId: string): SimulatorMember {
@@ -32,7 +33,7 @@ export function addSimulatorCard(member: SimulatorMember, definitionId: string):
 }
 
 export function buildSimulatorParty(members: readonly SimulatorMember[]): CharacterState[] {
-  return members.map((member, index) => createCharacterState(`sim-${index}`, member.name, member.deck, {
+  return members.map((member, index) => createCharacterState(`${member.characterId}-sim-${index}`, member.name, member.deck, {
     // Como al empezar un combate de partida: la vida no empieza en 0.
     ...member.resources,
     health: Math.max(1, member.resources.health),

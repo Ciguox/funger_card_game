@@ -17,7 +17,6 @@ const CORE_GUARDIANS = [
 /**
  * Catálogo de eventos. Cada uno usa una clase reutilizable (combate, comida, objetos, reclutamiento, susurros o nada)
  * con sus propios parámetros; sus textos están en `events` de i18n/es.ts. Las secciones los reparten en content/rooms.ts.
- * Fuera de Prisiones, los zombis y guardias son provisionales hasta definir los enemigos de cada región.
  */
 export const EVENT_DEFINITIONS: Record<EventId, EventDefinition> = {
   // Comunes a varias regiones.
@@ -39,30 +38,30 @@ export const EVENT_DEFINITIONS: Record<EventId, EventDefinition> = {
   armory_reward: { id: "armory_reward", icon: "🛡️", effect: { kind: "item", pool: ["long_sword", "shield"], offered: 1 } },
   armory_hidden: { id: "armory_hidden", icon: "🧍", effect: { kind: "recruit", characters: ["ally"] } },
 
-  // Espesura. Los monstruos están por definir.
+  // Espesura.
   thicket_beasts: { id: "thicket_beasts", icon: "🐺", effect: { kind: "combat", encounters: THICKET_BEASTS } },
   thicket_bushes: { id: "thicket_bushes", icon: "🫐", effect: { kind: "food", pool: [...PANTRY_CHOICES], extra: 0 } },
   thicket_hunter: { id: "thicket_hunter", icon: "🏹", effect: { kind: "recruit", characters: ["hunter"] } },
   thicket_lake: { id: "thicket_lake", icon: "💧", effect: { kind: "food", pool: ["water", "water", ...PANTRY_CHOICES], extra: 0 } },
   thicket_green_herb: { id: "thicket_green_herb", icon: "🌿", effect: { kind: "item", pool: ["green_herb"], offered: 1 } },
 
-  // Cavernas. Los monstruos y el personaje de la Cavidad están por definir.
+  // Cavernas. El personaje de la Cavidad está por definir.
   caverns_creatures: { id: "caverns_creatures", icon: "🦇", effect: { kind: "combat", encounters: CAVERN_CREATURES } },
   caverns_urns: { id: "caverns_urns", icon: "⚱️", effect: { kind: "food", pool: PANTRY_POOL, extra: PANTRY_EXTRA_ITEMS } },
   caverns_dweller: { id: "caverns_dweller", icon: "🧍", effect: { kind: "recruit", characters: ["ally"] } },
 
-  // Minas. Los monstruos, también los que atacan al Caballero, están por definir.
+  // Minas.
   mines_monsters: { id: "mines_monsters", icon: "⛏️", effect: { kind: "combat", encounters: MINE_MONSTERS } },
   mines_knight: { id: "mines_knight", icon: "🛡️", effect: { kind: "combat", encounters: MINE_MONSTERS, reward: "mines_knight_joins" } },
   mines_knight_joins: { id: "mines_knight_joins", icon: "🛡️", effect: { kind: "recruit", characters: ["knight"] } },
   mines_rations: { id: "mines_rations", icon: "🥫", effect: { kind: "food", pool: [...PANTRY_CHOICES], extra: PANTRY_EXTRA_ITEMS } },
 
-  // Laboratorio. Los monstruos están por definir.
+  // Laboratorio.
   laboratory_experiments: { id: "laboratory_experiments", icon: "🧪", effect: { kind: "combat", encounters: LAB_EXPERIMENTS } },
   laboratory_doctor: { id: "laboratory_doctor", icon: "🩺", effect: { kind: "recruit", characters: ["doctor"] } },
   laboratory_supplies: { id: "laboratory_supplies", icon: "💊", effect: { kind: "item", pool: [...PANTRY_REMEDY_CHOICES, "bandage"], offered: 2 } },
 
-  // El núcleo. Los monstruos están por definir.
+  // El núcleo.
   core_guardians: { id: "core_guardians", icon: "🔥", effect: { kind: "combat", encounters: CORE_GUARDIANS } },
   core_hero: { id: "core_hero", icon: "⭐", effect: { kind: "recruit", characters: ["hero"] } },
   core_offerings: { id: "core_offerings", icon: "🕯️", effect: { kind: "food", pool: PANTRY_POOL, extra: 0 } },

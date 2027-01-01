@@ -54,10 +54,6 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
 .combat-layout { display: block; }
 .section-label { display: flex; justify-content: space-between; align-items: center; padding: 0 2px 10px; color: var(--muted); font-size: 11px; }
 .enemy-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; gap: 12px; }
-.party-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-.enemy-panel { padding: 18px; transition: border-color .2s, background .2s, opacity .2s; }
-.enemy-panel.is-raging { border-color: #9c3d35; background: linear-gradient(145deg, #3a211d, color-mix(in srgb, #241a17, var(--region-glow) var(--surface-mix))); box-shadow: inset 0 0 28px #8f302022; }
-.enemy-panel.defeated { opacity: .48; }
 .enemy-panel-top, .party-card-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .enemy-right { display: flex; align-items: center; gap: 8px; }
 .intent-icon { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 46px; padding: 2px 5px; border: 0; background: transparent; color: oklch(from #e4c57c l c calc(h + var(--ui-hue))); cursor: help; font-size: 19px; }
@@ -104,7 +100,7 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
 .pile-modal-close { width: 34px; height: 34px; border: 1px solid oklch(from #514438 l c calc(h + var(--ui-hue))); background: color-mix(in srgb, oklch(from #28221c l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)); color: #eee8dd; cursor: pointer; font-size: 22px; line-height: 1; }.pile-modal-close:hover { border-color: oklch(from #b89053 l c calc(h + var(--ui-hue))); color: oklch(from #e6c47b l c calc(h + var(--ui-hue))); }
 .pile-modal-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }.modal-card-preview { display: flex; flex-direction: column; width: 180px; height: 254px; min-height: 0; padding: 10px; }.pile-empty { margin: 10px 0; color: var(--muted); }
 @media (max-width: 680px) { .app-shell { width: min(100% - 24px, 540px); padding-top: 20px; }.intro-panel { align-items: flex-start; flex-direction: column; padding: 34px 0 25px; }.round-card { display: flex; align-items: center; gap: 10px; }.round-card strong { font-size: 20px; }.board-grid { grid-template-columns: 1fr; }.cards-row { grid-template-columns: 1fr; }.card-preview { min-height: auto; } }
-@media (max-width: 680px) { .party-list { grid-template-columns: 1fr; }.hand-heading { align-items: flex-start; gap: 12px; }.hand-actions { align-items: flex-end; flex-direction: column; }.hand-actions .end-turn-button { padding: 9px 10px; font-size: 11px; }.hand-actions .restart-button { font-size: 10px; }.hand-action-status { align-items: flex-start; }.hand-action-status .quiet-button { padding: 6px 8px; } }
+@media (max-width: 680px) { .hand-heading { align-items: flex-start; gap: 12px; }.hand-actions { align-items: flex-end; flex-direction: column; }.hand-actions .end-turn-button { padding: 9px 10px; font-size: 11px; }.hand-actions .restart-button { font-size: 10px; }.hand-action-status { align-items: flex-start; }.hand-action-status .quiet-button { padding: 6px 8px; } }
 @media (max-width: 520px) { .resource-pair { gap: 10px; }.enemy-list { grid-template-columns: 1fr; }.enemy-part { display: block; }.enemy-part .aim-button { min-width: 0; margin-top: 10px; }.part-line { margin-bottom: 7px; }.pile-controls { align-items: flex-start; }.pile-controls-right { flex-wrap: wrap; justify-content: flex-end; }.pile-modal-backdrop { padding: 10px; }.pile-modal { padding: 16px; }.pile-modal-cards { grid-template-columns: 1fr; justify-items: center; } }
 /* Fase 3: mapa y exploración */
 .exploration-intro { padding-bottom: 26px; }.exploration-count { min-width: 158px; }
@@ -141,7 +137,6 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
 .route-map.horizontal-route-map .map-node { width: 136px; min-height: 43px; gap: 5px; padding: 6px; }
 .route-map.horizontal-route-map .entrance-node { width: 82px; min-height: 54px; }.route-map.horizontal-route-map .boss-node { width: 82px; min-height: 58px; }
 .party-travel-panel { min-width: 0; margin: 0; padding: 13px; }.party-travel-heading { margin-bottom: 10px; }.party-travel-heading h2 { font-size: 16px; }
-.party-travel-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .travel-party-card { min-width: 0; padding: 9px; border: 1px solid color-mix(in srgb, oklch(from #3c332a l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)); background: color-mix(in srgb, #1d1a17, var(--region-glow) var(--surface-mix)); }.travel-party-card .party-card-heading { gap: 4px; }.travel-party-card .party-card-heading .eyebrow { font-size: 7px; }.travel-party-card .party-card-heading h3 { margin: 3px 0 0; overflow: hidden; font: 600 12px Georgia, serif; text-overflow: ellipsis; white-space: nowrap; }.travel-party-card .health-number { font-size: 8px; white-space: nowrap; }
 .travel-resource-row { margin-top: 7px; }.travel-resource-label { display: flex; justify-content: space-between; gap: 3px; margin-bottom: 3px; color: oklch(from #b7aa9a l c calc(h + var(--ui-hue))); font-size: 8px; }.travel-resource-label strong { color: #eee8dd; font: 8px ui-monospace, monospace; }.travel-resource-row .meter { height: 4px; }
 .new-run-button { width: 100%; margin-top: 12px; }.boss-arrival-note { margin: 11px 0 0; color: oklch(from #c28e76 l c calc(h + var(--ui-hue))); font-size: 10px; line-height: 1.5; }
@@ -151,8 +146,8 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
 .room-modal-art { display: grid; width: 128px; height: 128px; place-items: center; border: 1px solid oklch(from #5b4b37 l c calc(h + var(--ui-hue))); background: radial-gradient(ellipse, oklch(from #53402a l c calc(h + var(--ui-hue))), color-mix(in srgb, oklch(from #201a15 l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)) 74%); font-size: 66px; }
 .room-modal-copy h2 { margin: 8px 34px 9px 0; font-size: 23px; }.room-modal-copy p { margin: 0 0 8px; color: oklch(from #b8ada0 l c calc(h + var(--ui-hue))); font-size: 11px; line-height: 1.6; }.room-modal-copy .decay-note, .recruitment-cost-note { color: oklch(from #e0bd78 l c calc(h + var(--ui-hue))); }
 .modal-continue-button { margin-top: 8px; padding: 9px 13px; border: 1px solid oklch(from #9a7744 l c calc(h + var(--ui-hue))); background: oklch(from #715432 l c calc(h + var(--ui-hue))); color: #fff0cf; cursor: pointer; font-size: 11px; font-weight: 600; }.modal-continue-button:hover { background: oklch(from #896a3d l c calc(h + var(--ui-hue))); }
-@media (max-width: 850px) { .exploration-board { grid-template-columns: minmax(0, 1fr) 220px; gap: 8px; }.party-travel-list { grid-template-columns: 1fr; max-height: 330px; overflow-y: auto; } }
-@media (max-width: 680px) { .exploration-board { grid-template-columns: 1fr; }.party-travel-list { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); max-height: none; overflow: visible; }.party-travel-panel { order: 2; }.route-panel { order: 1; }.room-modal { grid-template-columns: 76px minmax(0, 1fr); gap: 14px; padding: 20px; }.room-modal-art { width: 76px; height: 76px; font-size: 42px; } }
+@media (max-width: 850px) { .exploration-board { grid-template-columns: minmax(0, 1fr) 220px; gap: 8px; } }
+@media (max-width: 680px) { .exploration-board { grid-template-columns: 1fr; }.party-travel-panel { order: 2; }.route-panel { order: 1; }.room-modal { grid-template-columns: 76px minmax(0, 1fr); gap: 14px; padding: 20px; }.room-modal-art { width: 76px; height: 76px; font-size: 42px; } }
 @media (max-width: 440px) { .route-panel-heading { flex-direction: row; }.route-hint { max-width: 110px; text-align: right; }.room-modal { grid-template-columns: 1fr; }.room-modal-art { width: 64px; height: 64px; font-size: 34px; }.room-modal-copy h2 { font-size: 20px; } }
 .exploration-screen { padding-top: 12px; }
 .exploration-screen .exploration-intro { padding-top: 18px; padding-bottom: 20px; }
@@ -160,12 +155,7 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
 .route-tools { display: flex; align-items: center; gap: 12px; }
 .map-open-button { padding: 8px 13px; border: 1px solid oklch(from #80663e l c calc(h + var(--ui-hue))); background: color-mix(in srgb, oklch(from #2b241c l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)); color: oklch(from #e6c47b l c calc(h + var(--ui-hue))); cursor: pointer; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
 .map-open-button:hover { border-color: oklch(from #d3a657 l c calc(h + var(--ui-hue))); background: color-mix(in srgb, oklch(from #392c1d l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)); }
-.local-route { display: grid; grid-template-columns: minmax(150px, 190px) 36px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 184px; padding: 16px 2px 6px; }
-.local-route-origin { display: flex; min-height: 114px; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 12px; border: 1px solid oklch(from #e0b45e l c calc(h + var(--ui-hue))); background: linear-gradient(145deg, color-mix(in srgb, oklch(from #332819 l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)), color-mix(in srgb, #211d19, var(--region-glow) var(--surface-mix))); text-align: center; }
-.local-route-origin .map-node-icon { font-size: 25px; }.local-route-origin small { color: oklch(from #a99a85 l c calc(h + var(--ui-hue))); font-size: 9px; }.local-route-origin strong { color: #f0dfc1; font: 600 12px Georgia, serif; }
-.local-route-arrow { color: oklch(from #927446 l c calc(h + var(--ui-hue))); font-size: 24px; text-align: center; }
-.local-route-destinations { display: grid; grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); gap: 8px; }
-.local-route-option { display: flex; min-height: 66px; align-items: center; gap: 9px; padding: 9px; border: 1px solid oklch(from #806541 l c calc(h + var(--ui-hue))); background: color-mix(in srgb, oklch(from #282219 l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)); color: #eee3d2; cursor: pointer; text-align: left; }.local-route-option:hover { border-color: oklch(from #e0b45e l c calc(h + var(--ui-hue))); background: color-mix(in srgb, oklch(from #382b1c l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)); box-shadow: 0 0 12px oklch(from #dcae5130 l c calc(h + var(--ui-hue))); }.local-route-option .map-node-icon { font-size: 19px; }.local-route-option > span:nth-child(2) { display: grid; min-width: 0; gap: 4px; }.local-route-option small { color: oklch(from #a99a85 l c calc(h + var(--ui-hue))); font-size: 8px; }.local-route-option strong { font: 600 11px Georgia, serif; }.local-route-option .option-chevron { margin-left: auto; color: oklch(from #d3a657 l c calc(h + var(--ui-hue))); font-size: 21px; }.boss-route-option { border-color: #8a5045; background: color-mix(in srgb, #2c201d, var(--region-glow) var(--surface-mix)); }
+
 .no-route-options { align-self: center; margin: 0; color: oklch(from #918577 l c calc(h + var(--ui-hue))); font-size: 11px; }
 .map-modal-backdrop { position: fixed; z-index: 70; inset: 0; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, #080706e8, var(--region-glow) var(--surface-mix)); }
 .map-modal { width: min(1240px, 100%); max-height: min(88vh, 880px); overflow: hidden; padding: 20px; border: 1px solid oklch(from #66543b l c calc(h + var(--ui-hue))); background: color-mix(in srgb, #191613, var(--region-glow) var(--surface-mix)); box-shadow: 0 20px 70px #000b; }
@@ -174,7 +164,7 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
 .overview-map { position: relative; margin: 0 auto; }.overview-map-label { position: absolute; z-index: 2; width: 142px; transform: translateX(-50%); color: oklch(from #8d8276 l c calc(h + var(--ui-hue))); font: 9px ui-monospace, monospace; text-align: center; white-space: nowrap; }
 .overview-entrance, .overview-boss { position: absolute; z-index: 1; display: flex; width: 78px; height: 58px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transform: translate(-50%, -50%); border: 1px solid oklch(from #51483d l c calc(h + var(--ui-hue))); background: color-mix(in srgb, #201c18, var(--region-glow) var(--surface-mix)); font-size: 17px; }.overview-entrance { left: 42px; }.overview-boss { border-color: #64433e; color: #d88a76; }.overview-boss strong { font: 9px ui-monospace, monospace; }
 .overview-room { position: absolute; z-index: 1; display: flex; width: 142px; min-height: 43px; align-items: center; gap: 7px; padding: 6px 8px; transform: translate(-50%, -50%); border: 1px solid oklch(from #40382f l c calc(h + var(--ui-hue))); background: color-mix(in srgb, #201d19, var(--region-glow) var(--surface-mix)); color: oklch(from #7e766d l c calc(h + var(--ui-hue))); }.overview-room span { width: 18px; color: oklch(from #73695e l c calc(h + var(--ui-hue))); font-size: 14px; text-align: center; }.overview-room strong { overflow: hidden; font-size: 9px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }.overview-room.revealed { border-color: oklch(from #806541 l c calc(h + var(--ui-hue))); color: oklch(from #d1c1a8 l c calc(h + var(--ui-hue))); }.overview-room.revealed span { color: oklch(from #d3a657 l c calc(h + var(--ui-hue))); }.overview-room.overview-current { border-color: oklch(from #e0b45e l c calc(h + var(--ui-hue))); box-shadow: 0 0 0 1px oklch(from #e0b45e66 l c calc(h + var(--ui-hue))); }
-@media (max-width: 680px) { .exploration-screen .exploration-intro { padding-top: 14px; padding-bottom: 14px; }.local-route { grid-template-columns: 1fr; gap: 8px; }.local-route-origin { min-height: 76px; }.local-route-arrow { transform: rotate(90deg); }.local-route-destinations { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }.route-tools { gap: 6px; }.route-hint { font-size: 9px; }.map-modal-backdrop { padding: 8px; }.map-modal { padding: 14px; }.map-modal-heading h2 { font-size: 19px; } }
+@media (max-width: 680px) { .exploration-screen .exploration-intro { padding-top: 14px; padding-bottom: 14px; }.route-tools { gap: 6px; }.route-hint { font-size: 9px; }.map-modal-backdrop { padding: 8px; }.map-modal { padding: 14px; }.map-modal-heading h2 { font-size: 19px; } }
 
 /* Portada y selector de dificultad */
 .title-screen { position: relative; display: grid; min-height: 100svh; overflow: hidden; place-items: center; padding: 48px 20px; background: radial-gradient(ellipse at 50% 35%, color-mix(in srgb, oklch(from #34281e l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)) 0, color-mix(in srgb, #1a1714, var(--region-glow) var(--surface-mix)) 43%, color-mix(in srgb, #100f0e, var(--region-glow) var(--surface-mix)) 100%); }
@@ -208,14 +198,9 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
 @media (prefers-reduced-motion: reduce) { .title-atmosphere span { animation: none; }.difficulty-option, .title-start-button { transition: none; } }
 .exploration-board { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .party-travel-panel { grid-row: 2; }
-.party-travel-list { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .route-tools { flex-wrap: wrap; justify-content: flex-end; }
 .map-open-button { padding: 7px 9px; font-size: 9px; }
-.local-route { display: block; min-height: 0; padding: 14px 0 5px; }
-.local-route-destinations { display: flex; flex-wrap: nowrap; gap: 10px; overflow-x: auto; padding: 2px 2px 10px; scrollbar-color: oklch(from #514438 l c calc(h + var(--ui-hue))) color-mix(in srgb, #211d19, var(--region-glow) var(--surface-mix)); }
-.local-route-option { flex: 0 0 190px; width: 190px; min-height: 78px; }
-.local-route-option > span:nth-child(2) { overflow: hidden; }
-.local-route-option strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .map-debug-controls { display: flex; justify-content: flex-end; margin: 12px 0 0; }
 .overview-map-scroll { overflow: auto; }
 .overview-room.unrevealed { border-style: dashed; }
@@ -225,25 +210,23 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
 .combat-character-identity { display: flex; min-width: 0; align-items: center; gap: 10px; }
 .character-portrait { display: grid; flex: 0 0 48px; width: 48px; height: 48px; place-items: center; border: 1px solid oklch(from #5b4b37 l c calc(h + var(--ui-hue))); background: radial-gradient(ellipse, oklch(from #53402a l c calc(h + var(--ui-hue))), color-mix(in srgb, oklch(from #201a15 l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)) 74%); font-size: 26px; }
 .combat-character-identity h2 { margin: 0; }
-@media (max-width: 680px) { .party-travel-list { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }.route-tools { gap: 5px; }.route-hint { display: none; }.local-route-option { flex-basis: 170px; width: 170px; }.map-modal-heading p { max-width: 210px; line-height: 1.5; } }
+@media (max-width: 680px) { .route-tools { gap: 5px; }.route-hint { display: none; }.map-modal-heading p { max-width: 210px; line-height: 1.5; } }
 .exploration-count { display: grid; width: 62px; min-width: 62px; min-height: 48px; place-items: center; padding: 7px; cursor: help; }
 .exploration-count strong { color: #eee3d2; font: 600 21px ui-monospace, monospace; }
-.party-travel-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .travel-party-card { display: flex; flex: 0 1 270px; max-width: 270px; min-height: 112px; align-items: flex-start; gap: 10px; padding: 10px; }
 .travel-party-portrait { display: grid; flex: 0 0 54px; width: 54px; height: 54px; place-items: center; border: 1px solid oklch(from #5b4b37 l c calc(h + var(--ui-hue))); background: radial-gradient(ellipse, oklch(from #53402a l c calc(h + var(--ui-hue))), color-mix(in srgb, oklch(from #201a15 l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)) 74%); font-size: 30px; }
 .travel-party-content { min-width: 0; flex: 1; }.travel-party-content h3 { margin: 0 0 8px; overflow: hidden; color: #eee8dd; font: 600 13px Georgia, serif; text-overflow: ellipsis; white-space: nowrap; }
 .travel-party-content .travel-resource-row { margin-top: 6px; }.travel-party-content .travel-resource-label { font-size: 8px; }
 .empty-party-slot { align-items: center; border-style: dashed; background: color-mix(in srgb, #191714, var(--region-glow) var(--surface-mix)); color: oklch(from #958a7d l c calc(h + var(--ui-hue))); }.empty-party-slot .travel-party-portrait { border-style: dashed; background: color-mix(in srgb, #201d19, var(--region-glow) var(--surface-mix)); color: oklch(from #958a7d l c calc(h + var(--ui-hue))); font-size: 26px; }.empty-party-slot .travel-party-content { align-self: center; }.empty-party-slot .travel-party-content h3 { color: oklch(from #b7aa9a l c calc(h + var(--ui-hue))); }.empty-party-slot .travel-party-content span { color: oklch(from #81776b l c calc(h + var(--ui-hue))); font-size: 9px; }
-.enemy-list, .party-list { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; }
+.enemy-list { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; }
 .enemy-panel, .enemy-slot-empty { flex: 1 1 270px; max-width: 340px; }
 .enemy-slot-empty, .combat-party-slot-empty { display: flex; min-height: 118px; flex: 1 1 270px; max-width: 340px; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 16px; border: 1px dashed oklch(from #514438 l c calc(h + var(--ui-hue))); background: color-mix(in srgb, #1b1916, var(--region-glow) var(--surface-mix)); color: oklch(from #8f8579 l c calc(h + var(--ui-hue))); text-align: center; }
 .enemy-slot-empty > span, .combat-party-slot-empty > span { display: grid; width: 30px; height: 30px; place-items: center; border: 1px dashed oklch(from #66543b l c calc(h + var(--ui-hue))); border-radius: 50%; color: oklch(from #ab936a l c calc(h + var(--ui-hue))); font-size: 20px; }
 .enemy-slot-empty strong, .combat-party-slot-empty strong { color: oklch(from #b7aa9a l c calc(h + var(--ui-hue))); font: 600 11px Georgia, serif; }.enemy-slot-empty small, .combat-party-slot-empty small { font-size: 9px; }
-.party-list .party-card { display: flex; flex: 1 1 245px; max-width: 300px; align-items: flex-start; gap: 12px; }
 .party-card .character-portrait { flex-basis: 56px; width: 56px; height: 56px; font-size: 30px; }
 .combat-party-content { min-width: 0; flex: 1; }.combat-party-content .party-card-heading { margin-bottom: 8px; }.combat-party-content .party-card-heading h2 { overflow: hidden; margin: 0; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }.combat-party-content .resource-row { margin: 7px 0; }.combat-party-content .resource-label { margin-bottom: 3px; font-size: 9px; }.combat-party-content .resource-label strong { font-size: 9px; }.combat-party-content .party-status-row { flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; font-size: 8px; }
 .combat-party-slot-empty { flex-basis: 245px; max-width: 300px; min-height: 165px; }
-@media (max-width: 680px) { .enemy-panel, .enemy-slot-empty { flex-basis: 240px; }.party-list .party-card, .combat-party-slot-empty { flex-basis: 230px; }.travel-party-card { flex-basis: min(100%, 270px); }.exploration-count { align-self: flex-start; } }
+@media (max-width: 680px) { .enemy-panel, .enemy-slot-empty { flex-basis: 240px; }.travel-party-card { flex-basis: min(100%, 270px); }.exploration-count { align-self: flex-start; } }
 .empty-party-slot { min-height: 76px; align-items: center; justify-content: center; }
 .empty-party-slot .travel-party-portrait { width: 42px; height: 42px; flex-basis: 42px; }
 .enemy-list { justify-content: center; }
@@ -391,13 +374,45 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
 .playable-cards { width: max-content; max-width: 100%; justify-content: flex-start; margin-right: auto; margin-left: auto; }
 .playable-cards .playable-card { flex: 0 0 180px; width: 180px; }
 .playable-cards .playable-card:only-child { margin-right: auto; margin-left: auto !important; }
-.party-character-card { display: flex; flex: 1 1 245px; max-width: 300px; min-height: 165px; align-items: flex-start; gap: 12px; padding: 14px; }
+/* La party siempre ocupa una sola fila; sus tarjetas se adaptan al ancho de la lista, no al de la pantalla. */
+.party-list, .party-travel-list { container: party / inline-size; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
+.party-character-card { display: flex; min-width: 0; align-items: flex-start; gap: 12px; padding: 14px; }
 .party-character-portrait { display: grid; flex: 0 0 56px; width: 56px; height: 56px; place-items: center; border: 1px solid oklch(from #5b4b37 l c calc(h + var(--ui-hue))); background: radial-gradient(ellipse, oklch(from #53402a l c calc(h + var(--ui-hue))), color-mix(in srgb, oklch(from #201a15 l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)) 74%); font-size: 30px; }
-.party-character-content { min-width: 0; flex: 1; }.party-character-content h2 { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+/* Retrato ilustrado: ocupa el alto de la tarjeta y encuadra de la cabeza a la cintura una figura de cuerpo entero. */
+.party-character-portrait.has-portrait { position: relative; flex-basis: 84px; width: 84px; height: auto; min-height: 135px; align-self: stretch; overflow: hidden; }
+.has-portrait > img { position: absolute; top: -22%; left: 50%; width: auto; max-width: none; height: 190%; transform: translateX(-48%); }
+.party-character-content { min-width: 0; flex: 1; }.party-character-content h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin: 0 0 8px; font-size: 15px; }
+.party-character-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.party-character-status { display: flex; flex-wrap: wrap; gap: 3px; }.party-character-status:empty { display: none; }.party-character-status .status-badge { margin-left: 0; }
 .party-character-resource { margin: 7px 0; }.party-character-resource .resource-label { margin-bottom: 3px; font-size: 9px; }.party-character-resource .resource-label strong { font-size: 9px; }
-.party-travel-list .party-character-card { flex-basis: 245px; max-width: 300px; }.party-travel-list .empty-party-slot { min-height: 120px; align-items: center; justify-content: center; border-style: dashed; background: color-mix(in srgb, #191714, var(--region-glow) var(--surface-mix)); }.empty-party-slot .party-character-portrait { width: 42px; height: 42px; flex-basis: 42px; border-style: dashed; background: color-mix(in srgb, #201d19, var(--region-glow) var(--surface-mix)); color: oklch(from #ab936a l c calc(h + var(--ui-hue))); font-size: 25px; }
+.party-travel-list .empty-party-slot { align-items: center; justify-content: center; border-style: dashed; background: color-mix(in srgb, #191714, var(--region-glow) var(--surface-mix)); }.empty-party-slot .party-character-portrait { width: 42px; height: 42px; flex-basis: 42px; border-style: dashed; background: color-mix(in srgb, #201d19, var(--region-glow) var(--surface-mix)); color: oklch(from #ab936a l c calc(h + var(--ui-hue))); font-size: 25px; }
 .party-character-card.empty-party-slot { align-items: center; justify-content: center; }
-.local-route-option em { color: oklch(from #d3a657 l c calc(h + var(--ui-hue))); font-size: 9px; font-style: normal; }
+@container party (max-width: 900px) {
+  .party-character-card { gap: 8px; padding: 8px; }
+  .party-character-portrait:not(.empty-party-slot *) { flex-basis: 52px; width: 52px; }
+  .party-character-portrait.has-portrait { min-height: 110px; }
+  .party-character-content h2 { margin-bottom: 4px; font-size: 13px; }
+  .party-character-card .party-character-resource { margin: 5px 0; }
+}
+/* En móvil, el retrato va arriba con los estados encima, para que la tarjeta no crezca al sufrirlos. */
+@container party (max-width: 620px) {
+  .party-character-card { flex-direction: column; gap: 4px; padding: 5px; }
+  .party-character-portrait:not(.empty-party-slot *), .party-character-portrait.has-portrait { flex: 0 0 72px; width: 100%; height: 72px; min-height: 0; }
+  .empty-party-slot .party-character-portrait { flex: 0 0 34px; width: 34px; height: 34px; }
+  .party-character-content { flex: none; width: 100%; }
+  .party-character-content h2 { font-size: 12px; }
+  .party-character-status { position: absolute; z-index: 1; top: 8px; right: 8px; left: 8px; }
+  .party-character-status .status-badge { background: #120f0ce6; }
+  .party-character-card .party-character-resource { margin: 3px 0; }
+  .party-character-card .meter { height: 4px; }
+  .party-character-card .roll-tokens { top: 4px; transform: translateX(-50%) scale(.7); transform-origin: top; }
+}
+@container party (max-width: 330px) {
+  .party-character-card { padding: 3px; }
+  .party-character-card .party-character-resource .resource-label, .party-character-card .party-character-resource .resource-label strong { font-size: 8px; }
+  .party-character-resource .resource-label span { min-width: 0; overflow: hidden; }
+}
+
 .exploration-hand-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .exploration-hand-heading h3 { margin: 3px 0 0; font: 600 16px Georgia, serif; }
 .exploration-hand-heading p { margin: 0; color: var(--muted); font-size: 10px; text-align: right; }
@@ -410,8 +425,6 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
   .combat-meta-row { grid-template-columns: minmax(68px, 1fr) minmax(0, 2fr) minmax(38px, 1fr); gap: 5px; }
   .combat-meta-row > h1 { font-size: clamp(15px, 3.8vw, 19px); }
   .playable-cards .playable-card { flex-basis: 140px; width: 140px; }
-  .party-character-card { flex-basis: 230px; }
-  .party-travel-list .party-character-card { flex-basis: 230px; }
   .exploration-hand-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
   .exploration-hand-heading p { text-align: left; }
 }
@@ -444,12 +457,22 @@ body {
     linear-gradient(180deg, var(--region-top), var(--bg-deep) 72%);
 }
 
-/* Colores de cada región. Provisionales hasta tener las ilustraciones por capas. */
+/* Colores de cada región. Provisionales. */
 :root[data-region="caverns"] { --region-glow: #22324a; --region-top: #0f151d; --ui-hue: 170; --surface-mix: 30%; }
 :root[data-region="thicket"] { --region-glow: #263f1d; --region-top: #10180d; --ui-hue: 45; --surface-mix: 30%; }
 :root[data-region="mines"] { --region-glow: #4a2e12; --region-top: #1b130a; --ui-hue: -25; --surface-mix: 30%; }
 :root[data-region="laboratory"] { --region-glow: #17403b; --region-top: #0b1817; --ui-hue: 105; --surface-mix: 30%; }
 :root[data-region="core"] { --region-glow: #4a1530; --region-top: #1c0a12; --ui-hue: -85; --surface-mix: 30%; }
+
+/* Color tras las ilustraciones con transparencia, como la de respaldo: tiñe cada región y deja ver sus líneas oscuras. */
+:root[data-region] { --region-backdrop: color-mix(in oklab, var(--region-glow) 62%, #a39fb5); }
+
+/* Región con ilustración: la imagen la pone ExplorationScreen (components/art.ts). */
+:root[data-region-art] body {
+  background:
+    linear-gradient(180deg, rgb(14 12 18 / 58%), rgb(14 12 18 / 68%)),
+    var(--region-image) center / cover fixed no-repeat var(--region-backdrop);
+}
 
 .panel {
   border-color: var(--line);
@@ -463,7 +486,6 @@ body {
 }
 
 .map-open-button,
-.local-route-option,
 .pile-hand-button,
 .end-turn-button,
 .enemy-part,
@@ -495,37 +517,6 @@ body {
     linear-gradient(0deg, color-mix(in srgb, #08070635, var(--region-glow) var(--surface-mix)), transparent 44%);
   content: "";
   pointer-events: none;
-}
-
-.local-route-origin {
-  border-color: oklch(from #725936 l c calc(h + var(--ui-hue)));
-  background:
-    radial-gradient(ellipse at 50% 70%, oklch(from #77542a2b l c calc(h + var(--ui-hue))) 0, transparent 60%),
-    linear-gradient(145deg, color-mix(in srgb, oklch(from #292119 l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)), color-mix(in srgb, #151210, var(--region-glow) var(--surface-mix)) 78%);
-  box-shadow: inset 0 0 28px #0006;
-}
-
-.local-route-option {
-  border-color: oklch(from #665238 l c calc(h + var(--ui-hue)));
-  background: linear-gradient(145deg, color-mix(in srgb, oklch(from #211b16 l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)), color-mix(in srgb, #141210, var(--region-glow) var(--surface-mix)));
-}
-
-.local-route-option:hover,
-.local-route-option:focus-visible {
-  border-color: oklch(from #c39a58 l c calc(h + var(--ui-hue)));
-  background: linear-gradient(145deg, color-mix(in srgb, oklch(from #302519 l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)), color-mix(in srgb, #1a1511, var(--region-glow) var(--surface-mix)));
-  box-shadow: 0 0 18px oklch(from #b58a4933 l c calc(h + var(--ui-hue)));
-}
-
-.boss-route-option {
-  border-color: #70433c;
-  background: linear-gradient(145deg, #281b19, color-mix(in srgb, #151110, var(--region-glow) var(--surface-mix)));
-}
-
-.boss-route-option:hover,
-.boss-route-option:focus-visible {
-  border-color: #b56453;
-  box-shadow: 0 0 18px #a94e4638;
 }
 
 .enemy-part.drop-target,
@@ -563,10 +554,6 @@ body {
 
 .playable-card:hover:not(:disabled) {
   box-shadow: 0 12px 26px #0008;
-}
-
-.enemy-panel.is-raging {
-  box-shadow: inset 0 0 30px #a94e4626, 0 0 18px #a94e4612;
 }
 
 @keyframes dungeon-fade-in {
@@ -917,8 +904,6 @@ body {
 .bestiary-card:hover .bestiary-entry { border-color: oklch(from #8d7046 l c calc(h + var(--ui-hue))); }
 .bestiary-figure { display: grid; grid-template-columns: 1fr auto; align-items: stretch; gap: 14px; min-height: 0; margin: 8px 0; padding: 16px; border: 1px solid var(--line); background: radial-gradient(ellipse at 40% 50%, oklch(from #3a2c1c l c calc(h + var(--ui-hue))), #0e0c0b 70%); }
 /* La ilustración ocupa todo el hueco libre y el emoji se escala a él (unidades de contenedor). */
-.bestiary-illustration { display: grid; place-items: center; min-height: 0; container-type: size; filter: drop-shadow(0 12px 22px #000c); }
-.bestiary-illustration span { font-size: min(82cqh, 78cqw); line-height: 1; }
 .bestiary-figure-parts { display: grid; grid-template-rows: repeat(3, 1fr); margin: 0; padding: 0; list-style: none; }
 .bestiary-figure-part { display: grid; align-content: center; gap: 2px; padding-left: 12px; border-left: 1px dashed oklch(from #8d7046 l c calc(h + var(--ui-hue))); }
 .bestiary-figure-part.head { grid-row: 1; }.bestiary-figure-part.torso { grid-row: 2; }.bestiary-figure-part.legs { grid-row: 3; }
@@ -943,3 +928,112 @@ body {
 @keyframes roll-die-spin { from { transform: rotate(-720deg) scale(.55); } 70% { transform: rotate(18deg) scale(1.12); } to { transform: none; } }
 @keyframes roll-coin-heads { from { transform: translateY(0) rotateY(0); } 45% { transform: translateY(-22px) rotateY(900deg); } to { transform: translateY(0) rotateY(1800deg); } }
 @keyframes roll-coin-tails { from { transform: translateY(0) rotateY(0); } 45% { transform: translateY(-22px) rotateY(990deg); } to { transform: translateY(0) rotateY(1980deg); } }
+
+/* Ilustración de un enemigo por capas (EnemyFigure): todas comparten lienzo y se apilan en la misma celda. */
+.enemy-figure { display: grid; place-items: center; min-width: 0; min-height: 0; container-type: size; filter: drop-shadow(0 12px 22px #000c); }
+.enemy-figure > img { grid-area: 1 / 1; width: 100cqw; height: 100cqh; object-fit: contain; pointer-events: none; transition: opacity 260ms ease-out, filter 120ms ease-out; }
+.enemy-figure > img.lost { opacity: 0; }
+.enemy-figure > img.aimed { filter: brightness(1.15) drop-shadow(0 0 5px #e0b45e); }
+.enemy-figure > img.hit { animation: enemy-layer-hit 360ms ease-out; }
+.enemy-figure-icon { font-size: min(82cqh, 78cqw); line-height: 1; }
+
+@keyframes enemy-layer-hit {
+  0% { filter: brightness(2.4) drop-shadow(0 0 8px #c65a4e); transform: translateX(-3px); }
+  45% { transform: translateX(3px); }
+  100% { filter: none; transform: none; }
+}
+
+/* Orden fijo: un filtro (resaltado, golpe) pone la capa por delante de sus hermanas si no se indica z-index. */
+.enemy-figure > .layer-torso { z-index: 1; }
+.enemy-figure > .layer-legs { z-index: 2; }
+.enemy-figure > .layer-head { z-index: 3; }
+.enemy-figure-icon.hit { animation: enemy-layer-hit 360ms ease-out; }
+
+/* Combate: los enemigos están de pie en la sala, sin ficha; se apunta sobre su cuerpo. */
+.enemy-stage {
+  position: relative;
+  padding: 12px 14px 0;
+  border: 1px solid var(--line);
+  background: linear-gradient(0deg, #0e0c12b0, #0e0c1230 40%, #0e0c1299), var(--region-scene, none) center 40% / cover no-repeat var(--region-backdrop, transparent);
+}
+.enemy-stage + .party-label { margin-top: 12px; }
+.enemy-stage .section-label { position: absolute; z-index: 1; top: 12px; right: 14px; left: 14px; padding: 0; pointer-events: none; }
+.enemy-stage .enemy-list { gap: 8px; }
+.enemy-stage .enemy-figure-icon { font-size: min(62cqh, 60cqw); }
+.enemy-stage .enemy-panel { display: grid; grid-template-rows: auto minmax(0, 1fr); flex: 1 1 200px; gap: 4px; max-width: 320px; height: clamp(290px, 37vh, 460px); transition: opacity .4s; }
+.enemy-panel.defeated { opacity: .22; }
+.enemy-panel-top { z-index: 3; justify-content: center; }
+.enemy-panel-top h2 { font-size: 17px; text-shadow: 0 2px 6px #000, 0 0 2px #000; }
+.enemy-panel .intent-icon { min-width: 0; text-shadow: 0 1px 4px #000; }
+.enemy-panel .intent-icon::after { right: 50%; margin-right: -110px; text-shadow: none; }
+.enemy-panel.is-raging .enemy-figure { filter: drop-shadow(0 0 12px #d23c2c) drop-shadow(0 12px 22px #000c); }
+.enemy-panel .stolen-note { position: absolute; z-index: 2; bottom: 6px; left: 0; width: 100%; margin: 0; text-align: center; text-shadow: 0 1px 4px #000; pointer-events: none; }
+
+.enemy-body { position: relative; display: grid; min-height: 0; }
+.enemy-body > * { grid-area: 1 / 1; }
+/* Zonas donde se apunta, con las proporciones de una figura de cuerpo entero. */
+.enemy-body .enemy-parts { z-index: 1; display: flex; flex-direction: column; gap: 0; min-height: 0; margin: 0; }
+.enemy-body .enemy-part { display: flex; flex: 42 1 0; align-items: center; justify-content: flex-end; min-height: 0; padding: 0; overflow: visible; }
+/* Sin recuadro en ningún estado: lo que se resalta es la ilustración y la etiqueta de la parte. */
+.enemy-stage .enemy-body .enemy-parts .enemy-part { border: 0; outline: 0; background: none; box-shadow: none; animation: none; }
+.enemy-body .enemy-part-head { flex-grow: 24; }
+.enemy-body .enemy-part-torso { flex-grow: 34; }
+.enemy-body .enemy-part.destroyed { opacity: 1; }
+/* La vida solo se ve al pasar el ratón por el enemigo, al enfocarlo o al arrastrar una carta sobre él. */
+.part-tag { width: min(112px, 48%); padding: 6px 8px; border: 1px solid var(--line); background: #0e0c12e0; opacity: 0; pointer-events: none; transition: opacity 120ms ease-out; }
+.enemy-panel:not(.defeated):is(:hover, :focus-within, :has(.drop-target)) .part-tag { opacity: 1; }
+.enemy-panel:not(.defeated) .destroyed .part-tag { filter: brightness(.55); }
+.enemy-part:is(.aim-target:hover, .aim-target:focus-visible, .drop-target) .part-tag { border-color: #e0b45e; }
+.part-tag .part-line { margin-bottom: 5px; }
+/* En pantallas táctiles no hay ratón: la vida se ve al elegir una carta de ataque. */
+@media (hover: none) { .enemy-panel:not(.defeated) .aim-target .part-tag { opacity: 1; } }
+@media (max-width: 680px) { .enemy-stage .enemy-panel { flex-basis: 104px; height: 270px; }.enemy-panel-top { flex-direction: column; gap: 0; }.enemy-panel-top h2 { font-size: 13px; text-align: center; }.part-tag { width: min(104px, 70%); padding: 4px 6px; } }
+
+/*
+ * Exploración en primera persona (DoorScene). La escena recorta la ilustración de 1920 × 1080 entre y = 90 e y = 800.
+ * Las puertas se colocan con la perspectiva del dibujo: punto de fuga en (960, 387) y paredes que, en el borde de la
+ * pantalla, quedan a 50cqw del centro. Una escena nueva debe respetar esas líneas (docs/tecnico/arquitectura.md).
+ */
+.first-person { container-type: inline-size; position: relative; overflow: hidden; margin-top: 12px; border: 1px solid var(--line); background: #0e0c12; }
+.first-person-view { position: relative; aspect-ratio: 1920 / 710; background: linear-gradient(0deg, #0e0c12a0, #0e0c1210 45%, #0e0c1270), var(--region-scene) 0 24.3% / 100% auto no-repeat var(--region-backdrop); }
+.door-exit { --eye: 41.83%; position: absolute; inset: 0; padding: 0; border: 0; background: none; color: #eee3d2; perspective: 36.7cqw; perspective-origin: 50% var(--eye); pointer-events: none; }
+.door-exit:focus-visible { outline: none; }
+.door { position: absolute; top: calc(var(--eye) - 12.5cqw); width: 20.4cqw; height: 30.65cqw; cursor: pointer; pointer-events: auto; transition: filter 160ms ease-out; filter: brightness(.66); }
+/* El hueco oscuro tras la puerta, para que entre los barrotes no se vea la pared. */
+.door::before { position: absolute; inset: 2% 5%; background: linear-gradient(0deg, #14121c, #08070c); content: ""; }
+.door > img { position: relative; display: block; width: 100%; height: 100%; }
+/* Los pasos (pasillo, escaleras) ya llevan dibujado su hueco; se amplían para llegar al suelo pese a su margen. */
+.door.passage::before { content: none; }
+.door.passage > img { transform: scale(1.12); transform-origin: 50% 53%; }
+.door-exit:is(:hover, :focus-visible) .door { filter: brightness(1) drop-shadow(0 0 8px #e0b45e); }
+.at-left .door { left: 0; transform: translateZ(-2.5cqw) rotateY(90deg); transform-origin: left; }
+.at-right .door { right: 0; transform: translateZ(-2.5cqw) rotateY(-90deg); transform-origin: right; }
+.at-far-left .door { left: 0; transform: translateZ(-27cqw) rotateY(90deg); transform-origin: left; }
+.at-far-right .door { right: 0; transform: translateZ(-27cqw) rotateY(-90deg); transform-origin: right; }
+/* Al fondo del pasillo, apoyada en la pared del dibujo. */
+.at-center .door { top: 14.1%; left: 50%; width: 8.7cqw; height: 12.75cqw; transform: translateX(-50%); }
+.door-label { position: absolute; display: grid; gap: 1px; width: max-content; max-width: 17cqw; padding: 4px 10px; transform: translateX(-50%); border: 1px solid transparent; background: #0e0c12c4; cursor: pointer; pointer-events: auto; text-align: center; transition: border-color 160ms ease-out; }
+.door-label strong { font: 600 13px Georgia, serif; }
+.door-label em { color: oklch(from #d3a657 l c calc(h + var(--ui-hue))); font-size: 10px; font-style: normal; }
+.door-exit:is(:hover, :focus-visible) .door-label { border-color: #e0b45e; }
+.at-left .door-label { bottom: 2%; left: 12%; }
+.at-right .door-label { bottom: 2%; left: 88%; }
+.at-far-left .door-label { top: 72%; left: 27%; }
+.at-far-right .door-label { top: 72%; left: 73%; }
+.at-center .door-label { top: 52%; left: 50%; }
+/* Al elegir, la vista avanza hacia la puerta y se oscurece. */
+.first-person-view.entering { animation: enter-door 420ms ease-in forwards; }
+.enter-left { transform-origin: 9% 45%; }
+.enter-right { transform-origin: 91% 45%; }
+.enter-far-left { transform-origin: 25% 43%; }
+.enter-far-right { transform-origin: 75% 43%; }
+.enter-center { transform-origin: 50% 35%; }
+@keyframes enter-door { to { transform: scale(2.1); filter: brightness(0); } }
+/* En pantallas estrechas las puertas se ven de frente, en fila. */
+@media (max-width: 680px) {
+  .first-person-view { display: flex; align-items: flex-end; justify-content: safe center; gap: 8px; min-height: 270px; aspect-ratio: auto; padding: 10px; overflow-x: auto; background-position: 0 0, center; background-size: auto, cover; }
+  .first-person-view .door-exit { position: relative; inset: auto; display: grid; grid-template-columns: minmax(0, 1fr); flex: 1 1 0; min-width: 0; max-width: 110px; gap: 6px; justify-items: center; align-self: stretch; align-content: end; perspective: none; }
+  .first-person-view .door { position: relative; inset: auto; width: 100%; height: auto; aspect-ratio: 477 / 707; transform: none; }
+  .first-person-view .door-label { position: static; max-width: 100%; min-height: 60px; padding: 4px; transform: none; }
+}
+.has-art > img { display: block; width: 100%; height: 100%; object-fit: cover; }

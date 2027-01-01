@@ -5,16 +5,19 @@ Las reglas que representa esta pantalla están en [../diseno/combate.md](../dise
 ## Disposición
 
 - En la parte superior, en una fila compacta: la ronda a la izquierda, el piso y el tipo de sala en el centro y el contador de salas visitadas a la derecha.
-- Hasta tres enemigos se muestran centrados, en una fila de izquierda a derecha, en tarjetas de ancho limitado. Dentro de cada tarjeta, las partes del cuerpo se apilan de arriba abajo: cabeza, torso y piernas. En pantallas estrechas, la fila se ajusta al ancho disponible. Las estructuras, como los Pilares de contención, solo muestran su parte («Integridad») y no cuentan entre los enemigos en pie.
+- Los enemigos están de pie en la sala, grandes y sin ficha ni marco, sobre la escena de la región y en una fila centrada, al estilo de *Fear & Hunger*. Encima de cada uno solo se ven su nombre y su intención. Se apunta directamente sobre su cuerpo, dividido de arriba abajo en cabeza, torso y piernas.
+- **La vida de un enemigo no está a la vista.** La de sus partes aparece al pasar el ratón por él, al enfocarlo con el teclado o al arrastrar una carta encima. En pantallas táctiles, al elegir una carta de ataque. Las estructuras, como los Pilares de contención, tienen una sola parte («Integridad») y no cuentan entre los enemigos en pie.
+- La ilustración tiene una capa por parte del cuerpo: la parte a la que se apunta se resalta, la que recibe un golpe parpadea y la destruida desaparece. El torso queda siempre detrás de las piernas y la cabeza, también resaltado, para que no se vean sus muñones. Mientras un enemigo no tenga arte, se ve su emoji.
 - El pie de la pantalla indica el avance del jefe perseguidor, o que ha irrumpido. En la sala del jefe recuerda que romper los pilares desata la Purga.
-- La party muestra cuatro espacios; los vacíos se indican solo con un icono. Exploración y combate reutilizan el mismo componente de tarjeta de party, con el retrato a la izquierda del nombre y las barras de vida, hambre y cordura.
+- La party muestra cuatro espacios; los vacíos se indican solo con un icono. Exploración y combate reutilizan el mismo componente de tarjeta de party, con el retrato a la izquierda del nombre y las barras de vida, hambre y cordura. El retrato ilustrado ocupa el alto de la tarjeta; sin ilustración se ve un emoji.
+- **Los cuatro espacios ocupan siempre una sola fila**, también en móvil y en ventanas verticales, para dejar sitio a la mano. Al estrecharse, las tarjetas reducen el retrato y las barras; en móvil, el retrato pasa arriba, con los efectos de estado encima.
 - Los efectos de estado se indican junto al nombre con un icono, su número y un tooltip. Las defensas activas se muestran con su valor (por ejemplo, 🛡 4 de armadura y ½ ×2 cargas), que baja con cada golpe recibido.
 
 ## Intenciones enemigas
 
 - La acción preparada de cada enemigo se identifica con un emoji. Al pasar el cursor sobre el emoji, o al enfocarlo con teclado, un tooltip explica el ataque o efecto. No se muestra el objetivo.
 - Cada acción enemiga muestra un toast sobre su tarjeta, en orden y con una animación breve.
-- Un guardia con Ira toma un tinte rojo.
+- Un enemigo con Ira queda rodeado de un resplandor rojo.
 
 ## Mano
 

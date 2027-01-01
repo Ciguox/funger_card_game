@@ -79,7 +79,7 @@ Cada combate elige con estos pesos un tipo de enemigo y lo repite tantas veces c
 
 ## Mecánicas propias
 
-1. **Quitar cordura o hambre al objetivo:** un ataque puede restar cordura o hambre al integrante golpeado, además del daño. Hoy solo existe quitar cordura a todo el grupo.
+1. **Quitar cordura o hambre al objetivo:** un ataque puede restar cordura o hambre al integrante golpeado, además del daño.
 2. **Curar:** el enemigo recupera vida en su parte más dañada sin superar el máximo; nunca devuelve una parte destruida. La Plegaria del Sacerdote elige al enemigo más herido, incluido él mismo; Regenerar, Absorción y Crecer solo le curan a él.
 3. **Grito de mando:** los demás enemigos vivos que tengan acción de Ira entran en Ira y cambian su intención a esa acción, como el Coloso al perder una parte. Si no hay ninguno, no hace nada.
 4. **Invocar:** la Madre Murciélago añade un Murciélago al combate si hay menos de tres enemigos. El invocado cuenta para el bestiario y suelta botín como cualquier otro.

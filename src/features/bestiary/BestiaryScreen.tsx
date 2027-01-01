@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type KeyboardEvent } from "react";
+import { EnemyFigure } from "../../components/EnemyFigure";
 import { getCardDefinition } from "../../game/content/cards";
 import { describeEnemyEffect, ENEMY_ACTIONS } from "../../game/content/enemyActions";
 import { BESTIARY_ENEMY_IDS, getEnemyDefinition } from "../../game/content/enemies";
@@ -93,7 +94,7 @@ function BestiaryCard({ enemy, defeats, turns, onFlip }: BestiaryCardProps) {
           <span className="eyebrow">{t.enemies.categories[enemy.category]}</span>
           <h2>{enemy.name}</h2>
           <div className="bestiary-figure">
-            <div className="bestiary-illustration" role="img" aria-label={t.bestiary.illustration(enemy.name)}><span>{enemy.icon}</span></div>
+            <EnemyFigure whole enemyId={enemy.id} icon={enemy.icon} label={t.bestiary.illustration(enemy.name)} />
             <ul className="bestiary-figure-parts">
               {PARTS.filter((part) => enemy.parts[part] > 0).map((part) => (
                 <li key={part} className={`bestiary-figure-part ${part}`}><span>{t.bodyParts[part]}</span><strong>{enemy.parts[part]}</strong></li>

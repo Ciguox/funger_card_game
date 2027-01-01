@@ -18,7 +18,7 @@ describe("InventoryModal", () => {
     render(<InventoryModal run={run} onMove={onMove} onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Patata, copia 1 de 1 activa" }));
-    const partyRow = screen.getByRole("heading", { name: "Explorador" }).closest("section");
+    const partyRow = screen.getByRole("heading", { name: "Ladrón" }).closest("section");
     expect(partyRow).toBeTruthy();
     fireEvent.click(partyRow!);
 
@@ -42,7 +42,7 @@ describe("InventoryModal", () => {
     render(<InventoryModal run={run} onMove={onMove} onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Patata, copia 1 de 1 activa" }));
-    const partyRow = screen.getByRole("heading", { name: "Explorador" }).closest("section");
+    const partyRow = screen.getByRole("heading", { name: "Ladrón" }).closest("section");
     expect(partyRow).toBeTruthy();
     fireEvent.click(partyRow!);
 

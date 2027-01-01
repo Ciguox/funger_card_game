@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { getRegionBackground, getRegionScene, getRoomArt } from "../../components/art";
 import { motionMs } from "../../components/motion";
 import { applyScenario, type DebugScenario } from "../../game/debug/debug";
 import { useSettings } from "../../persistence/settings";
@@ -8,6 +9,7 @@ import { DebugPanel } from "../debug/DebugPanel";
 import { CombatScreen } from "../combat/CombatScreen";
 import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharacterCard";
 import { useStatusTransitions } from "../../components/statusEffects";
+import { DoorScene, type SceneExit } from "./DoorScene";
 import { InventoryModal } from "../inventory/InventoryModal";
 import { getCardDefinition } from "../../game/content/cards";
 import { BETRAYAL_DELAY, getCharacterDefinition } from "../../game/content/characters";
@@ -15,7 +17,7 @@ import { EVENT_DEFINITIONS, getEventEffect } from "../../game/content/events";
 import { canRestoreCharacter } from "../../game/engine/combat";
 import { GameCardFace } from "../../components/GameCardFace";
 import { MAX_INVENTORY_SIZE } from "../../game/content/items";
-import { getRoomIcon, getRoomTypeName } from "../../game/generation/map";
+import { getRoomTypeName } from "../../game/generation/map";
 import { calculateScore } from "../../game/run/score";
 import { useFlip } from "../../components/useFlip";
 import type { CardInstance, CharacterState, Difficulty, EnemyState, PendingRoomInteraction, RecruitRequirement, RoomNode, RunState } from "../../game/model/types";
@@ -106,10 +108,19 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
     : cardWidth;
   const cardOverlap = Math.max(0, cardWidth - cardStep);
 
-  // El fondo de la página depende de la región del piso actual (estilos :root[data-region]).
+  // El fondo de la página depende de la región del piso actual (estilos :root[data-region]) y de su ilustración.
   useEffect(() => {
-    document.documentElement.dataset.region = activeRegion;
-    return () => { delete document.documentElement.dataset.region; };
+    const root = document.documentElement;
+    root.dataset.region = activeRegion;
+    root.dataset.regionArt = "";
+    root.style.setProperty("--region-image", `url("${getRegionBackground(activeRegion)}")`);
+    root.style.setProperty("--region-scene", `url("${getRegionScene(activeRegion)}")`);
+    return () => {
+      delete root.dataset.region;
+      delete root.dataset.regionArt;
+      root.style.removeProperty("--region-image");
+      root.style.removeProperty("--region-scene");
+    };
   }, [activeRegion]);
 
   useEffect(() => {
@@ -320,7 +331,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
         <div className="room-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeRoomModal(); }}>
           <section className="room-modal" role="dialog" aria-modal="true" aria-labelledby="room-modal-title">
             <button className="room-modal-close" aria-label={t.common.close} onClick={closeRoomModal}>×</button>
-            <div className="room-modal-art">{EVENT_DEFINITIONS[modalRoom.event].icon}</div>
+            <RoomArt type={modalRoom.type} icon={EVENT_DEFINITIONS[modalRoom.event].icon} className="room-modal-art" />
             <div className="room-modal-copy">
               <span className="eyebrow">{t.exploration.floor(modalRoom.floor + 1)} · {t.exploration.layerNumber(modalRoom.layer + 1)} · {t.exploration.roomNumber(modalRoom.position + 1)}</span>
               <h2 id="room-modal-title">{getRoomTypeName(modalRoom.type)}</h2>
@@ -461,20 +472,21 @@ function describeRequirement(run: RunState, characterId: string, requirement: Re
   }
 }
 
+/** Ilustración de la sección o, mientras no la tenga, el emoji indicado. */
+function RoomArt({ type, icon, className }: { type: RoomNode["type"]; icon: string; className: string }) {
+  const art = getRoomArt(type);
+  return <span className={`${className} ${art ? "has-art" : ""}`}>{art ? <img src={art} alt="" draggable={false} /> : icon}</span>;
+}
+
 function LocalRouteChoices({ run, availableIds, showContent, onChooseRoom, onReachBoss }: { run: RunState; availableIds: Set<string>; showContent: boolean; onChooseRoom: (roomId: string) => void; onReachBoss: () => void }) {
   const currentRoom = getRoom(run, run.currentRoomId);
   const availableRooms = [...availableIds].map((id) => getRoom(run, id)).filter((room): room is RoomNode => room !== null);
   const atFinalExit = Boolean(currentRoom && currentRoom.floor === run.dungeon.floors.length - 1 && currentRoom.layer === run.dungeon.floors[currentRoom.floor].layers.length - 1 && run.completedRoomIds.includes(currentRoom.id));
   const bossAvailable = atFinalExit && run.status === "exploring";
-  return (
-    <div className="local-route">
-      <div className="local-route-destinations">
-        {availableRooms.map((room) => <button key={room.id} className="local-route-option" onClick={() => onChooseRoom(room.id)}><span className="map-node-icon">{getRoomIcon(room.type)}</span><span><small>{t.exploration.floorLayer(room.floor + 1, room.layer + 1)}</small><strong>{getRoomTypeName(room.type)}</strong>{showContent && <em>{t.events[room.event].name}</em>}</span><span className="option-chevron">›</span></button>)}
-        {bossAvailable && <button className="local-route-option boss-route-option" onClick={onReachBoss}><span className="map-node-icon">👁️</span><span><small>{t.exploration.finalDungeon}</small><strong>{t.exploration.boss}</strong></span><span className="option-chevron">›</span></button>}
-        {availableRooms.length === 0 && !bossAvailable && <p className="no-route-options">{t.exploration.noRoutes}</p>}
-      </div>
-    </div>
-  );
+  if (availableRooms.length === 0 && !bossAvailable) return <p className="no-route-options">{t.exploration.noRoutes}</p>;
+  const exits: SceneExit[] = availableRooms.map((room) => ({ id: room.id, roomType: room.type, name: getRoomTypeName(room.type), content: showContent ? t.events[room.event].name : null, onEnter: () => onChooseRoom(room.id) }));
+  if (bossAvailable) exits.push({ id: run.dungeon.bossId, roomType: null, name: t.exploration.boss, content: null, onEnter: onReachBoss });
+  return <DoorScene key={run.currentRoomId ?? "entrance"} exits={exits} />;
 }
 
 function DungeonOverviewMap({ run, revealAllRooms }: { run: RunState; revealAllRooms: boolean }) {

@@ -4,7 +4,7 @@ La versión final del juego contará con sistema de usuarios, tabla de clasifica
 
 ## Qué no bloquea el backend
 
-La presentación en primera persona, «Mirar atrás», Tailwind CSS y los personajes iniciales restantes son trabajo de interfaz y contenido; pueden avanzar en paralelo. Las reglas que cambian el resultado del combate, como las ilusiones o los efectos de estado, deben estar implementadas antes de verificar partidas en el servidor.
+La presentación en primera persona, «Mirar atrás» y los personajes iniciales restantes son trabajo de interfaz y contenido; pueden avanzar en paralelo. Las reglas que cambian el resultado del combate, como las ilusiones o los efectos de estado, deben estar implementadas antes de verificar partidas en el servidor.
 
 ## Requisitos técnicos
 

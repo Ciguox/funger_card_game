@@ -146,7 +146,3 @@ export function generateDungeon(initialSeed: number): { dungeon: DungeonMap; nex
 export function getRoomTypeName(type: RoomType): string {
   return t.rooms[type];
 }
-
-export function getRoomIcon(type: RoomType): string {
-  return ROOM_DEFINITIONS[type].icon;
-}

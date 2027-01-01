@@ -5,8 +5,9 @@ import { loseCombat, winCombat } from "../../game/debug/debug";
 import { useSettings } from "../../persistence/settings";
 import { getCardDefinition } from "../../game/content/cards";
 import { getEnemyDefinition } from "../../game/content/enemies";
-import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharacterCard";
+import { EmptyPartySlot, PartyCharacterCard, type PartyVisualEffect } from "../../components/PartyCharacterCard";
 import { STATUS_ICONS, useStatusTransitions } from "../../components/statusEffects";
+import { EnemyFigure } from "../../components/EnemyFigure";
 import { GameCardFace } from "../../components/GameCardFace";
 import { useFlip } from "../../components/useFlip";
 import { assignLootCard, canRestoreCharacter, discardDeadHands, discardUnassignedLoot, endPlayerPhase, getIllusionLayout, getLootRecipientError, ILLUSION_PREFIX, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot, UNASSIGNED_LOOT_OWNER_ID } from "../../game/engine/combat";
@@ -15,6 +16,7 @@ import type { ActionResult, BodyPartName, CardInstance, CharacterState, CombatRo
 import { t } from "../../i18n";
 
 const PART_LABELS: Record<BodyPartName, string> = t.bodyParts;
+const BODY_PARTS: BodyPartName[] = ["head", "torso", "legs"];
 const PARTY_CAPACITY = 4;
 /** Lo que tarda en desvanecerse un integrante muerto, con sus cartas de la mano, antes de retirarlo (.party-card-leaving, .dying-card). */
 const DEATH_EXIT_MS = 520;
@@ -354,6 +356,7 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
 
       <div className="combat-layout">
         <section className="battlefield" aria-label={t.combat.battlefield}>
+          <div className="enemy-stage">
           <div className="section-label"><span className="eyebrow">{t.combat.enemies}</span><span>{t.combat.standingEnemies(game.enemies.filter((enemy) => !enemy.defeated && !getEnemyDefinition(enemy.definitionId).structure).length)}</span></div>
           <div className="enemy-list">
             {enemySlots.map(({ slotId, enemy }) => (
@@ -371,13 +374,14 @@ export function CombatScreen({ roomTitle, roomsVisited, party, enemies, seed, pu
               />
             ))}
           </div>
+          </div>
           <div className="section-label party-label"><span className="eyebrow">{t.common.party}</span><span>{t.combat.living(game.party.filter((member) => member.alive).length)}</span></div>
           <div className="party-list" ref={partyListRef}>
             {visibleParty.map((character) => {
               const characterEvents = visualEvents.filter((event) => event.actorId === character.id || event.targetCharacterId === character.id);
-              const partyEffects = characterEvents.flatMap((event) => {
-                if (event.kind === "restore" && event.targetCharacterId === character.id && event.resource) return [{ id: event.id, kind: "resource" as const, resource: event.resource }];
-                if (event.kind === "enemy-attack" && event.targetCharacterId === character.id) return [{ id: event.id, kind: "physical" as const }];
+              const partyEffects = characterEvents.flatMap((event): PartyVisualEffect[] => {
+                if (event.kind === "restore" && event.targetCharacterId === character.id && event.resource) return [{ id: event.id, kind: "resource", resource: event.resource }];
+                if (event.kind === "enemy-attack" && event.targetCharacterId === character.id) return [{ id: event.id, kind: "physical" }];
                 return [];
               });
               return <PartyCharacterCard
@@ -597,13 +601,16 @@ function EnemyPanel({ enemy, revealing, visualEvent, selectedDefinition, draggin
   const canDropAttack = draggingDefinition?.kind === "attack" && !enemy.defeated && phase === "player";
   const intent = enemy.intent;
   const [dragOverPart, setDragOverPart] = useState<BodyPartName | null>(null);
+  const [hoveredPart, setHoveredPart] = useState<BodyPartName | null>(null);
+  const definition = getEnemyDefinition(enemy.definitionId);
+  const parts = BODY_PARTS.filter((part) => enemy.parts[part].max > 0);
   return (
-    <article className={`panel enemy-panel ${revealing ? "illusion-reveal" : ""} ${enemy.rage ? "is-raging" : ""} ${enemy.defeated ? "defeated" : ""} ${visualEvent?.kind === "enemy-attack" ? "enemy-strike" : ""}`}>
+    <article className={`enemy-panel ${revealing ? "illusion-reveal" : ""} ${enemy.rage ? "is-raging" : ""} ${enemy.defeated ? "defeated" : ""} ${visualEvent?.kind === "enemy-attack" ? "enemy-strike" : ""}`}>
       {visualEvent?.kind === "enemy-attack" && <ParticleBurst className="enemy-attack-burst" turn={(visualEvent.id * 53) % 360} />}
       {toast && toast.rolls.length > 0 && <RollTokens key={`rolls-${toast.id}`} rolls={toast.rolls} />}
       {toast && <div key={toast.id} className="enemy-toast" role="status" style={toast.rolls.length > 0 ? { animationDelay: `${motionMs(ROLL_SPIN_MS)}ms` } : undefined}>{toast.message}</div>}
       <div className="enemy-panel-top">
-        <div><span className="eyebrow">{t.enemies.categories[getEnemyDefinition(enemy.definitionId).category]}</span><h2>{enemy.name}</h2></div>
+        <h2>{enemy.name}</h2>
         <div className="enemy-right">
           {intent && !enemy.defeated && <button className="intent-icon" type="button" aria-label={t.combat.intentAriaLabel(intent.label, intent.description)} data-tooltip={t.combat.intentAriaLabel(intent.label, intent.description)}><span className="intent-emoji" aria-hidden="true">{intent.icon}</span><span className="intent-label">{intent.label}</span></button>}
           {enemy.rage && <span className="rage-label">{t.combat.rage}</span>}
@@ -611,15 +618,28 @@ function EnemyPanel({ enemy, revealing, visualEvent, selectedDefinition, draggin
           {enemy.defeated && <span className="defeated-label">{t.combat.defeated}</span>}
         </div>
       </div>
+      <div className="enemy-body">
+      <EnemyFigure
+        enemyId={enemy.definitionId}
+        icon={definition.icon}
+        label={t.bestiary.illustration(enemy.name)}
+        destroyedParts={parts.filter((part) => enemy.parts[part].current === 0)}
+        aimedPart={dragOverPart ?? (targetable ? hoveredPart : null)}
+        hitPart={visualEvent?.kind === "attack" ? visualEvent.part : null}
+      />
       <div className="enemy-parts">
-        {(["head", "torso", "legs"] as BodyPartName[]).filter((part) => enemy.parts[part].max > 0).map((part) => {
+        {parts.map((part) => {
           const value = enemy.parts[part];
           return (
             <div
-              className={`enemy-part ${value.current === 0 ? "destroyed" : ""} ${targetable && value.current > 0 ? "aim-target" : ""} ${canDropAttack && value.current > 0 ? "drop-ready" : ""} ${dragOverPart === part ? "drop-target" : ""} ${visualEvent?.kind === "attack" && visualEvent.part === part ? "physical-impact" : ""}`}
+              className={`enemy-part enemy-part-${part} ${value.current === 0 ? "destroyed" : ""} ${targetable && value.current > 0 ? "aim-target" : ""} ${canDropAttack && value.current > 0 ? "drop-ready" : ""} ${dragOverPart === part ? "drop-target" : ""} ${visualEvent?.kind === "attack" && visualEvent.part === part ? "physical-impact" : ""}`}
               key={`${part}-${visualEvent?.kind === "attack" && visualEvent.part === part ? visualEvent.id : "idle"}`}
               role={targetable && value.current > 0 ? "button" : undefined}
               tabIndex={targetable && value.current > 0 ? 0 : undefined}
+              onMouseEnter={() => setHoveredPart(part)}
+              onMouseLeave={() => setHoveredPart(null)}
+              onFocus={() => setHoveredPart(part)}
+              onBlur={() => setHoveredPart(null)}
               onClick={() => { if (targetable && value.current > 0) onTarget(part); }}
               onKeyDown={(event) => {
                 if ((event.key === "Enter" || event.key === " ") && targetable && value.current > 0) {
@@ -645,11 +665,14 @@ function EnemyPanel({ enemy, revealing, visualEvent, selectedDefinition, draggin
               }}
             >
               {visualEvent?.kind === "attack" && visualEvent.part === part && <ParticleBurst className="enemy-part-burst" turn={(visualEvent.id * 53) % 360} />}
-              <div className="part-line"><span>{getEnemyDefinition(enemy.definitionId).structure ? t.enemies.structurePart : PART_LABELS[part]}</span><strong>{value.current}/{value.max}</strong></div>
+              <div className="part-tag">
+              <div className="part-line"><span>{definition.structure ? t.enemies.structurePart : PART_LABELS[part]}</span><strong>{value.current}/{value.max}</strong></div>
               <div className="part-meter"><span style={{ width: `${(value.current / value.max) * 100}%` }} /></div>
+              </div>
             </div>
           );
         })}
+      </div>
       </div>
       {enemy.stealCount > 0 && <p className="stolen-note">{t.combat.stolenCards(enemy.stealCount)}</p>}
     </article>

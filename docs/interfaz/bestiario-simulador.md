@@ -13,7 +13,7 @@ La pantalla de título ofrece, junto a **Ajustes** ([ajustes.md](ajustes.md)), e
   - La carta ocupa todo el alto disponible y no cambia de tamaño al elegir otro enemigo; si una cara no cabe, se desplaza en vertical dentro de la carta.
   - La cara visible se mantiene al elegir otro enemigo, para comparar fichas o ilustraciones.
 - Un enemigo no descubierto muestra, en lugar de la carta, una silueta «???» con la pista «Derrótalo en una expedición para descubrirlo», y no gira.
-- Mientras no haya arte, la ilustración es un emoji provisional, como en las cartas.
+- La ilustración es la imagen de cuerpo entero del enemigo, sin capas. Mientras un enemigo no tenga arte, es un emoji provisional, como en las cartas.
 - En modo desarrollador se ven todas las entradas, también las no descubiertas, con su contador (que puede ser 0); la cabecera sigue contando solo las descubiertas.
 - El botón **Simulador**, junto al título del bestiario, abre el simulador de combate.
 - Cuenta cada enemigo derrotado en un combate de partida, se gane o se pierda ese combate, incluido el jefe. No cuentan los enemigos que expulsa el jefe al irrumpir ni los del simulador.

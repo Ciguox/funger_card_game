@@ -453,7 +453,6 @@ export const es = {
     mapOverview: "Mapa general",
     entrance: "Entrada",
     boss: "Jefe",
-    finalDungeon: "Final de la mazmorra",
     hiddenRoom: "???",
     mapProgress: "Progreso por pisos",
     hideRooms: "Ocultar salas",
@@ -682,7 +681,7 @@ export const es = {
     equipmentCopyLimit: (name: string, count: number) => `${name}: máximo ${count} copias por personaje.`,
   },
   app: {
-    explorer: "Explorador",
+    explorer: "Ladrón",
   },
   errors: {
     missingCardDefinition: (id: string) => `No existe la definición de carta: ${id}`,

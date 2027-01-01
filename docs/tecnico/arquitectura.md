@@ -2,7 +2,7 @@
 
 ## Enfoque técnico
 
-Para el MVP, el juego es una aplicación cliente de una sola página, construida con **TypeScript, React, Vite y Tailwind CSS**, más CSS propio para las cartas, las escenas y las animaciones. Tailwind se usa para la distribución y los componentes sencillos; el CSS propio, para las cartas, la exploración en primera persona y las animaciones de combate. Así se acelera la interfaz sin limitar el estilo visual propio del juego.
+Para el MVP, el juego es una aplicación cliente de una sola página, construida con **TypeScript, React y Vite**. Los estilos son CSS propio (`styles/global.css`), sin biblioteca de estilos.
 
 No hace falta un servidor para validar el loop principal: la partida y sus puntuaciones pueden guardarse localmente en el navegador. El backend de usuarios y clasificaciones se incorporaría después, detrás de una interfaz de persistencia, para no acoplar las reglas del juego a un proveedor concreto ([backend.md](backend.md)).
 
@@ -33,10 +33,44 @@ src/
   state/                    # adaptador de estado de interfaz y comandos del juego
   persistence/              # guardado local, carga y migración de versión
   styles/                   # tokens, estilos globales y animaciones CSS
-  assets/                   # ilustraciones, iconos, fuentes y audio
+  assets/
+    images/
+      environments/
+        regions/            # fondos y capas propias de cada región
+        rooms/              # ilustraciones de sala
+        doors/              # puertas, reutilizables entre secciones
+      characters/           # retratos de personajes
+      enemies/
+        prisons/
+        caverns/
+        thicket/
+        mines/
+        laboratory/
+        core/
+        boss/               # jefe perseguidor
+        structures/         # pilares y otras estructuras
+      cards/
+        equipment/
+        consumables/
+      icons/
+        status-effects/
+        rooms/              # iconos de secciones y tipos de sala
+        combat/             # intenciones, recursos y elementos de combate
+    fonts/                  # fuentes, si se incorporan
+    audio/                  # audio, si se incorpora
 ```
 
-Los nombres son una guía, no una obligación de crear todos esos archivos desde el primer día; las carpetas se extraen cuando haya lógica suficiente para justificarlas.
+Los directorios de `assets/images/` agrupan recursos visuales por su función:
+
+- `environments/regions/` contiene fondos y capas ambientales asociadas a los identificadores de `RegionId` (`prisons`, `caverns`, `thicket`, `mines`, `laboratory` y `core`). `environments/rooms/` contiene la ilustración de cada sección y `environments/doors/`, las puertas, que pueden compartir varias secciones.
+- `characters/` contiene retratos de personajes jugables y reclutables.
+- `enemies/` separa las fichas ilustradas por región. El Coloso va en `boss/` y los Pilares de contención u otras fichas que sean estructuras, en `structures/`.
+- `cards/equipment/` y `cards/consumables/` contienen las ilustraciones de las cartas de equipo y de un solo uso, respectivamente.
+- `icons/` se reserva para iconos pequeños de estados, secciones/salas e interfaz de combate; no para ilustraciones de tamaño completo.
+
+Los nombres de archivo deben derivarse de identificadores estables del catálogo cuando exista uno (por ejemplo, `short_sword` o `shadow_stalker`), no de nombres traducidos. `components/art.ts` relaciona cada id con su archivo por el nombre; `src/game/content/` no conoce las imágenes, y no se guardan imágenes ni componentes visuales en el modelo o en el estado persistido. Las reglas siguen funcionando con sus iconos provisionales mientras no haya arte.
+
+`fonts/` y `audio/` quedan como categorías posibles ya contempladas, no como parte de esta estructura de imágenes. Los directorios son una guía para organizar recursos y pueden permanecer vacíos hasta que se incorpore arte; no hace falta crear un directorio por cada personaje o carta.
 
 ## Límites entre módulos
 
@@ -55,9 +89,33 @@ Los enemigos son datos; el motor (`engine/combat.ts`) no conoce ningún enemigo 
 2. **Ficha** (`content/enemies.ts`): añade una entrada a `ENEMY_DEFINITIONS` con su categoría, su icono (la ilustración provisional del bestiario), la vida de cada parte, las acciones con su peso, la acción de Ira (`rageAction`, opcional) y el botín con sus pesos (`lootPool`, opcional). Los pesos son relativos: 33/33/33/1 equivale a 33%, 33%, 33% y 1%. Una parte con vida 0 no existe: no se muestra ni se puede apuntar, y sin cabeza el enemigo solo cae por el torso. Opcionales: `conditions` (estados con los que empieza cada combate, como Oculto), `rageOnPartLoss` (entra en Ira al perder una parte), `structure` (no actúa ni cuenta para ganar, como los pilares) y `onDefeat` (al caer, daña una parte de otra ficha y puede confundirla y enfurecerla, como la Purga).
 3. **Encuentros** (`content/events.ts`): añade el enemigo a los `encounters` del evento de combate donde aparece, con su peso. Si un evento tiene un solo enemigo posible no se gasta tirada para elegirlo, de modo que las semillas existentes siguen dando las mismas partidas.
 
-El bestiario incluye cualquier ficha que no sea una estructura (`BESTIARY_ENEMY_IDS`), sin más pasos.
+El bestiario incluye cualquier ficha que no sea una estructura (`BESTIARY_ENEMY_IDS`), sin más pasos. Su ilustración se añade aparte ([Cómo añadir una ilustración](#cómo-añadir-una-ilustración)).
 
 El jefe perseguidor es una ficha más (`PURSUER_BOSS_ID`); `run/run.ts` lo prepara a partir de ella: `getBossEncounter` para la irrupción y `getBossRoomEncounter` para su sala, con los dos pilares.
+
+## Cómo añadir una ilustración
+
+Basta con guardar la imagen, en WebP (recomendado) o PNG, en su carpeta con el nombre adecuado; `components/art.ts` lo encuentra solo. Sin archivo, las regiones y las puertas usan su ilustración de respaldo (`default`), y lo demás, el emoji.
+
+| Qué | Archivo en `assets/images/` | Tamaño recomendado | Dónde se ve |
+| --- | --- | --- | --- |
+| Enemigo por partes | `enemies/<carpeta>/<id>_head.webp`, `<id>_torso.webp`, `<id>_legs.webp` | 540 × 800 | Combate |
+| Enemigo entero | `enemies/<carpeta>/<id>.webp` | 800 × 1200 | Bestiario |
+| Fondo de región | `environments/regions/<región>.webp` | 1920 × 1080 | Fondo de página en exploración y combate |
+| Escena de región | `environments/regions/<región>_clear.webp`; sin ella se usa el fondo | 1920 × 1080 | Detrás de las rutas y de los enemigos |
+| Puerta o paso | `environments/doors/<nombre>.webp`, asignada a sus secciones en `ROOM_DOORS` (`components/art.ts`) | 480 × 710 | Salidas de la escena |
+| Personaje | `characters/<id>.webp`, con el id de `CHARACTER_DEFINITIONS`; el inicial usa `thief.webp` (`CHARACTER_FILES` en `components/art.ts`) | 480 × 710 | Tarjeta de party |
+| Sala | `environments/rooms/<tipo de sala>.webp` (por ejemplo, `prisons_cell`) | 400 × 400 | Modal de la sala |
+
+- Los ids son los de `ENEMY_DEFINITIONS`, `RegionId` y `RoomType`. La subcarpeta de un enemigo es solo para ordenar: el nombre del archivo no puede repetirse entre ellas.
+- Dibuja al enemigo una sola vez, en vertical y con proporción 2:3 (por ejemplo, 1600 × 2400), llenando casi todo el lienzo; de ese original salen la imagen entera y las capas. Los originales se guardan en `art/originals/`, fuera de `src/`, para que no se publiquen.
+- Si un enemigo solo tiene una de las dos formas, se usa esa en ambos sitios.
+- Las capas de un enemigo comparten **el mismo lienzo** y tienen fondo transparente. Se apilan torso, piernas y cabeza, de atrás adelante: lo que se vea al perder las piernas (los muñones) se dibuja en la capa del torso.
+- Una puerta se dibuja de frente, llenando el lienzo y con fondo transparente; la perspectiva la pone el juego. Lo que quede transparente, como el hueco entre barrotes, se ve oscuro. Un paso sin hoja (el de respaldo, las escaleras) se dibuja con su hueco ya relleno y se indica en `getDoorArt`.
+- Un personaje se dibuja de cuerpo entero, con la cabeza cerca del centro y a un 15–25% del borde superior: la tarjeta encuadra de la cabeza a la cintura.
+- Las ilustraciones de respaldo son `environments/regions/default.png` y `environments/doors/default.webp`; no las borres. La de región es transparente y se ve sobre el color de la región (`--region-backdrop`), así que sirve también de plantilla de perspectiva.
+- **Todas las escenas de región comparten la perspectiva de `prisons_clear`**, para que las puertas encajen en sus paredes. En un lienzo de 1920 × 1080: punto de fuga en (960, 387); el suelo se une a las paredes en las líneas de (829, 435) a (0, 736) y de (1091, 435) a (1920, 736); la pared del fondo ocupa de x = 833 a 1086 y de y = 150 a 430. En exploración solo se ve la franja de y = 90 a 800.
+- Al perder una parte desaparece su capa. Una imagen entera no cambia con el daño.
 
 ## Cómo añadir una sección o un evento
 

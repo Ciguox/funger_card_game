@@ -38,7 +38,7 @@ Cada piso pertenece a una **región**, que decide qué secciones pueden aparecer
 
 - Donde hay dos opciones, se sortea una con la misma probabilidad y la semilla de la partida. La Espesura puede salir en los pisos 2 y 3 de la misma partida.
 - Cada sección indica en qué regiones puede aparecer. Las Escaleras existen en todas.
-- Mientras no haya arte, cada región cambia el color del fondo y lleva los tonos cálidos de la interfaz (dorados, bordes y paneles) hacia su color: Prisiones conserva el ámbar de antorcha; Cavernas, azul pizarra; Espesura, verde musgo; Minas, cobre; Laboratorio, verde químico, y El núcleo, carmesí. Los colores de hambre, vida, cordura y peligro no cambian. Los colores de la región siguiente se aplican ya en las Escaleras que bajan a ella (Provisional).
+- Cada región cambia el color del fondo, salvo que tenga ilustración ([../interfaz/exploracion.md](../interfaz/exploracion.md#ilustraciones)), y lleva los tonos cálidos de la interfaz (dorados, bordes y paneles) hacia su color: Prisiones conserva el ámbar de antorcha; Cavernas, azul pizarra; Espesura, verde musgo; Minas, cobre; Laboratorio, verde químico, y El núcleo, carmesí. Los colores de hambre, vida, cordura y peligro no cambian. Los colores de la región siguiente se aplican ya en las Escaleras que bajan a ella (Provisional).
 
 Los enemigos de cada región y los de cada combate están en [enemigos.md](enemigos.md).
 
