@@ -774,8 +774,9 @@ function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyInte
   return finishIfNeeded(nextState);
 }
 
-function beginPlayerPhase(state: CombatState): CombatState {
-  let nextState = { ...state, phase: "player" as const, round: state.round + 1 };
+/** `arriving`: el jefe que irrumpe al acabar la ronda. Ocupa el sitio de los enemigos y el grupo actúa antes que él. */
+function beginPlayerPhase(state: CombatState, arriving: CombatSetupEnemy | null = null): CombatState {
+  let nextState: CombatState = { ...state, phase: "player", round: state.round + 1 };
   const party = nextState.party.map((member) => {
     const tick = tickBleedAndPoison({ ...member, defense: NO_DEFENSE }, true);
     const messages = [
@@ -801,7 +802,10 @@ function beginPlayerPhase(state: CombatState): CombatState {
       party: nextState.party.map((member) => member.id === character.id ? drawn.character : member),
     };
   }
-  return placeIllusions(prepareEnemyIntents(advanceLimbs(nextState)));
+  nextState = arriving
+    ? { ...nextState, enemies: makeEnemies(arriving, state.enemyHealthMultiplier), bossArrived: true, log: [...nextState.log, t.combat.messages.bossArrives] }
+    : advanceLimbs(nextState);
+  return placeIllusions(prepareEnemyIntents(nextState));
 }
 
 /** Las quemaduras causan un daño al azar (content/tuning.ts) a cada integrante afectado al comenzar la fase enemiga. */
@@ -831,10 +835,6 @@ export function resolveEnemyPhase(state: CombatState, pursuit?: BossPursuitSetup
   if (state.phase !== "enemy") return fail(state, t.combat.messages.enemyPhaseOnly);
   let nextState = applyBurns(state);
   if (nextState.phase !== "enemy") return { state: nextState, message: t.combat.messages.enemyPhaseEnded, succeeded: true };
-  if (pursuit && !state.bossArrived && pursuit.roundsElapsed + state.roundsCompleted + 1 >= pursuit.roundLimit) {
-    nextState = { ...nextState, enemies: makeEnemies(pursuit.boss, state.enemyHealthMultiplier), bossArrived: true, log: [...nextState.log, t.combat.messages.bossArrives] };
-    nextState = prepareEnemyIntents(nextState);
-  }
   for (const enemy of [...nextState.enemies]) {
     const currentEnemy = nextState.enemies.find((item) => item.id === enemy.id);
     if (!currentEnemy || currentEnemy.defeated || !currentEnemy.intent) continue;
@@ -849,7 +849,11 @@ export function resolveEnemyPhase(state: CombatState, pursuit?: BossPursuitSetup
     nextState = applyEnemyAction(nextState, currentEnemy.id, currentEnemy.intent);
     if (nextState.phase === "defeat" || nextState.phase === "victory") break;
   }
-  if (nextState.phase === "enemy") nextState = beginPlayerPhase({ ...nextState, roundsCompleted: nextState.roundsCompleted + 1 });
+  if (nextState.phase === "enemy") {
+    const roundsCompleted = nextState.roundsCompleted + 1;
+    const arrives = pursuit && !state.bossArrived && pursuit.roundsElapsed + roundsCompleted >= pursuit.roundLimit;
+    nextState = beginPlayerPhase({ ...nextState, roundsCompleted }, arrives ? pursuit.boss : null);
+  }
   return { state: nextState, message: t.combat.messages.enemyPhaseEnded, succeeded: true };
 }
 

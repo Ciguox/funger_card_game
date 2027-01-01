@@ -14,6 +14,7 @@ import { EmptyPartySlot, PartyCharacterCard } from "../../components/PartyCharac
 import { useStatusTransitions } from "../../components/statusEffects";
 import { AltarModal } from "./AltarModal";
 import { DoorScene, type SceneExit } from "./DoorScene";
+import { LookBack } from "./LookBack";
 import { usePlayTime } from "./usePlayTime";
 import { RecruitmentModal } from "./RecruitmentModal";
 import { InventoryModal } from "../inventory/InventoryModal";
@@ -93,7 +94,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
   const [restarting, setRestarting] = useState(false);
   const partyListRef = useRef<HTMLDivElement>(null);
   useFlip(partyListRef);
-  const statusTransitions = useStatusTransitions(run.party, { paused: run.status === "combat" || run.status === "boss_combat" });
+  const statusTransitions = useStatusTransitions(run.party, { paused: run.status !== "exploring" });
   const currentRoom = getRoom(run, run.currentRoomId);
   const modalRoom = getRoom(run, openRoomModalId);
   const recruitment = run.pendingRoomInteraction?.kind === "recruitment" ? run.pendingRoomInteraction : null;
@@ -101,10 +102,11 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
   const activeFloorIndex = currentRoom?.floor ?? 0;
   // El desgaste es igual en todas las salas: se explica una vez, en la primera sala sin combate.
   const explainWear = run.visitedRoomIds.filter((id) => !isCombatEvent(getRoom(run, id)!.event)).length === 1;
-  const isCombatStatus = run.status === "combat" || run.status === "boss_combat";
-  const isBossFight = run.status === "boss_combat";
+  const ambushed = run.status === "boss_ambush";
+  const isBossFight = run.status === "boss_combat" || ambushed;
+  const isCombatStatus = run.status === "combat" || isBossFight;
   const finished = run.status === "defeat" || run.status === "victory";
-  const encounter = isBossFight ? { enemies: getBossRoomEncounter(), nextSeed: run.seed }
+  const encounter = isBossFight ? { enemies: ambushed ? getBossEncounter() : getBossRoomEncounter(), nextSeed: run.seed }
     : currentRoom && run.status === "combat" ? getRoomEncounter(currentRoom.event, currentRoom.floor, run.seed) : null;
   // Las Escaleras ya muestran los colores del piso al que bajan.
   const activeRegion = run.dungeon.floors[currentRoom?.type === "stairs" ? activeFloorIndex + 1 : activeFloorIndex].region;
@@ -186,7 +188,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
     setSelectedConsumableId(null);
     setRoomInteractionMessage("");
     setRun(next);
-    setOpenRoomModalId(next.status === "combat" ? null : next.currentRoomId);
+    setOpenRoomModalId(next.status === "exploring" ? next.currentRoomId : null);
   }
 
   function onCombatFinished(result: "victory" | "defeat", party: CharacterState[], seed: number, roundsCompleted: number, bossDefeated: boolean, enemies: EnemyState[]) {
@@ -271,7 +273,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
       {isCombatStatus && currentRoom && encounter && (
         <div className="combat-embedded">
           <CombatScreen
-            key={`${currentRoom.id}-${run.roomsEntered}`}
+            key={`${currentRoom.id}-${run.roomsEntered}-${run.status}`}
             roomTitle={isBossFight ? t.enemies.pursuerBoss : `${t.exploration.floor(currentRoom.floor + 1)} · ${getRoomTypeName(currentRoom.type)}`}
             party={run.party}
             enemies={encounter.enemies}
@@ -281,6 +283,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
             pursuitBoss={getBossEncounter()[0]}
             enemyHealthMultiplier={getEnemyHealthMultiplier(run.difficulty)}
             isBossFight={isBossFight}
+            ambushed={ambushed}
             inventoryCount={run.inventory.length}
             onLootToInventory={storeCombatLoot}
             onFinish={onCombatFinished}
@@ -348,6 +351,8 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
             </div>
           </aside>
 
+          {!finished && <LookBack bossId={getBossEncounter()[0].definitionId} steps={run.bossPursuitRounds} limit={getBossRoundLimit(run.difficulty)} covered={openRoomModalId !== null} />}
+
           {!finished && explorationConsumables.length > 0 && <section className="panel hand-panel combat-hand exploration-consumable-hand" aria-label={t.exploration.provisions}>
             <div className="exploration-hand-heading"><h3>{t.exploration.provisions}</h3><p>{selectedConsumableId ? t.exploration.chooseTarget : t.exploration.selectCardAndTarget}</p></div>
             {roomInteractionMessage && <p className="room-interaction-message">{roomInteractionMessage}</p>}
@@ -359,8 +364,6 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
           </section>}
         </div>
       )}
-
-      {!isCombatStatus && !finished && <footer className="footer-note">{t.combat.pursuitStatus(run.bossPursuitRounds, getBossRoundLimit(run.difficulty))}</footer>}
 
       {openRoomModalId && modalRoom?.event === "altar" && <AltarModal
         run={run}

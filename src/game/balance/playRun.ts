@@ -23,7 +23,7 @@ export interface BalanceRun {
   combats: CombatRecord[];
   cardsPlayed: number;
   sacrifices: number;
-  /** Cómo se encontró al jefe: irrumpió en un combate o esperaba en su sala. */
+  /** Cómo se encontró al jefe: alcanzó al grupo o esperaba en su sala. */
   boss: "ambush" | "room" | null;
   /** Integrantes vivos al llegar a la sala del jefe. */
   partyAtBoss: number | null;
@@ -36,12 +36,16 @@ export function playRun(seed: number, difficulty: Difficulty): BalanceRun {
   const result: Omit<BalanceRun, "summary"> = { combats: [], cardsPlayed: 0, sacrifices: 0, boss: null, partyAtBoss: null, stalled: false };
 
   while (run.status !== "victory" && run.status !== "defeat") {
-    if (run.status === "combat" || run.status === "boss_combat") {
+    if (run.status === "combat" || run.status === "boss_combat" || run.status === "boss_ambush") {
       run = fight(run, result);
       continue;
     }
     const resolved = resolveInteraction(run);
     result.sacrifices += resolved.actions.filter((action) => action.kind === "sacrifice").length;
+    if (resolved.run.status === "boss_ambush") {
+      run = resolved.run;
+      continue;
+    }
     run = manageCards(resolved.run);
     if (getAvailableRoomIds(run).length > 0) {
       run = enterRoom(run, chooseRoom(run));
@@ -57,9 +61,10 @@ export function playRun(seed: number, difficulty: Difficulty): BalanceRun {
 
 function fight(run: RunState, result: Omit<BalanceRun, "summary">): RunState {
   const room = getRoom(run, run.currentRoomId)!;
-  const isBossFight = run.status === "boss_combat";
+  const ambushed = run.status === "boss_ambush";
+  const isBossFight = ambushed || run.status === "boss_combat";
   const boss = getBossEncounter()[0];
-  const encounter = isBossFight ? { enemies: getBossRoomEncounter(), nextSeed: run.seed } : getRoomEncounter(room.event, room.floor, run.seed);
+  const encounter = isBossFight ? { enemies: ambushed ? getBossEncounter() : getBossRoomEncounter(), nextSeed: run.seed } : getRoomEncounter(room.event, room.floor, run.seed);
   const outcome = playCombat(run.party, encounter.enemies, encounter.nextSeed, isBossFight, run.inventory.length, {
     roundsElapsed: run.bossPursuitRounds,
     roundLimit: getBossRoundLimit(run.difficulty),
@@ -74,7 +79,7 @@ function fight(run: RunState, result: Omit<BalanceRun, "summary">): RunState {
     damage: outcome.damage,
     deaths: state.party.filter((member) => !member.alive).length,
   });
-  if (state.bossArrived && !isBossFight) result.boss = "ambush";
+  if (ambushed || (state.bossArrived && !isBossFight)) result.boss = "ambush";
   const next = { ...run, inventory: [...run.inventory, ...outcome.stored] };
   if (outcome.stalled) {
     result.stalled = true;

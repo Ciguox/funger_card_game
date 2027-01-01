@@ -34,5 +34,5 @@ Reglas comunes:
 - La expedición continúa mientras quede al menos un integrante vivo.
 - Si todos los personajes mueren, termina el descenso.
 - El jugador puede **abandonar** la expedición en cualquier momento, también en combate. Cuenta como la derrota de todo el grupo, tenga la vida que tenga.
-- La victoria consiste en derrotar al jefe perseguidor, ya sea cuando irrumpe en un combate o en su sala, al final de la mazmorra ([jefe.md](jefe.md)).
+- La victoria consiste en derrotar al jefe perseguidor, ya sea cuando alcanza al grupo o en su sala, al final de la mazmorra ([jefe.md](jefe.md)).
 - Si un personaje huye tras el estado de Pánico, abandona la party y se lleva todo su mazo, equipo incluido.

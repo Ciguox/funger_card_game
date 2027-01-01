@@ -3,21 +3,26 @@ import { generateDungeon } from "../generation/map";
 import type { CardInstance, RunState } from "../model/types";
 import {
   createInitialRun,
+  dismissRoomInteraction,
   enterRoom,
   finishRoomCombat,
   getAvailableRoomIds,
+  getBossDistance,
   getBossRoundLimit,
   getExplorationConsumables,
   getInventoryEquipError,
   getRecruitError,
   getRecruitPayment,
   getRecruitmentCost,
+  getRoom,
   getRoomEncounter,
   resolveRoomInteraction,
   useExplorationConsumable,
 } from "./run";
 import { nextRandom } from "../engine/random";
 import { CHARACTER_DEFINITIONS } from "../content/characters";
+import { isCombatEvent } from "../content/rooms";
+import { enterDebugRoom } from "../debug/debug";
 
 function inventoryCard(definitionId: string, instanceId = `inventory-${definitionId}`): CardInstance {
   return { instanceId, definitionId, ownerId: "inventory" };
@@ -233,6 +238,77 @@ describe("armería", () => {
     // Los tentáculos no se nombran aparte en la causa de la derrota.
     const defeat = finishRoomCombat(run, "defeat", run.party, run.seed, 0, false, ["containment_pillar", "pursuer_boss", "shock_tentacle", "crushing_tentacle"]).defeat;
     expect(defeat?.enemyIds).toEqual(["containment_pillar", "pursuer_boss"]);
+  });
+});
+
+describe("el jefe alcanza al grupo", () => {
+  const LIMIT = getBossRoundLimit("medium");
+
+  /** Partida con una primera sala de ese tipo y el jefe a `away` pasos. */
+  function runBefore(combat: boolean, away: number): { run: RunState; roomId: string } {
+    for (let seed = 1; seed < 200; seed += 1) {
+      const run = createInitialRun(seed);
+      const roomId = getAvailableRoomIds(run).find((id) => isCombatEvent(getRoom(run, id)!.event) === combat);
+      if (roomId) return { run: { ...run, bossPursuitRounds: LIMIT - away }, roomId };
+    }
+    throw new Error("Ninguna semilla tiene esa sala");
+  }
+
+  it.each([[false, "sin combate"], [true, "de combate"]])("al entrar en una sala (combate: %s) ataca en lugar de lo que hubiera en ella", (combat) => {
+    const { run, roomId } = runBefore(combat, 1);
+    const next = enterRoom(run, roomId);
+    expect(next).toMatchObject({ status: "boss_ambush", currentRoomId: roomId, pendingRoomInteraction: null, roomsEntered: 1, bossPursuitRounds: LIMIT });
+    expect(next.visitedRoomIds).toEqual([roomId]);
+    expect(next.characterEncounters).toEqual({});
+    expect(getAvailableRoomIds(next)).toEqual([]);
+  });
+
+  it("un paso antes la sala es la de siempre", () => {
+    const { run, roomId } = runBefore(false, 2);
+    const next = enterRoom(run, roomId);
+    expect(next.status).toBe("exploring");
+    expect(next.pendingRoomInteraction).not.toBeNull();
+  });
+
+  it("si se pasa del límite en un evento, aparece al terminarlo", () => {
+    const whispers = { ...enterDebugRoom(createInitialRun(7), "prisons_corridor", "whispers"), bossPursuitRounds: LIMIT - 1 };
+    expect(whispers.pendingRoomInteraction?.kind).toBe("whispers");
+    expect(resolveRoomInteraction(whispers, { kind: "ignore" }).run.status).toBe("exploring");
+    expect(resolveRoomInteraction(whispers, { kind: "whisper", characterId: whispers.party[0].id }).run.status).toBe("boss_ambush");
+
+    const altar = { ...enterDebugRoom(createInitialRun(7), "prisons_corridor", "altar"), bossPursuitRounds: LIMIT };
+    expect(altar.status).toBe("exploring");
+    expect(dismissRoomInteraction(altar).status).toBe("boss_ambush");
+  });
+
+  it("una ofrenda a tiempo en el altar lo aleja y evita el ataque", () => {
+    const altar = { ...enterDebugRoom(createInitialRun(7), "prisons_corridor", "altar"), bossPursuitRounds: LIMIT - 1 };
+    const offered = resolveRoomInteraction(altar, { kind: "sacrifice", cardId: altar.party[0].deck[0].instanceId }).run;
+    expect(offered.bossPursuitRounds).toBeLessThan(LIMIT);
+    expect(dismissRoomInteraction(offered).status).toBe("exploring");
+  });
+
+  it("una acción rechazada no lo acerca ni lo hace aparecer", () => {
+    const altar = { ...enterDebugRoom(createInitialRun(7), "prisons_corridor", "altar"), bossPursuitRounds: LIMIT - 1 };
+    expect(resolveRoomInteraction(altar, { kind: "sacrifice", cardId: "no-existe" }).run).toBe(altar);
+  });
+
+  it("derrotarlo gana la partida; perder indica contra quién", () => {
+    const { run, roomId } = runBefore(false, 1);
+    const ambush = enterRoom(run, roomId);
+    expect(finishRoomCombat(ambush, "victory", ambush.party, ambush.seed, 5, true).status).toBe("victory");
+    const lost = finishRoomCombat(ambush, "defeat", [{ ...ambush.party[0], alive: false }], ambush.seed, 5, false, ["pursuer_boss", "shock_tentacle"]);
+    expect(lost).toMatchObject({ status: "defeat", defeat: { cause: "combat", enemyIds: ["pursuer_boss"] } });
+  });
+
+  it("si todo el grupo huye sin cordura al entrar, no llega a atacar", () => {
+    const { run, roomId } = runBefore(false, 1);
+    const fleeing = { ...run, party: run.party.map((member) => ({ ...member, sanityZeroRooms: 2, sanity: { ...member.sanity, current: 0 } })) };
+    expect(enterRoom(fleeing, roomId)).toMatchObject({ status: "defeat", defeat: { cause: "fled" } });
+  });
+
+  it("la distancia se da en metros, diez por paso, y no baja de 0", () => {
+    expect([getBossDistance(0, 50), getBossDistance(23, 50), getBossDistance(60, 50)]).toEqual([500, 270, 0]);
   });
 });
 

@@ -3,7 +3,7 @@ import { getCharacterArt } from "../../components/art";
 import { getCardDefinition } from "../../game/content/cards";
 import { getCharacterDefinition } from "../../game/content/characters";
 import type { PendingRoomInteraction, RecruitRequirement, RunState } from "../../game/model/types";
-import { getBetrayalDelay, getRecruitError, getRecruitmentCost, getRecruitPayment, getRecruitRequirements, getRoom, type RoomInteractionAction } from "../../game/run/run";
+import { getBetrayalDelay, getRecruitError, getRecruitmentCost, getRecruitPayment, getRecruitRequirements, getRoom, toMeters, type RoomInteractionAction } from "../../game/run/run";
 import { t } from "../../i18n";
 
 interface RecruitmentModalProps {
@@ -29,7 +29,7 @@ export function RecruitmentModal({ run, interaction, notice, message, onAction, 
 
   const betrayButton = (
     <button className="recruit-betray" onClick={() => onAction({ kind: "betray" })}>
-      <strong>{texts.betray}</strong><small>{texts.betrayDetails(getBetrayalDelay())}</small>
+      <strong>{texts.betray}</strong><small>{texts.betrayDetails(toMeters(getBetrayalDelay()))}</small>
     </button>
   );
 

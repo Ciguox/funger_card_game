@@ -4,7 +4,7 @@ import { GameCardFace } from "../../components/GameCardFace";
 import { motionMs } from "../../components/motion";
 import { EVENT_DEFINITIONS } from "../../game/content/events";
 import type { CardInstance, RunState } from "../../game/model/types";
-import { getBossRoundLimit, getSacrificeCandidates, getSacrificeDelay, getSacrificesLeft, getSacrificeTotal } from "../../game/run/run";
+import { getSacrificeCandidates, getSacrificeDelay, getSacrificesLeft, getSacrificeTotal, toMeters } from "../../game/run/run";
 import { t } from "../../i18n";
 import { CardPileView, groupCards, readDraggedCardIds, writeDraggedCardIds } from "../inventory/CardPileView";
 
@@ -97,9 +97,9 @@ export function AltarModal({ run, description, notice, onSacrifice, onClose }: A
                 </span>
               ))}
             </span>
-            <strong>{selectedIds.length > 0 ? texts.sacrifice(selectedIds.length, getSacrificeTotal(run, selectedIds)) : texts.hint}</strong>
+            <strong>{selectedIds.length > 0 ? texts.sacrifice(selectedIds.length, toMeters(getSacrificeTotal(run, selectedIds))) : texts.hint}</strong>
           </button>
-          <p role="status">{texts.left(left)} {t.combat.pursuitStatus(run.bossPursuitRounds, getBossRoundLimit(run.difficulty))}</p>
+          <p role="status">{texts.left(left)}</p>
           <button className="modal-continue-button" onClick={onClose}>{texts.leave}</button>
         </div>
         <div className="altar-cards">
@@ -116,7 +116,7 @@ export function AltarModal({ run, description, notice, onSacrifice, onClose }: A
                     cardClassName={(active) => active ? "altar-chosen" : ""}
                     dragInactive
                     copyLabel={texts.copyLabel}
-                    note={texts.delay(getSacrificeDelay(pile.definitionId))}
+                    note={texts.delay(toMeters(getSacrificeDelay(pile.definitionId)))}
                     onCardClick={(card) => toggle(card.instanceId)}
                     onCardDragStart={startDrag}
                     onCardDragEnd={() => setDragging(false)}

@@ -196,7 +196,7 @@ h2 { margin: 5px 0 0; font: 600 21px Georgia, serif; }
 @media (max-width: 620px) { .title-screen { padding: 36px 16px; }.title-screen::after { inset: 9px; }.title-tagline { margin-bottom: 30px; }.difficulty-options { grid-template-columns: 1fr; }.difficulty-option { padding: 12px 14px; }.difficulty-option-heading strong { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .title-atmosphere span { animation: none; }.difficulty-option, .title-start-button { transition: none; } }
 .exploration-board { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.party-travel-panel { grid-row: 2; }
+.party-travel-panel { grid-area: 2 / 1; }
 .route-tools { flex-wrap: wrap; justify-content: flex-end; }
 .map-open-button { padding: 7px 9px; font-size: 9px; }
 
@@ -831,7 +831,8 @@ body {
 .debug-resources input { width: 64px; }
 .debug-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .debug-chips button[aria-pressed="true"] { border-style: solid; background: #2c4a2c; color: #fff; }
-.debug-combat-bar { position: fixed; z-index: 60; bottom: 14px; left: 14px; display: flex; gap: 6px; }
+.debug-combat-bar { position: fixed; z-index: 60; bottom: 14px; left: 14px; display: flex; align-items: center; gap: 6px; }
+.debug-combat-bar span { padding: 5px 9px; background: #101a10; color: #b9e0b9; font: 11px ui-monospace, monospace; }
 
 /* Velocidad de animación «Sin animaciones»; «Rápida» se aplica desde components/motion.ts */
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
@@ -1180,3 +1181,87 @@ body {
 @keyframes history-step { from { opacity: 0; transform: translateX(-8px); } }
 @media (max-width: 720px) { .history-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }.history-layout .bestiary-list { grid-template-columns: 1fr; max-height: 24vh; }.history-facts { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .history-floor li { animation: none; } }
+
+/*
+ * Mirar atrás (LookBack). La escena conserva la proporción de la ilustración y cubre la pantalla. El jefe se ancla por los
+ * ojos, en el punto de fuga del pasillo, y crece con --size (fracción del alto de la escena).
+ *
+ * El giro son dos mitades en la misma dirección, unidas a oscuras: la pantalla (#root) sale por la izquierda mientras se
+ * funde a negro y el pasillo entra por la derecha. Van en los fotogramas, sin retardos, para que «Rápida» acelere ambas.
+ */
+/* No ocupa alto: se monta sobre el borde entre la party y la mano, centrado en su separación (16px en combate, 12px en exploración). */
+.look-back-bar { position: relative; z-index: 13; top: 8px; display: flex; height: 0; align-items: center; justify-content: center; pointer-events: none; }
+.look-back-bar > button { pointer-events: auto; }
+.exploration-board .look-back-bar { top: 6px; grid-area: 2 / 1; align-self: end; }
+.look-back-button { min-width: min(260px, 60%); padding: 6px 24px; border: 1px solid oklch(from #80663e l c calc(h + var(--ui-hue))); background: linear-gradient(90deg, transparent, #050408 25%, #050408 75%, transparent) color-mix(in srgb, oklch(from #2b241c l c calc(h + var(--ui-hue))), var(--region-glow) var(--surface-mix)); color: oklch(from #e6c47b l c calc(h + var(--ui-hue))); cursor: pointer; font: 600 15px Georgia, serif; letter-spacing: .06em; transition: border-color .15s, box-shadow .15s; }
+.look-back-button:is(:hover, :focus-visible):not(:disabled) { border-color: #e0b45e; box-shadow: 0 0 16px #c65a4e66; outline: none; }
+.tremor-a { animation: look-back-tremor-a 520ms linear; }
+.tremor-b { animation: look-back-tremor-b 520ms linear; }
+.look-back-button.danger { border-color: #c65a4e; color: #f0a79d; animation: look-back-danger 1.8s ease-in-out infinite; }
+.look-back-button:disabled { cursor: default; opacity: .5; }
+.look-back { position: fixed; z-index: 90; inset: 0; overflow: hidden; background: #050408; cursor: pointer; animation: look-back-darken 420ms linear; }
+.look-back > * { animation: look-back-enter 420ms linear; }
+.look-back.leaving { pointer-events: none; animation: look-back-lighten 420ms linear forwards; }
+.look-back.leaving > * { animation: look-back-exit 420ms linear forwards; }
+:root[data-look-back] { overflow-x: clip; }
+:root[data-look-back="open"] #root { animation: look-away 420ms linear forwards; }
+:root[data-look-back="leaving"] #root { animation: look-front 420ms linear; }
+.look-back-scene { --scene-height: max(100vh, 56.25vw); position: absolute; top: 50%; left: 50%; width: calc(var(--scene-height) * 16 / 9); height: var(--scene-height); transform: translate(-50%, -50%); background: radial-gradient(ellipse 34% 46% at 50% 38%, #050408 35%, #050408d9 62%, #050408b8), linear-gradient(0deg, #050408, #05040800 55%), var(--region-scene) center / cover; }
+.look-back-pursuer { --height: calc(var(--scene-height) * var(--size)); position: absolute; top: calc(40% - var(--height) * .29); left: calc(50% - var(--height) * .6747 * .628); width: calc(var(--height) * .6747); height: var(--height); transform-origin: 62.8% 29%; animation: look-back-sway 5s ease-in-out infinite; }
+.look-back-pursuer img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.look-back-body { opacity: var(--shown); filter: brightness(var(--light)) blur(var(--haze)); -webkit-mask-image: linear-gradient(#000 55%, transparent 97%); mask-image: linear-gradient(#000 55%, transparent 97%); }
+.look-back-eyes { position: absolute; inset: 0; animation: look-back-eyes 3.2s ease-in-out infinite; }
+/* El resplandor tiene un tamaño mínimo para que los ojos se vean también de lejos. */
+.look-back-eyes::before, .look-back-eyes::after { position: absolute; width: max(8px, 5%); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(#ff5a5a 12%, #d4202088 38%, transparent 70%); content: ""; }
+.look-back-eyes::before { top: 28.15%; left: 56.2%; }
+.look-back-eyes::after { top: 29.7%; left: 69.6%; }
+.look-back-copy { position: absolute; right: 0; bottom: 0; left: 0; display: grid; gap: 16px; justify-items: center; padding: 90px 20px 7vh; background: linear-gradient(0deg, #050408 25%, #050408b0 60%, transparent); text-align: center; }
+.look-back-copy p { margin: 0; color: #e6dccb; font: italic clamp(17px, 2.2vw, 24px) Georgia, serif; text-shadow: 0 0 6px #000, 0 1px 14px #000; }
+@keyframes look-back-darken { from { background-color: #05040800; animation-timing-function: ease-in; } 50%, to { background-color: #050408; } }
+@keyframes look-back-lighten { from, 50% { background-color: #050408; animation-timing-function: ease-out; } to { background-color: #05040800; } }
+@keyframes look-away { from { translate: 0; filter: blur(0); animation-timing-function: ease-in; } 50%, to { translate: -32vw; filter: blur(12px); } }
+@keyframes look-front { from, 50% { translate: -32vw; filter: blur(12px); animation-timing-function: ease-out; } to { translate: 0; filter: blur(0); } }
+@keyframes look-back-enter { from, 50% { translate: 32vw; opacity: 0; filter: blur(12px); animation-timing-function: ease-out; } to { translate: 0; opacity: 1; filter: blur(0); } }
+@keyframes look-back-exit { from { translate: 0; opacity: 1; filter: blur(0); animation-timing-function: ease-in; } 50%, to { translate: 32vw; opacity: 0; filter: blur(12px); } }
+/* Dos nombres para la misma sacudida: cambiar de uno a otro la repite. */
+@keyframes look-back-tremor-a { 0%, 100% { translate: 0; } 12%, 44%, 76% { translate: -3px 1px; } 28%, 60% { translate: 3px -1px; } 90% { translate: 1px; } }
+@keyframes look-back-tremor-b { 0%, 100% { translate: 0; } 12%, 44%, 76% { translate: -3px 1px; } 28%, 60% { translate: 3px -1px; } 90% { translate: 1px; } }
+@keyframes look-back-fade { from { opacity: 0; } }
+@keyframes look-back-fade-out { to { opacity: 0; } }
+@keyframes look-back-sway { 50% { transform: scale(1.025) rotate(.6deg); } }
+@keyframes look-back-eyes { 50% { opacity: .55; } }
+@keyframes look-back-danger { 50% { box-shadow: 0 0 12px #c65a4eaa; } }
+@media (prefers-reduced-motion: reduce) { .look-back > *, .look-back.leaving > *, :root[data-look-back] #root, .look-blocked, .look-blocked > *, .tremor-a, .tremor-b, .look-back-pursuer, .look-back-eyes, .look-back-button.danger { animation: none; }.look-back { animation: look-back-fade 420ms; }.look-back.leaving { animation: look-back-fade-out 420ms forwards; } }
+
+/*
+ * Con el jefe delante no se puede mirar atrás: la pantalla empieza a girar, sus tentáculos entran por los bordes y la
+ * devuelven a su sitio. El estilo sin animación es el momento en que cierran el paso. --limb es el alto de su lienzo.
+ */
+.look-blocked, .boss-intro { --limb: max(min(110vh, 95vw), 70vh); }
+.look-blocked { position: fixed; z-index: 90; inset: 0; display: grid; overflow: hidden; place-items: center; background: #050408b8; animation: look-blocked-dark 1500ms linear; }
+.look-blocked > p { position: relative; margin: 0; padding: 0 24px; color: #f0e6d5; font: italic clamp(19px, 2.6vw, 30px) Georgia, serif; text-align: center; text-shadow: 0 0 8px #000, 0 2px 18px #000; animation: look-blocked-text 1500ms linear; }
+.blocking-limb { --from: -45vw; position: absolute; width: calc(var(--limb) * 1.052); height: var(--limb); max-width: none; filter: drop-shadow(0 0 18px #000); animation: blocking-limb 1500ms linear; }
+.blocking-limb-1 { --from: 45vw; top: -2%; right: calc(var(--limb) * -.64); }
+.blocking-limb-2 { bottom: -4%; left: calc(var(--limb) * -.69); }
+.blocking-limb-3 { --from: 45vw; right: calc(var(--limb) * -.72); bottom: -4%; }
+.blocking-limb-4 { top: -2%; left: calc(var(--limb) * -.69); }
+:root:not([data-motion="off"]) :is(.look-blocked, .look-blocked > *) { animation-fill-mode: forwards; }
+:root[data-look-back="blocked"] #root { animation: look-blocked-turn 1500ms linear; }
+@keyframes look-blocked-dark { from { background-color: #05040800; } 22%, 62% { background-color: #050408b8; } to { background-color: #05040800; } }
+@keyframes look-blocked-text { from, 20% { opacity: 0; } 32%, 80% { opacity: 1; } to { opacity: 0; } }
+@keyframes blocking-limb { from, 8% { translate: var(--from); animation-timing-function: cubic-bezier(.2, .9, .3, 1); } 30% { translate: 0; } 40% { translate: calc(var(--from) * -.05) 6px; } 52% { translate: 0; } 64% { translate: calc(var(--from) * -.04) -5px; } 76% { translate: 0; animation-timing-function: ease-in; } to { translate: var(--from); } }
+@keyframes look-blocked-turn { from { translate: 0; filter: blur(0); animation-timing-function: ease-in; } 22% { translate: -16vw; filter: blur(7px); } 30% { translate: -13vw; filter: blur(5px); } 36% { translate: -15vw; filter: blur(6px); animation-timing-function: cubic-bezier(.5, 0, .2, 1); } 66% { translate: 1vw; filter: blur(1px); } 76%, to { translate: 0; filter: blur(0); } }
+
+/* El jefe alcanza al grupo (BossArrival): de negro, sale de la oscuridad hacia el jugador. */
+.boss-intro { position: fixed; z-index: 90; inset: 0; overflow: hidden; background: #050408; animation: look-back-fade 420ms ease-in; }
+.boss-intro .look-back-scene { animation: boss-intro-lunge 1100ms cubic-bezier(.2, .7, .2, 1); }
+/* Los tentáculos lo rodean todo cuando ya se ve al jefe y no se retiran hasta que se le hace frente. */
+.boss-intro .blocking-limb { animation: limb-surround 1400ms linear; }
+.boss-intro.leaving .blocking-limb { animation: limb-retreat 420ms ease-in forwards; }
+@keyframes limb-surround { from, 38% { translate: var(--from); animation-timing-function: cubic-bezier(.2, .9, .3, 1); } 62% { translate: 0; } 74% { translate: calc(var(--from) * -.05) 6px; } 87% { translate: calc(var(--from) * .02) -4px; } to { translate: 0; } }
+@keyframes limb-retreat { to { translate: var(--from); } }
+.boss-intro .look-back-copy h2 { margin: 0; color: #f3e6cf; font: 600 clamp(24px, 4vw, 42px) Georgia, serif; text-shadow: 0 0 8px #000, 0 2px 20px #000; }
+.boss-intro .modal-continue-button { padding: 11px 24px; font-size: 13px; }
+.boss-intro.leaving { pointer-events: none; animation: look-back-fade-out 420ms ease-out forwards; }
+@keyframes boss-intro-lunge { from { scale: .35; filter: brightness(0); } 40% { filter: brightness(.35); } to { scale: 1; filter: brightness(1); } }
+@media (prefers-reduced-motion: reduce) { .boss-intro .look-back-scene, .boss-intro .blocking-limb, .boss-intro.leaving .blocking-limb { animation: none; } }

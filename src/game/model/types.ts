@@ -270,7 +270,8 @@ export interface RunState {
   recruitedCharacterIds: string[];
   /** Personajes traicionados (devorados por el jefe): no vuelven a aparecer. */
   betrayedCharacterIds: string[];
-  status: "exploring" | "combat" | "boss_combat" | "boss_reached" | "victory" | "defeat";
+  /** `boss_ambush`: el jefe ha alcanzado al grupo fuera de un combate y lo ataca en la sala en la que está. */
+  status: "exploring" | "combat" | "boss_combat" | "boss_ambush" | "boss_reached" | "victory" | "defeat";
   /** Cómo se perdió la partida; solo en las derrotas. */
   defeat?: RunDefeat;
   /** Se usaron herramientas de depuración: el resultado no cuenta para el balance. */

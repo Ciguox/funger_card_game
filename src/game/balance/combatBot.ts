@@ -68,7 +68,7 @@ export function playCombat(party: readonly CharacterState[], enemies: CombatSetu
     const health = new Map(ended.state.party.map((member) => [member.id, member.health.current]));
     state = discardDeadHands(resolveEnemyPhase(ended.state, pursuit).state);
     const lost = state.party.reduce((sum, member) => sum + Math.max(0, (health.get(member.id) ?? 0) - member.health.current), 0);
-    const source = state.bossArrived ? pursuit.boss.definitionId : encounterId;
+    const source = ended.state.bossArrived ? pursuit.boss.definitionId : encounterId;
     damage[source] = (damage[source] ?? 0) + lost;
   }
   return { state, stored, cardsPlayed, damage, stalled: state.phase === "player" };

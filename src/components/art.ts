@@ -25,6 +25,8 @@ const ENEMY_FILES: Record<string, string> = {
   burning_tentacle: "colosus_tentacle_2",
   crushing_tentacle: "colosus_tentacle_3",
   constricting_tentacle: "colosus_tentacle_4",
+  pursuer_boss_far: "colosus_far",
+  pursuer_boss_far_eyes: "colosus_far_eyes",
 };
 
 /** Ilustración de respaldo de las puertas y de las regiones. */
@@ -49,6 +51,11 @@ export interface EnemyArtLayer {
 
 function findEnemyArt(name: string): string | undefined {
   return ENEMY_ART[ENEMY_FILES[name] ?? name];
+}
+
+/** El jefe visto de lejos, al mirar atrás: el cuerpo y, en otra capa del mismo lienzo, los ojos. */
+export function getDistantArt(bossId: string, layer: "body" | "eyes"): string | undefined {
+  return findEnemyArt(layer === "body" ? `${bossId}_far` : `${bossId}_far_eyes`);
 }
 
 /** Capa de una extremidad, con el mismo lienzo que el cuerpo de su dueño. */

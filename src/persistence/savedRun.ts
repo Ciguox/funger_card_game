@@ -37,7 +37,7 @@ export function saveRun(run: RunState, playedMs: number): void {
     return;
   }
   const saved = store.get();
-  const inCombat = run.status === "combat" || run.status === "boss_combat";
+  const inCombat = run.status === "combat" || run.status === "boss_combat" || run.status === "boss_ambush";
   if (inCombat && saved && saved !== "unreadable" && saved.run.status === run.status && saved.run.currentRoomId === run.currentRoomId && saved.run.seed === run.seed && saved.run.dungeon.seed === run.dungeon.seed) return;
   store.set({ version: SAVE_VERSION, run, playedMs });
 }
@@ -68,7 +68,7 @@ function isPlayable(run: RunState): boolean {
     && [run.visitedRoomIds, run.completedRoomIds, run.revealedRoomIds, run.recruitedCharacterIds, run.betrayedCharacterIds].every(Array.isArray)
     && [run.seed, run.dungeon.seed, run.roomsEntered, run.bossPursuitRounds, run.fledCount, run.deathCount].every(Number.isFinite)
     && ["easy", "medium", "hard"].includes(run.difficulty)
-    && ["exploring", "combat", "boss_combat"].includes(run.status)
+    && ["exploring", "combat", "boss_combat", "boss_ambush"].includes(run.status)
     && typeof run.characterEncounters === "object"
     && hasCards(run.inventory)
     && run.party.length > 0

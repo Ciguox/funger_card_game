@@ -9,7 +9,7 @@ Fuera de combate, el botón **🛠 Depuración** (abajo a la izquierda) o la tec
 - **Semilla** de la partida, con un botón para copiarla.
 - **Grupo:** vida, hambre y cordura de cada integrante (la vida no baja de 1, porque fuera de combate solo mata el hambre) y los estados, que se ponen y quitan con un clic. Poner un estado solo lo marca: no aplica el efecto que tiene al recibirse, como la vida máxima que quita Huesos rotos.
 - **Inventario:** añade cualquier carta del catálogo.
-- **Jefe:** adelanta o retrasa el contador de pasos (−10, −1, +1, +10), sin bajar de 0.
+- **Jefe:** muestra a cuántos metros está y lo acerca o aleja (−100, −10, +10, +100), hasta la distancia inicial. En combate, la distancia se lee junto a los botones de ganar y perder. Es el único sitio donde se ve durante la partida.
 - **Sala:** entra en cualquier sección y evento de la región del piso (por ejemplo, «Pasillo · Altar»). Sustituye a la sala actual o, en la entrada y en las Escaleras, a la primera a la que llevan. No aplica desgaste ni sangrado ni cuenta como sala nueva, así que se puede repetir. Para probar otra región, primero hay que ir a su piso.
 - **Ir a:** la entrada de cualquier piso (sus Escaleras de llegada) o la sala del jefe.
 
@@ -64,7 +64,7 @@ npm.cmd run balance -- --set tuning.boss.pursuitLimits.hard=30 --set "enemies.*.
 | `--set ruta=valor` | Cambia un valor numérico solo en esa ejecución; se puede repetir. Raíces: `tuning`, `cards`, `characters`, `enemies`, `actions`, `events` y `rooms`. `*` recorre todas las claves y `x0.8` multiplica el valor actual. |
 | `--json archivo` | Guarda todas las partidas para analizarlas aparte. |
 
-Muestra la tasa de victoria con su margen de error, el piso y la causa de las derrotas, cómo se encuentra al jefe, sus pasos frente al límite, salas, combates, cartas jugadas, reclutados, Altar, Traición y puntuación; y, por enemigo, la vida perdida, los muertos y las derrotas por combate. La vida perdida se atribuye al encuentro completo, con su sangrado, veneno y quemaduras.
+Muestra la tasa de victoria con su margen de error, el piso y la causa de las derrotas, cómo se encuentra al jefe, sus pasos frente al límite (un paso son 10 metros), salas, combates, cartas jugadas, reclutados, Altar, Traición y puntuación; y, por enemigo, la vida perdida, los muertos y las derrotas por combate. La vida perdida se atribuye al encuentro completo, con su sangrado, veneno y quemaduras.
 
 - **Código:** `game/balance/` (`combatBot`, `explorationBot`, `playRun`, `report` y `overrides`) y `scripts/balance.mjs`. La aplicación no lo importa, así que no va en la compilación.
 - **El bot** sigue reglas sencillas: concentra los ataques en el enemigo que más daño evita, busca el camino más corto para derrotarlo, bloquea según las intenciones visibles, recluta siempre que puede, evita los combates caros y usa las provisiones sin desperdiciarlas. No mira lo que un jugador no ve: a quién apunta cada enemigo, qué copia es una ilusión ni el evento de una sala sin revelar.

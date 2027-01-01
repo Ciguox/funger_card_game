@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { CARD_DEFINITIONS } from "../../game/content/cards";
 import { addInventoryCard, enterDebugRoom, getDebugRooms, jumpToBoss, jumpToFloor, setResource, shiftBossRounds, toggleCondition } from "../../game/debug/debug";
 import type { ConditionId, ResourceKind, RunState } from "../../game/model/types";
-import { getBossRoundLimit } from "../../game/run/run";
+import { getBossDistance, getBossRoundLimit, toMeters } from "../../game/run/run";
 import { t } from "../../i18n";
 
 const RESOURCES: ResourceKind[] = ["health", "hunger", "sanity"];
@@ -83,10 +83,11 @@ export function DebugPanel({ run, onChange, onEnterRoom }: DebugPanelProps) {
             <button onClick={() => onChange(addInventoryCard(run, cardId))}>{t.debug.addCard}</button>
           </div>
 
-          <h3>{t.debug.boss(run.bossPursuitRounds, getBossRoundLimit(run.difficulty))}</h3>
+          <h3>{t.debug.boss(getBossDistance(run.bossPursuitRounds, getBossRoundLimit(run.difficulty)))}</h3>
           <div className="debug-row">
-            {[-10, -1, 1, 10].map((delta) => (
-              <button key={delta} onClick={() => onChange(shiftBossRounds(run, delta))}>{delta > 0 ? `+${delta}` : delta}</button>
+            {/* En metros de distancia: al restar, el jefe avanza. */}
+            {[10, 1, -1, -10].map((delta) => (
+              <button key={delta} onClick={() => onChange(shiftBossRounds(run, delta))}>{delta > 0 ? `−${toMeters(delta)}` : `+${toMeters(-delta)}`}</button>
             ))}
           </div>
 

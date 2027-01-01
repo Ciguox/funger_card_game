@@ -103,6 +103,7 @@ Basta con guardar la imagen, en WebP (recomendado) o PNG, en su carpeta con el n
 | --- | --- | --- | --- |
 | Enemigo por partes | `enemies/<carpeta>/<id>_head.webp`, `<id>_torso.webp`, `<id>_legs.webp` | 540 × 800 | Combate |
 | Enemigo entero | `enemies/<carpeta>/<id>.webp` | 800 × 1200 | Bestiario |
+| El jefe al mirar atrás | `boss/colosus_far.webp` y, con el mismo lienzo, `boss/colosus_far_eyes.webp`, asignadas en `ENEMY_FILES`; los ojos deben seguir en el mismo punto, al que se ancla la vista (`.look-back-pursuer`) | 477 × 707; mejor el doble | «Mirar atrás» |
 | Extremidades de un enemigo | Una capa para el cuerpo y otra por extremidad, asignadas en `ENEMY_FILES` (`components/art.ts`); el Coloso usa `boss/colosus_body.webp` y `boss/colosus_tentacle_1…4.webp`, y `boss/colosus.webp` entero | 745 × 708 | Combate y bestiario |
 | Fondo de región | `environments/regions/<región>.webp` | 1920 × 1080 | Fondo de página en exploración y combate |
 | Escena de región | `environments/regions/<región>_clear.webp`; sin ella se usa el fondo | 1920 × 1080 | Detrás de las rutas y de los enemigos |

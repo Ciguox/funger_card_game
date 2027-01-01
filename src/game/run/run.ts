@@ -110,19 +110,31 @@ export function enterRoom(run: RunState, roomId: string): RunState {
     }
     return [{ ...character, hunger: { ...character.hunger, current: hunger }, sanity: { ...character.sanity, current: sanity }, sanityZeroRooms }];
   });
-  const opened = openRoom(decayRoll ? { ...run, seed: decayRoll.seed } : run, room);
+  const entering = { ...run, seed: decayRoll?.seed ?? run.seed, bossPursuitRounds: run.bossPursuitRounds + TUNING.boss.stepsPerRoom };
+  // Si el jefe alcanza al grupo, lo que hubiera en la sala ya no llega a ocurrir.
+  const opened = isBossUponParty(entering)
+    ? confrontBoss({ ...entering, currentRoomId: room.id, visitedRoomIds: [...run.visitedRoomIds, room.id] })
+    : openRoom(entering, room);
   return {
     ...opened,
     party,
     fledCount,
     deathCount,
     roomsEntered,
-    bossPursuitRounds: run.bossPursuitRounds + TUNING.boss.stepsPerRoom,
     ...(party.some((character) => character.alive) ? {} : {
       status: "defeat",
       defeat: { cause: fledCount > run.fledCount ? "fled" : "combat", enemyIds: [] },
     }),
   };
+}
+
+function isBossUponParty(run: RunState): boolean {
+  return run.bossPursuitRounds >= getBossRoundLimit(run.difficulty);
+}
+
+/** El jefe ataca en la sala actual si ya ha alcanzado al grupo y este no está en mitad de un evento. */
+function confrontBoss(run: RunState): RunState {
+  return run.status === "exploring" && run.currentRoomId && !run.pendingRoomInteraction && isBossUponParty(run) ? { ...run, status: "boss_ambush" } : run;
 }
 
 /** Sitúa al grupo en la sala y prepara su evento, sin el desgaste ni el sangrado de entrar en ella. */
@@ -369,7 +381,7 @@ export function resolveRoomInteraction(run: RunState, action: RoomInteractionAct
   const steps = getChoiceSteps(run, action);
   // El jefe avanza antes de aplicar la opción, para que un retraso cuente entero al principio de la partida.
   const result = applyRoomInteraction(steps > 0 ? { ...run, bossPursuitRounds: run.bossPursuitRounds + steps } : run, action);
-  return result.succeeded ? result : { ...result, run };
+  return result.succeeded ? { ...result, run: confrontBoss(result.run) } : { ...result, run };
 }
 
 /** Pasos que avanza el jefe al elegir esa opción. Las cartas de un mismo altar cuentan como una sola. */
@@ -476,7 +488,7 @@ function sacrificeCard(run: RunState, cardId: string): RoomInteractionResult {
   const next = delayBoss(removeCards(run, [cardId]), delay);
   return {
     run: { ...next, pendingRoomInteraction: sacrificed >= TUNING.altar.maxCards ? null : { ...pending, sacrificed } },
-    message: t.runMessages.sacrificed(getCardDefinition(card.definitionId).name, delay),
+    message: t.runMessages.sacrificed(getCardDefinition(card.definitionId).name, toMeters(delay)),
     succeeded: true,
   };
 }
@@ -492,7 +504,7 @@ function betrayCharacter(run: RunState): RoomInteractionResult {
     : member);
   return {
     run: { ...delayBoss(run, TUNING.betrayal.delay), party, characterEncounters, betrayedCharacterIds: [...run.betrayedCharacterIds, character.id], pendingRoomInteraction: { ...pending, nodeId: null } },
-    message: t.runMessages.betrayed(character.name, getBetrayalDelay()),
+    message: t.runMessages.betrayed(character.name, toMeters(getBetrayalDelay())),
     succeeded: true,
   };
 }
@@ -502,7 +514,7 @@ function makeInventoryCard(roomId: string, definitionId: string, index = 0): Car
 }
 
 export function dismissRoomInteraction(run: RunState): RunState {
-  return run.pendingRoomInteraction ? { ...run, pendingRoomInteraction: null } : run;
+  return run.pendingRoomInteraction ? confrontBoss({ ...run, pendingRoomInteraction: null }) : run;
 }
 
 export function equipInventoryCard(run: RunState, inventoryCardId: string, characterId: string): RunState {
@@ -614,6 +626,18 @@ export function setRunDifficulty(run: RunState, difficulty: Difficulty): RunStat
   return { ...run, difficulty };
 }
 
+/** Lo que avanza el jefe con cada paso. El motor cuenta pasos; al jugador se le habla siempre en metros. */
+const METERS_PER_STEP = 10;
+
+export function toMeters(steps: number): number {
+  return steps * METERS_PER_STEP;
+}
+
+/** Metros que separan al jefe del grupo. No se muestran al jugar: solo los da la depuración o un evento que los revele. */
+export function getBossDistance(steps: number, limit: number): number {
+  return toMeters(Math.max(0, limit - steps));
+}
+
 /** Pasos del contador con los que irrumpe el jefe. */
 export function getBossRoundLimit(difficulty: Difficulty): number {
   return TUNING.boss.pursuitLimits[difficulty];
@@ -642,7 +666,7 @@ export function finishRoomCombat(
   const reward = room && effect?.kind === "combat" && effect.reward && result === "victory" && !bossDefeated
     ? getEventInteraction({ ...run, seed }, room, effect.reward)
     : null;
-  return {
+  return confrontBoss({
     ...run,
     seed: reward?.seed ?? seed,
     // Los muertos en combate salen del grupo con sus cartas.
@@ -660,7 +684,7 @@ export function finishRoomCombat(
         enemyIds: [...new Set(remainingEnemyIds)].filter((id) => !getEnemyDefinition(id).limb),
       },
     } : {}),
-  };
+  });
 }
 
 export function reachBoss(run: RunState): RunState {
@@ -680,7 +704,7 @@ export function getBossEncounter(): CombatSetupEnemy[] {
   return [{ id: "pursuer-boss", definitionId: boss.id, name: boss.name, parts: { ...boss.parts } }];
 }
 
-/** En su sala, el jefe lucha entre dos pilares de contención; cuando irrumpe en otro combate llega solo. */
+/** En su sala, el jefe lucha entre dos pilares de contención; cuando alcanza al grupo llega solo. */
 export function getBossRoomEncounter(): CombatSetupEnemy[] {
   const pillar = getEnemyDefinition(CONTAINMENT_PILLAR_ID);
   const pillars = [1, 2].map((index) => ({ id: `containment-pillar-${index}`, definitionId: pillar.id, name: pillar.name, parts: { ...pillar.parts } }));

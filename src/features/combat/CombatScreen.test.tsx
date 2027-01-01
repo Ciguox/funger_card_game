@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ConditionId } from "../../game/model/types";
-import { createCharacterState, getBossRoomEncounter } from "../../game/run/run";
+import { createCharacterState, getBossEncounter, getBossRoomEncounter } from "../../game/run/run";
 import { CombatScreen } from "./CombatScreen";
 
 afterEach(() => vi.useRealTimers());
@@ -37,6 +37,81 @@ describe("tiradas visibles", () => {
     expect(container.querySelector(".roll-blocker")).toBeNull();
     expect(screen.getAllByRole("button", { name: /Espada corta/ })).toHaveLength(handSize - 1);
     expect(screen.getByText("Descarte").nextElementSibling?.textContent).toBe("1");
+  });
+});
+
+describe("el jefe alcanza al grupo", () => {
+  function renderPursuit(options: { pursuitRounds?: number; ambushed?: boolean } = {}) {
+    const { pursuitRounds = 49, ambushed = false } = options;
+    return render(
+      <CombatScreen
+        roomTitle="Sala"
+        party={[createCharacterState("hero", "Explorador", ["short_sword", "short_sword", "short_sword"])]}
+        enemies={ambushed ? getBossEncounter() : [{ id: "enemy", definitionId: "zombie", name: "Zombi", parts: { head: 1, torso: 6, legs: 3 } }]}
+        seed={1729}
+        pursuitRounds={pursuitRounds}
+        pursuitLimit={50}
+        pursuitBoss={getBossEncounter()[0]}
+        isBossFight={ambushed}
+        ambushed={ambushed}
+        inventoryCount={0}
+        onLootToInventory={() => false}
+        onFinish={() => {}}
+      />,
+    );
+  }
+  const intro = () => screen.queryByRole("dialog", { name: "El Coloso te ha alcanzado" });
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  const isDisabled = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name }).disabled;
+
+  it("la distancia no se ve en números, solo mirando atrás, que conserva la carta elegida", () => {
+    vi.useFakeTimers();
+    const { container } = renderPursuit({ pursuitRounds: 23 });
+    expect(container.textContent).not.toMatch(/metros|pasos/);
+    fireEvent.click(screen.getAllByRole("button", { name: /Espada corta/ })[0]);
+    click("Mirar atrás");
+    expect(screen.getByText("Hay una forma detrás de esos ojos.")).toBeTruthy();
+    click("Volver la vista");
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(container.querySelector(".playable-card.selected")).not.toBeNull();
+    expect(screen.getByText("Ronda 01")).toBeTruthy();
+  });
+
+  it("antes de irrumpir se ve el final de la ronda, y el combate espera a que se le haga frente", () => {
+    vi.useFakeTimers();
+    renderPursuit();
+    click("Terminar fase");
+    expect(intro()).toBeNull();
+    expect(screen.getByRole("heading", { name: "Zombi" })).toBeTruthy();
+    expect(isDisabled("Resolviendo enemigos…")).toBe(true);
+    expect(isDisabled("Mirar atrás")).toBe(true);
+
+    act(() => { vi.advanceTimersByTime(1600); });
+    expect(intro()!.textContent).toContain("Aplasta a los enemigos y ocupa su lugar.");
+    expect(intro()!.querySelectorAll(".blocking-limb")).toHaveLength(4);
+    act(() => { vi.advanceTimersByTime(20000); });
+    expect(intro()).not.toBeNull();
+
+    click("Hacerle frente");
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(intro()).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Zombi" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "El Coloso" })).toBeTruthy();
+    expect(screen.getByText("Ronda 02")).toBeTruthy();
+    expect(isDisabled("Terminar fase")).toBe(false);
+    click("Mirar atrás");
+    expect(screen.getByText("Sus tentáculos te cierran el paso.")).toBeTruthy();
+  });
+
+  it("fuera de un combate se presenta antes de empezar, sin hablar de pilares", () => {
+    vi.useFakeTimers();
+    renderPursuit({ ambushed: true, pursuitRounds: 50 });
+    expect(intro()!.textContent).toContain("Ya no queda distancia entre vosotros.");
+    fireEvent.keyDown(window, { key: "Escape" });
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(intro()).toBeNull();
+    expect(screen.getByText("Ronda 01")).toBeTruthy();
+    expect(screen.getByText(/El Coloso te ha alcanzado\. Solo cae/)).toBeTruthy();
   });
 });
 

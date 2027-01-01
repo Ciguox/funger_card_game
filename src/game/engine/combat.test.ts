@@ -472,6 +472,23 @@ describe("el Coloso", () => {
     expect(limb(arrived, "shock_tentacle").parts.torso.max).toBe(15);
   });
 
+  it("irrumpe al acabar la ronda: los enemigos terminan su fase y el grupo actúa antes que él", () => {
+    const zombie: CombatSetupEnemy = { id: "zombie", definitionId: "zombie", name: "Zombi", parts: { head: 1, torso: 6, legs: 3 } };
+    const pursuit = { roundLimit: 40, boss: getBossEncounter()[0] };
+    const ended = endPlayerPhase(startCombat([{ id: "hero", name: "Explorador", deck: [], health: 200, maxHealth: 200 }], [zombie], 1729)).state;
+    const alone = resolveEnemyPhase(ended).state;
+    const before = resolveEnemyPhase(ended, { ...pursuit, roundsElapsed: 38 }).state;
+    expect(before).toEqual(alone);
+
+    const arrived = resolveEnemyPhase(ended, { ...pursuit, roundsElapsed: 39 }).state;
+    expect(arrived).toMatchObject({ phase: "player", round: 2, roundsCompleted: 1, bossArrived: true });
+    // El grupo solo ha recibido lo que hizo el zombi.
+    expect(arrived.party[0].health).toEqual(alone.party[0].health);
+    expect(arrived.log.slice(0, alone.log.length)).toEqual(alone.log);
+    // Llega como empieza cualquier combate contra él: dos tentáculos preparados y dos recargando.
+    expect(["shock_tentacle", "burning_tentacle", "crushing_tentacle", "constricting_tentacle"].map((id) => limb(arrived, id).intent !== null)).toEqual([true, true, false, false]);
+  });
+
   it("un integrante confuso no puede usar cartas y se explica por qué", () => {
     const { card, state } = createBossRoom({});
     const confused: CombatState = { ...state, party: state.party.map((member) => ({ ...member, conditions: ["confused"] })) };

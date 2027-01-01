@@ -8,7 +8,7 @@
 
 Un roguelite de construcción de mazos sobre un grupo de aventureros que desciende por una mazmorra. En el camino, el jugador combate monstruos, atraviesa eventos y encuentra objetos y cartas. La supervivencia depende tanto de ganar los combates como de administrar la vida, el hambre y la cordura de cada integrante.
 
-El grupo intenta huir de la mazmorra, pero algo grande y poderoso lo persigue y lo obliga a adentrarse cada vez más. La partida se gana al derrotar a ese jefe perseguidor ([jefe.md](jefe.md)), ya sea cuando irrumpe en un combate o en su sala, al final de la mazmorra.
+El grupo intenta huir de la mazmorra, pero algo grande y poderoso lo persigue y lo obliga a adentrarse cada vez más. La partida se gana al derrotar a ese jefe perseguidor ([jefe.md](jefe.md)), ya sea cuando alcanza al grupo o en su sala, al final de la mazmorra.
 
 ## Referentes
 

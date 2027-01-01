@@ -6,7 +6,31 @@ Las reglas de la mazmorra están en [../diseno/mazmorra.md](../diseno/mazmorra.m
 
 - La presentación final de la exploración debe ser en **primera persona**: el jugador ve la sala como un espacio y elige entre puertas o pasillos visibles. El mapa de nodos es una herramienta provisional de navegación y no sustituye ese objetivo.
 - Para el MVP, se recomienda representar el entorno con ilustraciones 2D por capas y transiciones CSS, en lugar de crear un entorno 3D completo.
-- **Mirar atrás** está disponible durante la exploración y el combate. Activa una animación de giro de cabeza y muestra un pasillo oscuro con el jefe al fondo: al principio solo se ven sus ojos, y la imagen aumenta de tamaño y nitidez conforme se acerca ([../diseno/jefe.md](../diseno/jefe.md)).
+
+## Mirar atrás
+
+Sustituye a cualquier contador: es la forma de saber lo cerca que está el jefe ([../diseno/jefe.md](../diseno/jefe.md)).
+
+- Un botón destacado, **Mirar atrás**, va centrado sobre el borde entre la party y la mano, en la exploración y en el combate. Se solapa con ambas para no alargar la pantalla. En este solo se puede usar durante la fase del jugador. En el simulador solo aparece contra el Coloso.
+- El botón tiembla ligeramente cuando el jefe cambia de tramo en la tabla de abajo, tanto al acercarse como al alejarse. Si una ventana lo tapa, tiembla al cerrarla.
+- Al girar, toda la pantalla se desliza hacia la izquierda, se desenfoca y se funde a negro; el pasillo entra por la derecha siguiendo el mismo movimiento. Al volver ocurre lo contrario.
+- Se ve el pasillo de la región, sin puertas y a oscuras, con el jefe al fondo. Se vuelve con «Volver la vista», pulsando en cualquier sitio o con Esc; la carta elegida se conserva.
+- El jefe crece y se aclara con cada avance, según la parte del límite recorrida, igual en todas las dificultades. Si se le retrasa, se ve más lejos. Los ojos laten despacio. Los tramos y las frases son provisionales:
+
+| Recorrido | Imagen | Frase |
+| --- | --- | --- |
+| 0–25 % | Dos puntos rojos | «Algo te mira desde el fondo.» |
+| 25–50 % | Una silueta apenas visible | «Hay una forma detrás de esos ojos.» |
+| 50–75 % | El cuerpo, en penumbra | «Ya puedes oír cómo arrastra las patas.» |
+| Desde el 75 % | Llena el pasillo, nítido | «Está a unos pasos.» |
+| A 10 metros o menos | La cabeza ocupa casi toda la vista | «Está justo detrás de ti.» |
+
+- Desde el 75 %, el botón se tiñe de rojo y late, para que el jefe no llegue sin aviso.
+- **Con el jefe delante**, la pantalla empieza a girar, los tentáculos entran por los bordes («Sus tentáculos te cierran el paso.») y la devuelven a su sitio.
+
+### El jefe alcanza al grupo
+
+La pantalla se funde a negro y el Coloso se abalanza desde la oscuridad y sus tentáculos entran por los bordes, con «El Coloso te ha alcanzado» y el motivo. El combate no sigue hasta pulsar «Hacerle frente»; entonces los tentáculos se retiran. Si ocurre en un combate, antes se ve el final de la ronda con los enemigos que había. En su sala no hay presentación.
 
 ## Vista de rutas
 
@@ -17,7 +41,6 @@ Las reglas de la mazmorra están en [../diseno/mazmorra.md](../diseno/mazmorra.m
   - En Prisiones, las celdas tienen puerta de barrotes; la Despensa y la Armería, de madera. Las Escaleras tienen su propio dibujo, y cualquier otra salida usa el hueco de respaldo.
   - Las puertas están en penumbra y se iluminan al señalarlas o enfocarlas. Al elegir una, la vista avanza hacia ella y se oscurece.
   - En pantallas estrechas, las puertas se ven de frente y en fila.
-- Al pie se lee el avance del jefe, como en combate.
 - La party aparece debajo, con el mismo componente de tarjetas que en combate y los cuatro espacios de party, siempre en una sola fila ([combate.md](combate.md#disposición)).
 - Un botón **Mapa** abre la vista general: se omiten las capas aún no visibles y la capa previa al jefe se sustituye por **...**, conectada con el jefe al extremo derecho; las salas visitadas muestran su tipo y nombre y las no elegidas aparecen como **???**.
 - **Herramienta de desarrollo:** controles de testeo permiten revelar u ocultar los nombres en ambas vistas. No forman parte del juego.
@@ -43,7 +66,7 @@ Al entrar en una sala sin combate, se abre un modal con la información de la sa
 
 - El altar tiene su propia ventana: la piedra a la izquierda y, a la derecha, las cartas del inventario y de los mazos de los integrantes vivos, con las mismas pilas que el [inventario](inventario.md). En móvil, la piedra queda arriba. Las cartas se desplazan en vertical; el altar y la salida quedan siempre a la vista.
 - **Ofrecer cartas:** se arrastran hasta el altar, o se eligen y se pulsa el altar. Se pueden elegir varias a la vez, de cualquier dueño, hasta las que aún admite; al pasarse, la nueva sustituye a la primera elegida.
-- Cada carta muestra los pasos que retrasa. Antes de confirmar se lee el retraso total, ya descontado el paso de usar el altar, que nunca supera los que lleva el jefe.
+- Cada carta muestra los metros que retrasa. Antes de confirmar se lee el retraso total, ya descontados los 10 de usar el altar, que nunca supera lo que ha avanzado el jefe. No se muestra a qué distancia está.
 - Las cartas ofrecidas aparecen sobre la piedra y se consumen de abajo arriba, como papel ardiendo. El sacrificio se aplica al momento: cerrar durante la animación no lo cambia.
 - Tras la última carta que admite, la ventana se cierra sola.
 

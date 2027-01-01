@@ -3,6 +3,7 @@ import { describeDefeat } from "../../components/defeat";
 import { motionMs } from "../../components/motion";
 import { getCharacterDefinition } from "../../game/content/characters";
 import { EVENT_DEFINITIONS } from "../../game/content/events";
+import { toMeters } from "../../game/run/run";
 import { t } from "../../i18n";
 import { useResults, type RunResult } from "../../persistence/results";
 import { TitleModal } from "../title/TitleModal";
@@ -49,7 +50,7 @@ function ResultDetails({ result }: { result: RunResult }) {
     [texts.difficulty, t.exploration[result.difficulty]],
     [texts.duration, texts.minutes(Math.floor(result.durationMs / 60_000), Math.floor(result.durationMs / 1000) % 60)],
     [texts.depth, last ? t.score.depth(last.floor + 1, last.type === "stairs" ? null : last.layer + 1) : t.score.entrance],
-    [texts.boss, texts.rounds(result.bossRounds, result.bossRoundLimit)],
+    [texts.boss, texts.meters(toMeters(result.bossRounds), toMeters(result.bossRoundLimit))],
     [texts.losses, texts.deathsAndFled(result.deaths, result.fled)],
     [texts.recruited, names(result.recruitedIds)],
     [texts.betrayed, names(result.betrayedIds)],

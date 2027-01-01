@@ -47,6 +47,31 @@ describe("partida guardada y ajustes durante la partida", () => {
     expect(screen.getByRole("dialog", { name: "Altar" })).toBeTruthy();
   });
 
+  it("al alcanzarte el jefe explorando, el combate empieza en esa sala y se puede continuar", () => {
+    saveRun({ ...enterDebugRoom(createInitialRun(7), "prisons_corridor", "altar"), bossPursuitRounds: 50 }, 0);
+    render(<App />);
+    click(/Continuar/);
+    click("Dejar el altar");
+    expect(screen.getByRole("dialog", { name: "El Coloso te ha alcanzado" })).toBeTruthy();
+    expect(getSavedRun()).toMatchObject({ run: { status: "boss_ambush" } });
+    click("Hacerle frente");
+    expect(screen.getByRole("heading", { level: 1, name: "El Coloso" })).toBeTruthy();
+    expect(screen.queryByText("Pilar de contención")).toBeNull();
+    click("Ajustes");
+    click("Guardar y salir");
+    click(/Continuar/);
+    expect(screen.getByRole("dialog", { name: "El Coloso te ha alcanzado" })).toBeTruthy();
+  });
+
+  it("explorando no se lee la distancia del jefe", () => {
+    openSavedIn("prisons_corridor", "altar");
+    click(/Continuar/);
+    expect(screen.getByRole("dialog", { name: "Altar" }).textContent).not.toMatch(/se acerca|\d+ pasos/);
+    click("Dejar el altar");
+    expect(screen.getByRole("button", { name: "Mirar atrás" })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/\d+ (pasos|metros)/);
+  });
+
   it("continúa un combate desde el principio y avisa antes de salir de él", () => {
     openSavedIn("prisons_corridor", "prisons_zombies");
     click(/Continuar/);
@@ -133,7 +158,7 @@ describe("partida guardada y ajustes durante la partida", () => {
     render(<App />);
     click("Comenzar expedición");
     click(/Depuración/);
-    click("+10");
+    click("−100");
     pressEscape();
     click("Abandonar");
     click("Sí, abandonar");

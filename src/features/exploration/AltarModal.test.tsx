@@ -39,7 +39,7 @@ describe("AltarModal", () => {
     expect(onSacrifice).not.toHaveBeenCalled();
     fireEvent.click(card("Espada corta, copia 1 de 3"));
     fireEvent.click(card("Patata, copia 1 de 2"));
-    fireEvent.click(altar(/Sacrificar 2 cartas: el jefe se retrasa 8 pasos/));
+    fireEvent.click(altar(/Sacrificar 2 cartas: el jefe se retrasa 80 metros/));
     expect(onSacrifice).toHaveBeenCalledWith(expect.arrayContaining([ids("short_sword")[0], ids("potato")[0]]));
     expect(onSacrifice.mock.calls[0][0]).toHaveLength(2);
     expect(card("Espada corta, copia 1 de 2")).toBeTruthy();
@@ -56,10 +56,10 @@ describe("AltarModal", () => {
     expect(names.map((name) => card(name).getAttribute("aria-pressed"))).toEqual(["false", "true", "true", "true"]);
   });
 
-  it("no promete más pasos de los que lleva el jefe", () => {
+  it("no promete más metros de los que lleva el jefe", () => {
     renderAltar(altarRun(4));
     fireEvent.click(card("Espada corta, copia 1 de 3"));
-    expect(altar(/el jefe se retrasa 4 pasos/)).toBeTruthy();
+    expect(altar(/el jefe se retrasa 40 metros/)).toBeTruthy();
   });
 
   it("avisa si el jefe aún no ha avanzado", () => {

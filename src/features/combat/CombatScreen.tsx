@@ -4,6 +4,7 @@ import { ROLL_HOLD_MS, ROLL_SPIN_MS, RollTokens } from "../../components/RollTok
 import { loseCombat, winCombat } from "../../game/debug/debug";
 import { useSettings } from "../../persistence/settings";
 import { getCardDefinition } from "../../game/content/cards";
+import { TUNING } from "../../game/content/tuning";
 import { getEnemyDefinition, getPartName } from "../../game/content/enemies";
 import { EmptyPartySlot, PartyCharacterCard, type PartyVisualEffect } from "../../components/PartyCharacterCard";
 import { STATUS_ICONS, useStatusTransitions } from "../../components/statusEffects";
@@ -14,11 +15,17 @@ import { useFlip } from "../../components/useFlip";
 import { assignLootCard, canRestoreCharacter, discardDeadHands, discardUnassignedLoot, endPlayerPhase, getCardLockMessage, getIllusionLayout, getLootRecipientError, ILLUSION_PREFIX, isLimbBehind, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot, UNASSIGNED_LOOT_OWNER_ID } from "../../game/engine/combat";
 import { MAX_DECK_SIZE, MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../../game/content/items";
 import type { ActionResult, BodyPartName, CardInstance, CharacterState, CombatRoll, CombatSetupEnemy, CombatState, EnemyIntent, EnemyState, ResourceKind } from "../../game/model/types";
+import { getBossDistance } from "../../game/run/run";
 import { t } from "../../i18n";
+import { LookBack } from "../exploration/LookBack";
+import { BossArrival } from "./BossArrival";
 
 const BODY_PARTS: BodyPartName[] = ["head", "torso", "legs"];
 /** Lo que tarda en desvanecerse un integrante muerto, con sus cartas de la mano, antes de retirarlo (.party-card-leaving, .dying-card). */
 const DEATH_EXIT_MS = 520;
+/** Lo que se ve el final de la ronda antes de que irrumpa el jefe; sin animaciones, lo justo para leer las barras. */
+const ARRIVAL_DELAY_MS = 1500;
+const MIN_ARRIVAL_DELAY_MS = 600;
 type PileView = "draw" | "discard" | "consumed";
 
 interface CombatScreenProps {
@@ -30,9 +37,11 @@ interface CombatScreenProps {
   pursuitLimit?: number;
   /** Multiplicador de vida enemiga de la dificultad. */
   enemyHealthMultiplier?: number;
-  /** Sin jefe (simulador), el jefe no irrumpe y el pie no muestra su avance. */
+  /** Sin jefe (simulador), no irrumpe ni se puede mirar atrás. */
   pursuitBoss?: CombatSetupEnemy;
   isBossFight?: boolean;
+  /** El jefe ha alcanzado al grupo fuera de un combate: se presenta antes de empezar. */
+  ambushed?: boolean;
   /** Texto del botón que cierra el resultado; por defecto, volver a la exploración. */
   finishLabel?: string;
   inventoryCount: number;
@@ -74,7 +83,7 @@ interface DepartingCard {
   y: number;
 }
 
-export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 0, pursuitLimit = 0, pursuitBoss, enemyHealthMultiplier = 1, isBossFight = false, finishLabel = t.combat.returnExploration, inventoryCount, onLootToInventory, onFinish, onDebugUsed }: CombatScreenProps) {
+export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 0, pursuitLimit = 0, pursuitBoss, enemyHealthMultiplier = 1, isBossFight = false, ambushed = false, finishLabel = t.combat.returnExploration, inventoryCount, onLootToInventory, onFinish, onDebugUsed }: CombatScreenProps) {
   const { devMode } = useSettings();
   const [game, setGame] = useState<CombatState>(() => startCombat(
     party.map((character) => ({
@@ -103,6 +112,8 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
   /** El último integrante sin cordura que usó las ilusiones: siguen a la vista mientras a alguien sin cordura le queden ataques. */
   const [illusionHolderId, setIllusionHolderId] = useState<string | null>(null);
   const [draggingOverPartyId, setDraggingOverPartyId] = useState<string | null>(null);
+  /** El jefe irrumpe: tras ver el final de la ronda (`state`, el combate ya con él) se presenta y ocupa su sitio. */
+  const [arrival, setArrival] = useState<{ state: CombatState | null; shown: boolean } | null>(ambushed ? { state: null, shown: true } : null);
   const [pileView, setPileView] = useState<PileView | null>(null);
   const [message, setMessage] = useState("");
   const [enemyToastQueue, setEnemyToastQueue] = useState<EnemyToast[]>([]);
@@ -328,7 +339,11 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
     }
     const preparedIntents = ended.state.enemies.flatMap((enemy) => enemy.intent ? [{ enemyId: enemy.id, intent: enemy.intent }] : []);
     const resolved = resolveEnemyPhase(ended.state, pursuitBoss && { roundsElapsed: pursuitRounds, roundLimit: pursuitLimit, boss: pursuitBoss });
-    setGame(resolved.state);
+    const arrives = resolved.state.bossArrived && !game.bossArrived && resolved.state.phase === "player";
+    // Hasta que el jefe se presente siguen a la vista los enemigos de esta ronda, con lo que han hecho.
+    const shown: CombatState = arrives ? { ...resolved.state, phase: "enemy", bossArrived: false, enemies: ended.state.enemies, illusions: [], displacedLimbs: [] } : resolved.state;
+    setGame(shown);
+    if (arrives) setArrival({ state: resolved.state, shown: false });
     const previousHandIds = new Set(ended.state.hand.map((card) => card.instanceId));
     const arrivingCardIds = resolved.state.hand.filter((card) => !previousHandIds.has(card.instanceId)).map((card) => card.instanceId);
     setDrawnCardIds(arrivingCardIds);
@@ -344,7 +359,7 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
     setIllusionHolderId(null);
     setMessage("");
     const enemyMessages = resolved.state.log.slice(ended.state.log.length);
-    const toasts = mapEnemyMessagesToToasts(resolved.state.enemies, enemyMessages, game.round, ended.state.log.length, resolved.state.rolls.slice(ended.state.rolls.length));
+    const toasts = mapEnemyMessagesToToasts(shown.enemies, enemyMessages, game.round, ended.state.log.length, resolved.state.rolls.slice(ended.state.rolls.length));
     if (toasts.length > 0) setEnemyToastQueue((current) => [...current, ...toasts]);
   }
 
@@ -359,6 +374,20 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
     }, motionMs(DEATH_EXIT_MS));
   }, [game.party, leavingIds, goneIds]);
 
+  useEffect(() => {
+    if (!arrival || arrival.shown) return;
+    const timer = window.setTimeout(() => setArrival({ ...arrival, shown: true }), Math.max(MIN_ARRIVAL_DELAY_MS, motionMs(ARRIVAL_DELAY_MS)));
+    return () => window.clearTimeout(timer);
+  }, [arrival]);
+
+  /** El jefe ocupa el sitio de los enemigos mientras su presentación aún tapa la pantalla. */
+  function bringBoss() {
+    setEnemyToastQueue([]);
+    setActiveEnemyToast(null);
+    setVisualEvents([]);
+    if (arrival?.state) setGame(discardDeadHands(arrival.state));
+  }
+
   function finishCombat() {
     if (game.phase === "victory" || game.phase === "defeat") {
       onFinish(game.phase, game.party, game.seed, game.roundsCompleted, game.bossArrived && game.phase === "victory", game.enemies);
@@ -366,14 +395,21 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
   }
 
   const finished = game.phase === "victory" || game.phase === "defeat";
+  /** El jefe que aún persigue al grupo; null si ya está delante o no lo hay. */
+  const pursuer = pursuitBoss && !game.bossArrived ? pursuitBoss : null;
+  /** Las extremidades del jefe que tiene delante, que impiden darle la espalda. */
+  const blockers = game.bossArrived ? game.enemies.filter((enemy) => enemy.hostId).map((enemy) => enemy.definitionId) : [];
+  const hasPillars = game.enemies.some((enemy) => getEnemyDefinition(enemy.definitionId).structure);
+  const pursuitSteps = pursuitRounds + game.roundsCompleted;
 
   return (
     <main className="app-shell combat-screen" onDropCapture={(event) => { dropPointRef.current = { x: event.clientX, y: event.clientY }; }}>
       {playerRolls && <div className="roll-blocker" aria-hidden="true" />}
-      {devMode && (game.phase === "player" || game.phase === "enemy") && (
+      {devMode && !arrival && (game.phase === "player" || game.phase === "enemy") && (
         <div className="debug-combat-bar">
           <button onClick={() => { setGame(winCombat); onDebugUsed?.(); }}>🛠 {t.debug.winCombat}</button>
           <button onClick={() => { setGame(loseCombat); onDebugUsed?.(); }}>🛠 {t.debug.loseCombat}</button>
+          {pursuer && <span>{t.debug.boss(getBossDistance(pursuitSteps, pursuitLimit))}</span>}
         </div>
       )}
       <header className="combat-meta-row">
@@ -460,6 +496,15 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
 
       </div>
 
+      {(pursuer || blockers.length > 0) && !finished && <LookBack
+        bossId={pursuer?.definitionId ?? ""}
+        steps={pursuitSteps}
+        limit={pursuitLimit}
+        previousSteps={pursuitRounds - TUNING.boss.stepsPerRoom}
+        blockers={blockers}
+        disabled={game.phase !== "player" || playerRolls !== null || arrival !== null}
+      />}
+
       <section className="panel hand-panel combat-hand">
         {(selectedDefinition || message || selectedCard) && <div className="hand-action-status">
           {isSelectedLoot && <p>{hasLootRecipientAvailable ? t.combat.lootNeedsRecipient : t.combat.lootNoRecipient}</p>}
@@ -518,7 +563,13 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
           </aside>
         </div>
       </section>
-      <footer className="footer-note">{isBossFight ? t.combat.bossRoom : game.bossArrived ? t.combat.bossArrived : pursuitBoss ? t.combat.pursuitStatus(Math.min(pursuitRounds + game.roundsCompleted, pursuitLimit), pursuitLimit) : ""} {t.combat.targetsReveal}</footer>
+      <footer className="footer-note">{!game.bossArrived ? "" : hasPillars ? t.combat.bossRoom : t.combat.bossArrived} {t.combat.targetsReveal}</footer>
+      {arrival?.shown && pursuitBoss && <BossArrival
+        bossId={pursuitBoss.definitionId}
+        text={arrival.state ? t.bossArrival.combat : t.bossArrival.exploration}
+        onConfront={bringBoss}
+        onClosed={() => setArrival(null)}
+      />}
       {finished && (
         <div className="combat-result-backdrop">
           <section className="combat-result-modal" role="dialog" aria-modal="true" aria-labelledby="combat-result-title">
