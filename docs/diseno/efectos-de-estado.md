@@ -33,8 +33,21 @@ En la interfaz, cada efecto activo aparece junto al nombre del afectado con un i
 | Ira | Enemigo con acción de Ira | Su siguiente acción es la de Ira (Cólera en el guardia). | Se gasta al actuar | Combate |
 | Oculto | Enemigo | No acumulable: cada ataque contra él tiene un 50% de probabilidad de fallar, con su moneda. El Acechante en las sombras empieza el combate oculto y vuelve a ocultarse con una acción. | Se pierde al atacar | Combate |
 
+### En los enemigos
+
+Las armas del grupo pueden causar estos estados ([cartas-y-equipo.md](cartas-y-equipo.md#armas)). Actúan sobre el torso, duran hasta el final del combate y no afectan a las estructuras (valores provisionales):
+
+| Efecto | En un enemigo |
+| --- | --- |
+| Sangrado | Acumulable. Al inicio de cada fase enemiga, el torso recibe tanto daño como acumulaciones tenga y después pierde una. |
+| Envenenado | No acumulable. 2 de daño al torso al inicio de cada fase enemiga. |
+| Gangrena | No acumulable. El torso pierde 3 puntos de vida máxima, sin bajar de 1. |
+| Confuso | Pierde su siguiente acción. No afecta a quien no tiene acciones, como el cuerpo del Coloso. |
+
+- El sangrado y el veneno pueden derrotar a un enemigo, que suelta su botín como siempre. También pueden cortar un tentáculo del Coloso, que se regenera sin estados.
+
 **Fuera de combate los efectos de estado no matan:** dejan al personaje como mínimo a 1 de vida. Solo el hambre puede matar durante la exploración ([supervivencia.md](supervivencia.md)).
 
 Las reglas de armadura y cargas, y su orden de aplicación, están en [cartas-y-equipo.md](cartas-y-equipo.md#bloqueo).
 
-**Por definir:** si las Vendas eliminan todas las acumulaciones de sangrado o solo algunas; qué eventos o cartas aplican efectos de estado (hoy solo los aplican los enemigos de [enemigos.md](enemigos.md), los tentáculos del Coloso de [jefe.md](jefe.md#el-coloso); a los enemigos no los confunde nada); qué aplica Paralizado, que no usa ningún enemigo; y si los enemigos pueden sufrir otros estados además de Confuso y Oculto.
+**Por definir:** si las Vendas eliminan todas las acumulaciones de sangrado o solo algunas; qué eventos aplican efectos de estado (hoy los aplican los enemigos de [enemigos.md](enemigos.md), los tentáculos del Coloso de [jefe.md](jefe.md#el-coloso) y, a los enemigos, las armas); qué aplica Paralizado, que no usa ningún enemigo; y si los enemigos pueden sufrir otros estados además de los de arriba y Oculto.

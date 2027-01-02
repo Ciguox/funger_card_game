@@ -4,7 +4,7 @@ La presentación de la mano está en [../interfaz/combate.md](../interfaz/combat
 
 ## Tipos de carta
 
-- **Ataque:** las cartas de ataque no consumibles cuestan **1 de hambre**.
+- **Ataque:** las cartas de ataque no consumibles cuestan hambre, **de 1 a 3** según el arma. Si a quien ataca le queda algo de hambre, pero menos que el coste, paga la que tenga; las penalizaciones solo se aplican si ya estaba a cero ([supervivencia.md](supervivencia.md#barras)).
 - **Hechizo:** sería un ataque que consume cordura, pero se deja fuera del MVP.
 - **Bloqueo:** no consume recursos. Ver [Bloqueo](#bloqueo).
 - **Consumible:** produce efectos variados, como recuperar cordura, hambre o vida, o realizar ataques adicionales.
@@ -43,7 +43,38 @@ El bloqueo protege durante varios golpes y se va desgastando según su tipo:
 | Espada larga | Ataque de 6 de daño | 4 |
 | Escudo | 4 puntos de armadura (provisional) | 4 |
 
-La Espada larga y el Escudo se consiguen en la Armería y en el botín del guardia ([mazmorra.md](mazmorra.md)).
+La Espada larga y el Escudo se consiguen en la Armería y en el botín de varios enemigos ([mazmorra.md](mazmorra.md)).
+
+**Copias:** al encontrar una pieza de equipo se reciben todas las copias que admite un mazo, venga de un evento, del botín o de un personaje. Si no caben todas en el inventario, no se puede recoger; las del botín se pueden repartir.
+
+### Armas
+
+Salvo que se indique otra cosa, salen en cualquier [Cofre](mazmorra.md#cofres). Todos los valores son provisionales: se ajustarán cuando esté el resto de objetos. Los estados se describen en [efectos-de-estado.md](efectos-de-estado.md#en-los-enemigos).
+
+| Arma | Daño | Hambre | Copias | Efecto |
+| --- | ---: | ---: | ---: | --- |
+| Lanza | 8 | 2 | 4 | Exclusiva |
+| Maza de hierro | 5 | 1 | 4 | 25% de dejar Confuso |
+| Arco corto | 2 | 1 | 3 | +5 a la tirada al apuntar a la cabeza |
+| Cimitarra | 6 | 1 | 2 | 2 de sangrado |
+| Cuchillo de carnicero | 4 | 1 | 3 | 50% de causar Gangrena |
+| Lucero del Alba | 6 | 1 | 2 | 3 de sangrado |
+| Tijeras de hueso | 12 | 2 | 2 | 50% de fallar |
+| Hacha | 5 | 1 | 2 | — |
+| Dientes de tiburón | 8 | 2 | 1 | 3 de sangrado |
+| Lanza ritual | 8 | 2 | 4 | Exclusiva. Causa Envenenado |
+| Hoz de guerra | 3 | 1 | 3 | Golpea también otras dos partes al azar |
+| Espada del Este | 6–12 | 2 | 2 | Daño al azar, todos los valores con la misma probabilidad |
+| Brazo esquelético | 2 | 1 | 2 | Su dueño roba una carta de su mazo, acierte o no |
+| Espada cruda | 5 | 2 | 3 | 2 de sangrado |
+| Espadón (Claymore) | 10 | 2 | 2 | Solo en los cofres del Laboratorio |
+| Pecado Azul | 12 | 3 | 1 | Solo en su evento de las Minas |
+| Lanza Sergal | 8 | 2 | 4 | Exclusiva. Causa Gangrena. Solo al traicionar al Héroe en El núcleo |
+| Miasma | 10 | 3 | 1 | Al acertar, quien la usa recupera 2 de vida. Solo en su evento de El núcleo |
+
+- **Exclusiva:** el mazo no puede llevar ningún otro ataque de equipo, ni otra lanza distinta. Los ataques consumibles, como la Daga, sí caben. Para equiparla hay que retirar antes las demás armas.
+- Los efectos solo se aplican si el ataque acierta, salvo el robo del Brazo esquelético.
+- **Hoz de guerra:** las otras dos partes pueden ser de cualquier enemigo en pie. No elige una cabeza mientras ese enemigo conserve las piernas. Si el golpe elegido falla por la tirada de la cabeza, los otros dos se resuelven igualmente.
 
 El primer personaje empieza con **3 cartas de espada corta**, **3 cartas de bloqueo inicial**, **2 cervezas** y **2 patatas** equipadas para el combate: **10 cartas** en total.
 
@@ -63,4 +94,4 @@ El primer personaje empieza con **3 cartas de espada corta**, **3 cartas de bloq
 | Agua | Cura Quemadura |
 | Daga | Ataque consumible de 5 de daño; +10 a la tirada al apuntar a la cabeza |
 
-Los consumibles son objetos de un solo uso; la vida máxima no se puede recuperar, salvo la que quita la Gangrena. Los efectos de estado que cura cada consumible están en [efectos-de-estado.md](efectos-de-estado.md). El mapa de prueba incluye **tres cartas de cada tipo de consumible**; en las partidas normales no hay límite por tipo.
+Los consumibles son objetos de un solo uso; la vida máxima no se puede recuperar, salvo la que quita la Gangrena. Los efectos de estado que cura cada consumible están en [efectos-de-estado.md](efectos-de-estado.md). El **Agua** solo se encuentra en la Espesura, en el Lago natural ([mazmorra.md](mazmorra.md#resto-de-regiones)): ni los alijos, ni las despensas, ni los enemigos la dan. El mapa de prueba incluye **tres cartas de cada tipo de consumible**; en las partidas normales no hay límite por tipo.

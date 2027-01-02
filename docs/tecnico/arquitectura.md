@@ -95,6 +95,15 @@ El bestiario incluye cualquier ficha que no sea una estructura ni una extremidad
 
 El jefe perseguidor es una ficha más (`PURSUER_BOSS_ID`); `run/run.ts` lo prepara a partir de ella: `getBossEncounter` para la irrupción y `getBossRoomEncounter` para su sala, con los dos pilares.
 
+## Cómo añadir una carta
+
+1. **Ficha** (`content/cards.ts`): una entrada en `CARD_DEFINITIONS`, con su nombre y su descripción en `cards` (`i18n/es.ts`). Es un ataque, un bloqueo o una recuperación. Un ataque admite, además del daño, el coste y el bonus a la cabeza: `maxDamage` (daño al azar), `missChance`, `bleed`, `condition` (un estado, con su probabilidad), `extraTargets` (partes al azar), `drawCards`, `heal` y `exclusive` (no admite otras armas en el mazo; lo comprueba `engine/deck.ts`).
+2. **Equipo** (`content/items.ts`): su límite en `EQUIPMENT_COPY_LIMITS`, que es lo que la convierte en equipo y también las copias que se reciben al encontrarla (`getFoundCopies`).
+3. **Consumible**: su id en `ConsumableId` (`model/types.ts`) y en las listas de `content/items.ts` donde deba salir.
+4. **Dónde se consigue**: `CHEST_WEAPONS` para los cofres, la `pool` de un evento, el `lootPool` de un enemigo o el `betrayalReward` de un personaje. Cambiar una lista altera lo que sale con cada semilla.
+5. **Icono**: su emoji en `components/GameCardFace.tsx`.
+6. Sube `CONTENT_VERSION` (`content/version.ts`).
+
 ## Cómo añadir una ilustración
 
 Basta con guardar la imagen, en WebP (recomendado) o PNG, en su carpeta con el nombre adecuado; `components/art.ts` lo encuentra solo. Sin archivo, las regiones y las puertas usan su ilustración de respaldo (`default`), y lo demás, el emoji.

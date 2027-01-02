@@ -14,7 +14,7 @@ import { useEscape } from "../../components/useEscape";
 import { useFlip } from "../../components/useFlip";
 import { assignLootCard, canRestoreCharacter, discardDeadHands, discardUnassignedLoot, endPlayerPhase, getCardLockMessage, getIllusionLayout, getLootRecipientError, ILLUSION_PREFIX, isLimbBehind, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot, UNASSIGNED_LOOT_OWNER_ID } from "../../game/engine/combat";
 import { MAX_DECK_SIZE, MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../../game/content/items";
-import type { ActionResult, BodyPartName, CardInstance, CharacterState, CombatRoll, CombatSetupEnemy, CombatState, EnemyIntent, EnemyState, ResourceKind } from "../../game/model/types";
+import type { ActionResult, BodyPartName, CardInstance, CharacterState, CombatRoll, CombatSetupEnemy, CombatState, EnemyIntent, EnemyState, ResourceKind, StatusEffectId } from "../../game/model/types";
 import { getBossDistance } from "../../game/run/run";
 import { t } from "../../i18n";
 import { LookBack } from "../exploration/LookBack";
@@ -280,36 +280,62 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
     setMessage(result.message);
     if (result.succeeded) {
       const event: CombatVisualEvent = { id: ++visualSequence.current, kind: "card", actorId: card?.ownerId };
+      const events = [event];
       if (definition?.kind === "attack" && part) {
         const before = game.enemies.find((enemy) => enemy.id === targetId)?.parts[part].current ?? 0;
         const after = result.state.enemies.find((enemy) => enemy.id === targetId)?.parts[part].current ?? before;
         if (after < before) Object.assign(event, { kind: "attack" as const, enemyId: targetId, part });
+        // Las armas que alcanzan otras partes muestran cada golpe.
+        if (definition.extraTargets) {
+          for (const enemy of result.state.enemies) {
+            for (const other of BODY_PARTS) {
+              const previous = game.enemies.find((item) => item.id === enemy.id)?.parts[other].current ?? 0;
+              if (enemy.parts[other].current < previous && !(enemy.id === targetId && other === part)) events.push({ id: ++visualSequence.current, kind: "attack", enemyId: enemy.id, part: other });
+            }
+          }
+        }
       } else if (definition?.kind === "block") {
         Object.assign(event, { kind: "block" as const, targetCharacterId: targetId });
       } else if (definition?.kind === "restore") {
         Object.assign(event, { kind: "restore" as const, targetCharacterId: targetId, resource: definition.resource });
       }
-      setVisualEvents([event]);
+      setVisualEvents(events);
+      const handIds = new Set(game.hand.map((item) => item.instanceId));
+      showDrawnCards(result.state.hand.filter((item) => !handIds.has(item.instanceId) && item.ownerId !== UNASSIGNED_LOOT_OWNER_ID).map((item) => item.instanceId));
       setSelectedCardId(null);
       setDraggingCardId(null);
     }
   }
 
+  /** Anima las cartas que acaban de llegar del mazo de robo. */
+  function showDrawnCards(cardIds: string[]) {
+    setDrawnCardIds(cardIds);
+    if (cardIds.length > 0) window.setTimeout(() => setDrawnCardIds((current) => current.filter((id) => !cardIds.includes(id))), motionMs(390));
+  }
+
+  /** Da al integrante todas las copias que le quepan; las demás siguen pendientes de repartir. */
   function giveLootToCharacter(cardId: string, characterId: string) {
-    const result = assignLootCard(game, cardId, characterId);
-    setGame(result.state);
-    setMessage(result.succeeded ? "" : result.message);
-    if (result.succeeded) {
+    const first = assignLootCard(game, cardId, characterId);
+    let state = first.state;
+    if (first.succeeded) {
+      for (const id of getLootCopies(game, cardId).filter((id) => id !== cardId)) {
+        const next = assignLootCard(state, id, characterId);
+        if (!next.succeeded) break;
+        state = next.state;
+      }
+    }
+    setGame(state);
+    setMessage(first.succeeded ? "" : first.message);
+    if (first.succeeded) {
       setSelectedCardId(null);
       setDraggingCardId(null);
     }
   }
 
   function leaveLootInRoom(cardId: string) {
-    const result = discardUnassignedLoot(game, cardId);
-    setGame(result.state);
+    setGame(getLootCopies(game, cardId).reduce((state, id) => discardUnassignedLoot(state, id).state, game));
     setSelectedCardId(null);
-    setMessage(result.succeeded ? "" : result.message);
+    setMessage("");
   }
 
   function storeLootInInventory(cardId: string) {
@@ -317,17 +343,19 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
       setMessage(t.runMessages.inventoryFull);
       return;
     }
-    const stored = storeUnassignedLoot(game, cardId);
-    if (!stored.result.succeeded || !stored.card) {
-      setMessage(stored.result.message);
-      return;
+    let state = game;
+    let error = "";
+    // Las copias que no quepan siguen pendientes de repartir.
+    for (const id of getLootCopies(game, cardId).slice(0, MAX_INVENTORY_SIZE - inventoryCount)) {
+      const stored = storeUnassignedLoot(state, id);
+      if (!stored.result.succeeded || !stored.card || !onLootToInventory(stored.card)) {
+        error = stored.result.succeeded ? t.runMessages.inventoryFull : stored.result.message;
+        break;
+      }
+      state = stored.result.state;
     }
-    if (!onLootToInventory(stored.card)) {
-      setMessage(t.runMessages.inventoryFull);
-      return;
-    }
-    setGame(stored.result.state);
-    setMessage("");
+    setGame(state);
+    setMessage(error);
     setSelectedCardId(null);
   }
 
@@ -341,13 +369,12 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
     const resolved = resolveEnemyPhase(ended.state, pursuitBoss && { roundsElapsed: pursuitRounds, roundLimit: pursuitLimit, boss: pursuitBoss });
     const arrives = resolved.state.bossArrived && !game.bossArrived && resolved.state.phase === "player";
     // Hasta que el jefe se presente siguen a la vista los enemigos de esta ronda, con lo que han hecho.
-    const shown: CombatState = arrives ? { ...resolved.state, phase: "enemy", bossArrived: false, enemies: ended.state.enemies, illusions: [], displacedLimbs: [] } : resolved.state;
+    const shown: CombatState = arrives ? { ...resolved.state, phase: "enemy", bossArrived: false, enemies: ended.state.enemies, pendingLoot: [], illusions: [], displacedLimbs: [] } : resolved.state;
     setGame(shown);
     if (arrives) setArrival({ state: resolved.state, shown: false });
     const previousHandIds = new Set(ended.state.hand.map((card) => card.instanceId));
     const arrivingCardIds = resolved.state.hand.filter((card) => !previousHandIds.has(card.instanceId)).map((card) => card.instanceId);
-    setDrawnCardIds(arrivingCardIds);
-    if (arrivingCardIds.length > 0) window.setTimeout(() => setDrawnCardIds((current) => current.filter((id) => !arrivingCardIds.includes(id))), motionMs(390));
+    showDrawnCards(arrivingCardIds);
     const enemyVisuals = preparedIntents.flatMap(({ enemyId, intent }) => {
       const before = ended.state.party.find((member) => member.id === intent.targetCharacterId)?.health.current;
       const after = resolved.state.party.find((member) => member.id === intent.targetCharacterId)?.health.current;
@@ -602,6 +629,12 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
   );
 }
 
+/** Cartas pendientes del mismo botín: todas las copias de una pieza de equipo. */
+function getLootCopies(game: CombatState, cardId: string): string[] {
+  const enemyId = game.pendingLoot.find((loot) => loot.cardInstanceId === cardId)?.enemyId;
+  return game.pendingLoot.filter((loot) => loot.enemyId === enemyId).map((loot) => loot.cardInstanceId);
+}
+
 function LootChoiceModal({ game, inventoryCount, onChooseCharacter, onChooseInventory, onLeaveLoot }: {
   game: CombatState;
   inventoryCount: number;
@@ -619,7 +652,7 @@ function LootChoiceModal({ game, inventoryCount, onChooseCharacter, onChooseInve
   return (
     <div className="loot-choice-backdrop">
       <section className="loot-choice-modal" role="dialog" aria-modal="true" aria-labelledby="loot-choice-title">
-        <h2 id="loot-choice-title">{t.combat.lootQuestion(pending.enemyName, cardName)}</h2>
+        <h2 id="loot-choice-title">{t.combat.lootQuestion(pending.enemyName, cardName, getLootCopies(game, card.instanceId).length)}</h2>
         <article className="card-preview loot-choice-card"><GameCardFace card={card} /></article>
         <div className="loot-recipient-options">
           {recipients.map((character) => { const error = getLootRecipientError(game, character.id, card.definitionId); return <button key={character.id} disabled={error !== null} title={error ?? undefined} onClick={() => onChooseCharacter(card.instanceId, character.id)}><strong>{character.name}</strong><small>{t.combat.deckCards(character.deck.length)}</small></button>; })}
@@ -743,7 +776,7 @@ function EnemyPanel({ enemy, limbs, revealing, limbsEntering, visualEvents, sele
         <div className="enemy-right">
           {!enemy.defeated && enemy.intent && <IntentIcon intent={enemy.intent} />}
           {enemy.rage && <span className="rage-label">{t.combat.rage}</span>}
-          {enemy.conditions.map((id) => <span key={id} className={`status-badge status-${id}`} role="img" aria-label={t.statusEffects[id].name} title={`${t.statusEffects[id].name}: ${t.statusEffects[id].description(1, 0)}`}>{STATUS_ICONS[id]}</span>)}
+          <EnemyStatusBadges enemy={enemy} />
           {enemy.defeated && <span className="defeated-label">{t.combat.defeated}</span>}
         </div>
       </div>
@@ -813,7 +846,7 @@ function EnemyPanel({ enemy, limbs, revealing, limbsEntering, visualEvents, sele
               {limbStrike && <ParticleBurst key={limbStrike.id} className="enemy-attack-burst" turn={(limbStrike.id * 53) % 360} />}
               {slot && phase === "player" && <LimbStatus limb={owner} />}
               <div className="part-tag">
-              <div className="part-line"><span>{getPartName(getEnemyDefinition(owner.definitionId), part)}</span><strong>{value.current}/{value.max}</strong></div>
+              <div className="part-line"><span>{getPartName(getEnemyDefinition(owner.definitionId), part)}</span>{slot && <EnemyStatusBadges enemy={owner} />}<strong>{value.current}/{value.max}</strong></div>
               <div className="part-meter"><span style={{ width: `${(value.current / value.max) * 100}%` }} /></div>
               </div>
             </div>
@@ -824,6 +857,15 @@ function EnemyPanel({ enemy, limbs, revealing, limbsEntering, visualEvents, sele
       {enemy.stealCount > 0 && <p className="stolen-note">{t.combat.stolenCards(enemy.stealCount)}</p>}
     </article>
   );
+}
+
+function EnemyStatusBadges({ enemy }: { enemy: EnemyState }) {
+  if (enemy.defeated) return null;
+  const effects: { id: StatusEffectId; value: number }[] = [...(enemy.bleed > 0 ? [{ id: "bleed" as const, value: enemy.bleed }] : []), ...enemy.conditions.map((id) => ({ id, value: 1 }))];
+  return <>{effects.map(({ id, value }) => {
+    const description = t.enemyStatusEffects[id]?.(value) ?? t.statusEffects[id].description(value, 0);
+    return <b key={id} className={`status-badge status-${id}`} role="img" aria-label={t.statusEffects[id].name} title={`${t.statusEffects[id].name}: ${description}`}>{STATUS_ICONS[id]}{id === "bleed" ? value : ""}</b>;
+  })}</>;
 }
 
 function IntentIcon({ intent }: { intent: EnemyIntent }) {

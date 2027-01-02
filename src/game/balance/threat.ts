@@ -2,7 +2,7 @@
 import { getCardDefinition } from "../content/cards";
 import { ENEMY_ACTIONS } from "../content/enemyActions";
 import { getEnemyDefinition } from "../content/enemies";
-import type { BodyPartName, CardInstance, EnemyActionEffect } from "../model/types";
+import type { BodyPartName, CardDefinition, CardInstance, EnemyActionEffect } from "../model/types";
 
 /** Un golpe posible: daño y probabilidad de recibirlo. */
 export interface Hit {
@@ -51,11 +51,16 @@ export function getKillPlan(parts: Record<BodyPartName, number>, power: number):
   return { part: "torso", attacks: torso };
 }
 
+/** Daño medio de un ataque contra su objetivo, contando lo que puede fallar por sí mismo. No valora los estados que causa. */
+export function getAverageDamage({ damage, maxDamage = damage, missChance = 0 }: Extract<CardDefinition, { kind: "attack" }>): number {
+  return ((damage + maxDamage) / 2) * (1 - missChance);
+}
+
 /** Daño medio de las cartas de ataque que se recuperan al usarlas. */
 export function getAttackPower(cards: readonly CardInstance[]): number {
   const damages = cards.flatMap((card) => {
     const definition = getCardDefinition(card.definitionId);
-    return definition.kind === "attack" && !definition.consumable ? [definition.damage] : [];
+    return definition.kind === "attack" && !definition.consumable ? [getAverageDamage(definition)] : [];
   });
   return damages.length > 0 ? damages.reduce((sum, damage) => sum + damage, 0) / damages.length : 1;
 }

@@ -9,8 +9,10 @@ import {
   getAvailableRoomIds,
   getBossDistance,
   getBossRoundLimit,
+  getCardMoveError,
   getExplorationConsumables,
   getInventoryEquipError,
+  getOfferings,
   getRecruitError,
   getRecruitPayment,
   getRecruitmentCost,
@@ -21,6 +23,7 @@ import {
 } from "./run";
 import { nextRandom } from "../engine/random";
 import { CHARACTER_DEFINITIONS } from "../content/characters";
+import { EQUIPMENT_COPY_LIMITS } from "../content/items";
 import { isCombatEvent } from "../content/rooms";
 import { enterDebugRoom } from "../debug/debug";
 
@@ -217,7 +220,7 @@ describe("armería", () => {
     expect([...choices].sort()).toEqual(["long_sword", "shield"]);
     const result = resolveRoomInteraction(run, { kind: "claim", itemId: "shield" });
     expect(result.succeeded).toBe(true);
-    expect(result.run.inventory.map((card) => card.definitionId)).toEqual(["shield"]);
+    expect(result.run.inventory.map((card) => card.definitionId)).toEqual(["shield", "shield", "shield", "shield"]);
     expect(resolveRoomInteraction(run, { kind: "claim", itemId: "dagger" }).succeeded).toBe(false);
   });
 
@@ -312,6 +315,39 @@ describe("el jefe alcanza al grupo", () => {
   });
 });
 
+describe("cofres y armas", () => {
+  it("el cofre ofrece dos armas distintas y da todas las copias de la elegida", () => {
+    const run = enterDebugRoom(createInitialRun(7), "prisons_corridor", "chest");
+    const choices = run.pendingRoomInteraction?.kind === "item" ? run.pendingRoomInteraction.choices : [];
+    expect(new Set(choices).size).toBe(2);
+    const { run: after, succeeded } = resolveRoomInteraction(run, { kind: "claim", itemId: choices[0] });
+    expect(succeeded).toBe(true);
+    expect(after.inventory.map((card) => card.definitionId)).toEqual(Array(EQUIPMENT_COPY_LIMITS[choices[0]]).fill(choices[0]));
+    expect(new Set(after.inventory.map((card) => card.instanceId)).size).toBe(after.inventory.length);
+  });
+
+  it("si no caben todas las copias no se recoge nada", () => {
+    const run = enterDebugRoom(createInitialRun(7), "prisons_armory", "armory_equipment");
+    const full = { ...run, inventory: Array.from({ length: 96 }, (_, index) => inventoryCard("potato", `potato-${index}`)) };
+    const result = resolveRoomInteraction(full, { kind: "claim", itemId: "shield" });
+    expect(result.succeeded).toBe(false);
+    expect(result.run).toBe(full);
+    expect(resolveRoomInteraction({ ...full, inventory: full.inventory.slice(1) }, { kind: "claim", itemId: "shield" }).run.inventory).toHaveLength(99);
+  });
+
+  it("para equipar una lanza hay que retirar antes las demás armas", () => {
+    const initial = createInitialRun(7);
+    const spears = ["a", "b"].map((id) => inventoryCard("spear", id));
+    const run = { ...initial, inventory: spears };
+    const hero = run.party[0];
+    expect(getInventoryEquipError(run, "a", hero.id)).toContain("Lanza");
+    expect(getCardMoveError(run, ["a", "b"], hero.id)).toContain("Lanza");
+    const unarmed = { ...run, party: [{ ...hero, deck: hero.deck.filter((card) => card.definitionId !== "short_sword") }] };
+    expect(getInventoryEquipError(unarmed, "a", hero.id)).toBeNull();
+    expect(getCardMoveError(unarmed, ["a", "b"], hero.id)).toBeNull();
+  });
+});
+
 describe("retrasar al jefe", () => {
   /** Partida situada en la primera sala con altar que genere alguna semilla, con el jefe a 20 pasos. */
   function runAtAltar(): RunState {
@@ -322,20 +358,50 @@ describe("retrasar al jefe", () => {
     }
   }
 
-  it("el altar retrasa al jefe por cada carta sacrificada, más con el equipo, hasta tres cartas", () => {
+  it("el altar retrasa al jefe por cada ofrenda, más con el equipo, hasta tres", () => {
     const run = runAtAltar();
     const [sword, potato, beer] = ["short_sword", "potato", "beer"].map((id) => run.party[0].deck.find((card) => card.definitionId === id)!.instanceId);
     const first = resolveRoomInteraction(run, { kind: "sacrifice", cardId: sword });
     // Usar el altar cuenta como una opción: un paso, solo con la primera carta.
     expect(first.run.bossPursuitRounds).toBe(15);
-    expect(first.run.party[0].deck.some((card) => card.instanceId === sword)).toBe(false);
+    // El equipo arde con todas sus copias y cuenta como una sola ofrenda.
+    expect(first.run.party[0].deck.some((card) => card.definitionId === "short_sword")).toBe(false);
+    expect(first.run.party[0].drawPile.some((card) => card.definitionId === "short_sword")).toBe(false);
+    expect(first.run.pendingRoomInteraction).toMatchObject({ sacrificed: 1 });
     const second = resolveRoomInteraction(first.run, { kind: "sacrifice", cardId: potato });
     expect(second.run.bossPursuitRounds).toBe(12);
+    expect(second.run.party[0].deck.filter((card) => card.definitionId === "potato")).toHaveLength(1);
     expect(second.run.pendingRoomInteraction).toMatchObject({ kind: "altar", sacrificed: 2 });
     const third = resolveRoomInteraction(second.run, { kind: "sacrifice", cardId: beer });
     expect(third.run.bossPursuitRounds).toBe(9);
     expect(third.run.pendingRoomInteraction).toBeNull();
     expect(resolveRoomInteraction({ ...run, bossPursuitRounds: 2 }, { kind: "sacrifice", cardId: sword }).run.bossPursuitRounds).toBe(0);
+  });
+
+  it("solo arden las copias de la misma pila: las de otro dueño se quedan", () => {
+    const run = runAtAltar();
+    const stored = ["a", "b"].map((id) => ({ instanceId: id, definitionId: "short_sword", ownerId: "inventory" }));
+    const withStored = { ...run, inventory: stored };
+    expect(getOfferings(withStored, ["a", "b", "no-existe"])).toEqual([stored]);
+    const result = resolveRoomInteraction(withStored, { kind: "sacrifice", cardId: "b" }).run;
+    expect(result.inventory).toEqual([]);
+    expect(result.party[0].deck).toEqual(run.party[0].deck);
+  });
+
+  it("solo el Héroe deja equipo al traicionarlo, con todas sus copias y si caben", () => {
+    const base = runInRecruitment();
+    const pending = base.pendingRoomInteraction;
+    if (pending?.kind !== "recruitment") throw new Error("sin reclutamiento");
+    const facing = (characterId: string, stored: number): RunState => ({
+      ...base,
+      inventory: Array.from({ length: stored }, (_, index) => inventoryCard("potato", `potato-${index}`)),
+      pendingRoomInteraction: { ...pending, characterId, nodeId: "start" },
+    });
+    const spears = (run: RunState) => resolveRoomInteraction(run, { kind: "betray" }).run.inventory.filter((card) => card.definitionId === "sergal_spear");
+    expect(new Set(spears(facing("hero", 0)).map((card) => card.instanceId)).size).toBe(4);
+    expect(spears(facing("hero", 95))).toHaveLength(4);
+    expect(spears(facing("hero", 96))).toHaveLength(0);
+    expect(resolveRoomInteraction(facing("ally", 0), { kind: "betray" }).run.inventory).toHaveLength(0);
   });
 
   it("traicionar a un personaje retrasa al jefe, cuesta cordura y el personaje no vuelve a aparecer", () => {

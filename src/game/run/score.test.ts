@@ -24,6 +24,18 @@ describe("puntuación final", () => {
   });
 });
 
+describe("equipo guardado", () => {
+  it("cada juego de copias vale un punto, también incompleto, y los consumibles cuentan de uno en uno", () => {
+    const points = (...stored: [string, number][]) => {
+      const inventory = stored.flatMap(([definitionId, count]) => Array.from({ length: count }, (_, index) => ({ instanceId: `${definitionId}-${index}`, definitionId, ownerId: "inventory" })));
+      return calculateScore({ ...createInitialRun(7), party: [], inventory }).terms.find(({ id }) => id === "cards")!.value;
+    };
+    expect([1, 4, 5, 8].map((copies) => points(["shield", copies]))).toEqual([1, 1, 2, 2]);
+    expect(points(["shield", 4], ["blue_sin", 1], ["spear", 3])).toBe(3);
+    expect(points(["potato", 4])).toBe(4);
+  });
+});
+
 describe("muertes", () => {
   it("los muertos en combate salen del grupo con sus cartas y se cuentan", () => {
     const run = createInitialRun(11);

@@ -176,3 +176,47 @@ describe("la sala del Coloso", () => {
     expect(container.querySelector(".aim-target")).toBeNull();
   });
 });
+
+describe("botín de equipo", () => {
+  /** Derrota a un guardia casi muerto cuyo botín sea una pieza de cuatro copias. */
+  function dropEquipment(deck: string[], onLootToInventory = vi.fn(() => true), inventoryCount = 0) {
+    for (let seed = 1; seed < 400; seed += 1) {
+      const view = render(
+        <CombatScreen
+          roomTitle="Sala"
+          party={[createCharacterState("hero", "Explorador", deck)]}
+          enemies={[{ id: "enemy", definitionId: "guard", name: "Guardia", parts: { head: 5, torso: 1, legs: 10 } }]}
+          seed={seed}
+          inventoryCount={inventoryCount}
+          onLootToInventory={onLootToInventory}
+          onFinish={() => {}}
+        />,
+      );
+      const [sword] = screen.queryAllByRole("button", { name: /Espada corta/ });
+      if (sword) {
+        fireEvent.click(sword);
+        fireEvent.click(screen.getByRole("button", { name: /Torso/ }));
+        if (screen.queryByRole("dialog", { name: /Escudo ×4/ })) return onLootToInventory;
+      }
+      view.unmount();
+    }
+    throw new Error("ninguna semilla suelta un Escudo");
+  }
+  const dialog = () => screen.queryByRole("dialog", { name: /dejado caer/ });
+
+  it("se pregunta una sola vez y quien lo recibe se queda con todas las copias", () => {
+    dropEquipment(["short_sword"]);
+    fireEvent.click(screen.getByRole("button", { name: /^Explorador/ }));
+    expect(dialog()).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Victoria" })).toBeTruthy();
+  });
+
+  it("las copias que no caben se vuelven a ofrecer, y el inventario las recibe de una vez", () => {
+    const store = dropEquipment([...Array(3).fill("short_sword"), ...Array(10).fill("potato")]);
+    fireEvent.click(screen.getByRole("button", { name: /^Explorador/ }));
+    expect(screen.getByRole("dialog", { name: /Escudo ×2/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Inventario/ }));
+    expect(store).toHaveBeenCalledTimes(2);
+    expect(dialog()).toBeNull();
+  });
+});

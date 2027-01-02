@@ -7,6 +7,7 @@ import { EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_PARTY_SIZE } from "../content
 import { ROOM_DEFINITIONS } from "../content/rooms";
 import { TUNING } from "../content/tuning";
 import { scaleEnemyHealth } from "../engine/combat";
+import { getWeaponConflict } from "../engine/deck";
 import { hasCurableEffect } from "../engine/statusEffects";
 import type { CardInstance, CharacterDefinition, EventId, RoomNode, RunState } from "../model/types";
 import { getCharacterDefinition } from "../content/characters";
@@ -36,7 +37,7 @@ export function getCardValue(run: RunState, definitionId: string): number {
   if (definition.kind !== "restore") {
     const copyLimit = EQUIPMENT_COPY_LIMITS[definitionId];
     if (copyLimit === undefined) return 5;
-    const fits = run.party.some((member) => member.deck.length < MAX_DECK_SIZE && member.deck.filter((card) => card.definitionId === definitionId).length < copyLimit);
+    const fits = run.party.some((member) => member.deck.length < MAX_DECK_SIZE && member.deck.filter((card) => card.definitionId === definitionId).length < copyLimit && getWeaponConflict(member.deck, [definitionId]) === null);
     if (!fits) return 1;
     return definition.kind === "attack" ? 10 : 7;
   }

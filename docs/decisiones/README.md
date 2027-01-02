@@ -37,3 +37,4 @@ Las reglas vigentes están siempre en esos documentos; este registro solo explic
 - [2027-01-01 — Ilusiones compartidas](2027-01-01-ilusiones-compartidas.md)
 - [2027-01-01 — Mirar atrás sustituye al contador](2027-01-01-mirar-atras.md)
 - [2027-01-02 — El jefe alcanza al grupo en cualquier sala](2027-01-02-jefe-alcanza-al-grupo.md)
+- [2027-01-02 — Armas, cofres y copias](2027-01-02-armas-y-cofres.md)

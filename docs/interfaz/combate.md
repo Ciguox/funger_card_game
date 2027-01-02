@@ -51,6 +51,6 @@ Con el Coloso no se mueve nadie: por cada tentáculo en pie aparece otro igual d
 
 ## Botín y final
 
-- Al derrotar un enemigo con pool de botín, la carta pasa a la mano común y se abre un modal: «El [enemigo] derrotado ha dejado caer [carta]. ¿Quién lo toma?». El jugador puede asignarla a un integrante vivo, incorporándola a su mano y mazo, o guardarla en el inventario general. Si todos los mazos están llenos y el inventario también, puede dejarla en la sala.
+- Al derrotar un enemigo con pool de botín, la carta pasa a la mano común y se abre un modal: «El [enemigo] derrotado ha dejado caer [carta]. ¿Quién lo toma?». El equipo indica cuántas copias son: quien lo recibe se queda con todas las que le caben y, si sobran, se vuelve a preguntar por ellas. El jugador puede asignarla a un integrante vivo, incorporándola a su mano y mazo, o guardarla en el inventario general. Si todos los mazos están llenos y el inventario también, puede dejarla en la sala.
 - Al morir un integrante, su ficha y sus cartas de la mano se apagan y se desvanecen; después se retiran y el resto de fichas y cartas se desliza para ocupar el hueco.
 - Al ganar o morir en combate, se abre un modal que solo lleva **Victoria** o **Has muerto** y una acción para volver a exploración.

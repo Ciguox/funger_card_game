@@ -3,8 +3,9 @@ import { getEventEffect } from "../content/events";
 import { isCombatEvent } from "../content/rooms";
 import { getCardDefinition } from "../content/cards";
 import { CHARACTER_DEFINITIONS, DEFAULT_RECRUIT_REQUIREMENTS, getCharacterDefinition } from "../content/characters";
-import { EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../content/items";
+import { EQUIPMENT_COPY_LIMITS, getFoundCopies, MAX_DECK_SIZE, MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../content/items";
 import { TUNING } from "../content/tuning";
+import { getWeaponConflict } from "../engine/deck";
 import { nextRandom, pickWeighted, shuffleWithSeed } from "../engine/random";
 import { applyRestoreCard, canRestoreCharacter, getUselessRestoreMessage, NO_DEFENSE } from "../engine/combat";
 import { tickBleedAndPoison } from "../engine/statusEffects";
@@ -299,11 +300,12 @@ export function applyDialogueEffects(run: RunState, character: CharacterDefiniti
   effects.forEach((effect, effectIndex) => {
     if (effect.kind === "give") {
       const card = getCardDefinition(effect.definitionId);
-      if (next.inventory.length >= MAX_INVENTORY_SIZE) {
+      const cards = makeFoundCards(cardKey, effect.definitionId, effectIndex);
+      if (next.inventory.length + cards.length > MAX_INVENTORY_SIZE) {
         messages.push(t.runMessages.characterGivesNoSpace(character.name, card.name));
         return;
       }
-      next = { ...next, inventory: [...next.inventory, makeInventoryCard(cardKey, effect.definitionId, effectIndex)] };
+      next = { ...next, inventory: [...next.inventory, ...cards] };
       messages.push(t.runMessages.characterGives(character.name, card.name));
       return;
     }
@@ -407,11 +409,11 @@ function applyRoomInteraction(run: RunState, action: RoomInteractionAction): Roo
   if (action.kind === "claim") {
     const allowedItems: readonly string[] = pending.kind === "item" ? pending.choices : [];
     if (!allowedItems.includes(action.itemId)) return { run, message: t.runMessages.itemUnavailable, succeeded: false };
-    if (run.inventory.length >= MAX_INVENTORY_SIZE) return { run, message: t.runMessages.inventoryFull, succeeded: false };
-    const card = makeInventoryCard(pending.roomId, action.itemId);
+    const cards = makeFoundCards(pending.roomId, action.itemId);
+    if (run.inventory.length + cards.length > MAX_INVENTORY_SIZE) return { run, message: t.runMessages.insufficientInventorySpace, succeeded: false };
     return {
-      run: { ...run, inventory: [...run.inventory, card], pendingRoomInteraction: null },
-      message: t.runMessages.storedItem(getCardDefinition(action.itemId).name),
+      run: { ...run, inventory: [...run.inventory, ...cards], pendingRoomInteraction: null },
+      message: t.runMessages.storedItem(getCardDefinition(action.itemId).name, cards.length),
       succeeded: true,
     };
   }
@@ -449,22 +451,37 @@ export function getSacrificeCandidates(run: RunState): CardInstance[] {
   return [...run.inventory, ...run.party.filter((member) => member.alive).flatMap((member) => member.deck)];
 }
 
-/** Cartas que aún admite el altar abierto. */
-export function getSacrificesLeft(run: RunState): number {
-  return run.pendingRoomInteraction?.kind === "altar" ? TUNING.altar.maxCards - run.pendingRoomInteraction.sacrificed : 0;
+/** Lo que arde al ofrecer esa carta: ella sola o, si es equipo, todas las copias de su misma pila (el inventario o un mazo). */
+export function getOffering(run: RunState, cardId: string): CardInstance[] {
+  const candidates = getSacrificeCandidates(run);
+  const card = candidates.find((candidate) => candidate.instanceId === cardId);
+  if (!card) return [];
+  if (!(card.definitionId in EQUIPMENT_COPY_LIMITS)) return [card];
+  return candidates.filter((candidate) => candidate.ownerId === card.ownerId && candidate.definitionId === card.definitionId);
 }
 
-/** Pasos que retrasa al jefe sacrificar esa carta en el altar. */
+/** Ofrendas que forman esas cartas, sin repetir: las copias de un mismo equipo son una sola. */
+export function getOfferings(run: RunState, cardIds: readonly string[]): CardInstance[][] {
+  const offerings = new Map(cardIds.map((id) => getOffering(run, id)).filter((cards) => cards.length > 0).map((cards) => [cards[0].instanceId, cards]));
+  return [...offerings.values()];
+}
+
+/** Ofrendas que aún admite el altar abierto. */
+export function getSacrificesLeft(run: RunState): number {
+  return run.pendingRoomInteraction?.kind === "altar" ? TUNING.altar.maxOfferings - run.pendingRoomInteraction.sacrificed : 0;
+}
+
+/** Pasos que retrasa al jefe una ofrenda de esa carta; las copias de un equipo no suman. */
 export function getSacrificeDelay(definitionId: string): number {
   return definitionId in EQUIPMENT_COPY_LIMITS ? TUNING.altar.equipmentDelay : TUNING.altar.cardDelay;
 }
 
 /** Pasos que retrocederá de verdad el jefe al ofrecer esas cartas juntas: descuenta el de usar el altar y no baja de 0. */
 export function getSacrificeTotal(run: RunState, cardIds: readonly string[]): number {
-  const cards = getSacrificeCandidates(run).filter((card) => cardIds.includes(card.instanceId));
-  if (cards.length === 0) return 0;
-  const steps = getChoiceSteps(run, { kind: "sacrifice", cardId: cards[0].instanceId });
-  const delay = cards.reduce((sum, card) => sum + getSacrificeDelay(card.definitionId), 0);
+  const offerings = getOfferings(run, cardIds);
+  if (offerings.length === 0) return 0;
+  const steps = getChoiceSteps(run, { kind: "sacrifice", cardId: offerings[0][0].instanceId });
+  const delay = offerings.reduce((sum, [card]) => sum + getSacrificeDelay(card.definitionId), 0);
   return run.bossPursuitRounds - Math.max(0, run.bossPursuitRounds + steps - delay);
 }
 
@@ -481,14 +498,15 @@ function delayBoss(run: RunState, rounds: number): RunState {
 function sacrificeCard(run: RunState, cardId: string): RoomInteractionResult {
   const pending = run.pendingRoomInteraction;
   if (pending?.kind !== "altar") return { run, message: t.runMessages.interactionFailed, succeeded: false };
-  const card = getSacrificeCandidates(run).find((candidate) => candidate.instanceId === cardId);
+  const offering = getOffering(run, cardId);
+  const card = offering[0];
   if (!card) return { run, message: t.runMessages.itemUnavailable, succeeded: false };
   const delay = getSacrificeDelay(card.definitionId);
   const sacrificed = pending.sacrificed + 1;
-  const next = delayBoss(removeCards(run, [cardId]), delay);
+  const next = delayBoss(removeCards(run, offering.map((item) => item.instanceId)), delay);
   return {
-    run: { ...next, pendingRoomInteraction: sacrificed >= TUNING.altar.maxCards ? null : { ...pending, sacrificed } },
-    message: t.runMessages.sacrificed(getCardDefinition(card.definitionId).name, toMeters(delay)),
+    run: { ...next, pendingRoomInteraction: sacrificed >= TUNING.altar.maxOfferings ? null : { ...pending, sacrificed } },
+    message: t.runMessages.sacrificed(getCardDefinition(card.definitionId).name, offering.length, toMeters(delay)),
     succeeded: true,
   };
 }
@@ -502,15 +520,28 @@ function betrayCharacter(run: RunState): RoomInteractionResult {
   const party = run.party.map((member) => member.alive
     ? { ...member, sanity: { ...member.sanity, current: Math.max(0, member.sanity.current - TUNING.betrayal.sanityCost) } }
     : member);
+  const reward = character.betrayalReward ? makeFoundCards(pending.roomId, character.betrayalReward) : [];
+  const fits = run.inventory.length + reward.length <= MAX_INVENTORY_SIZE;
+  const messages = [t.runMessages.betrayed(character.name, toMeters(getBetrayalDelay()))];
+  if (reward.length > 0) {
+    const { name } = getCardDefinition(reward[0].definitionId);
+    messages.push(fits ? t.runMessages.betrayalReward(name, reward.length) : t.runMessages.betrayalRewardNoSpace(name));
+  }
   return {
-    run: { ...delayBoss(run, TUNING.betrayal.delay), party, characterEncounters, betrayedCharacterIds: [...run.betrayedCharacterIds, character.id], pendingRoomInteraction: { ...pending, nodeId: null } },
-    message: t.runMessages.betrayed(character.name, toMeters(getBetrayalDelay())),
+    run: { ...delayBoss(run, TUNING.betrayal.delay), party, inventory: fits ? [...run.inventory, ...reward] : run.inventory, characterEncounters, betrayedCharacterIds: [...run.betrayedCharacterIds, character.id], pendingRoomInteraction: { ...pending, nodeId: null } },
+    message: messages.join(" "),
     succeeded: true,
   };
 }
 
 function makeInventoryCard(roomId: string, definitionId: string, index = 0): CardInstance {
   return { instanceId: `room-${roomId}-${definitionId}-${index}`, definitionId, ownerId: "inventory" };
+}
+
+/** Una carta encontrada, con todas las copias que admite un mazo si es equipo. `slot` distingue hallazgos con la misma clave. */
+function makeFoundCards(roomId: string, definitionId: string, slot = 0): CardInstance[] {
+  const copies = getFoundCopies(definitionId);
+  return Array.from({ length: copies }, (_, copy) => makeInventoryCard(roomId, definitionId, slot * copies + copy));
 }
 
 export function dismissRoomInteraction(run: RunState): RunState {
@@ -541,7 +572,8 @@ export function getInventoryEquipError(run: RunState, inventoryCardId: string, c
   if (copyLimit !== undefined && character.deck.filter((item) => item.definitionId === card.definitionId).length >= copyLimit) {
     return t.runMessages.copyLimit(copyLimit);
   }
-  return null;
+  const exclusive = getWeaponConflict(character.deck, [card.definitionId]);
+  return exclusive ? t.runMessages.exclusiveWeapon(exclusive) : null;
 }
 
 export function unequipCard(run: RunState, characterId: string, cardInstanceId: string): RunState {
@@ -584,7 +616,8 @@ export function getCardMoveError(run: RunState, cardInstanceIds: string[], desti
     const currentCount = destination.deck.filter((card) => card.definitionId === definitionId).length;
     if (currentCount + incomingCount > copyLimit) return t.runMessages.equipmentCopyLimit(getCardDefinition(definitionId).name, copyLimit);
   }
-  return null;
+  const exclusive = getWeaponConflict(destination.deck, incomingCards.map((card) => card.definitionId));
+  return exclusive ? t.runMessages.exclusiveWeapon(exclusive) : null;
 }
 
 export function moveCards(run: RunState, cardInstanceIds: string[], destinationId: string): RunState {

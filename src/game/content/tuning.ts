@@ -17,8 +17,8 @@ export const TUNING = {
     /** La vida de cada parte se multiplica según la dificultad y se redondea hacia arriba (docs/diseno/combate.md). */
     healthMultipliers: { easy: 0.8, medium: 1, hard: 1.2 } satisfies Record<Difficulty, number>,
   },
-  /** Pasos que retrasa al jefe cada carta sacrificada (más si es equipo) y cartas que admite un altar. Provisional. */
-  altar: { maxCards: 3, cardDelay: 3, equipmentDelay: 6 },
+  /** Pasos que retrasa al jefe cada ofrenda (un consumible, o todas las copias de un equipo) y ofrendas que admite un altar. Provisional. */
+  altar: { maxOfferings: 3, cardDelay: 3, equipmentDelay: 6 },
   /** Traicionar a un personaje reclutable: pasos que se retrasa el jefe y cordura que pierde cada integrante. Provisional. */
   betrayal: { delay: 10, sanityCost: 1 },
   recruitment: {

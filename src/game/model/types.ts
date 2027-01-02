@@ -30,14 +30,14 @@ export type RoomType =
   | "stairs";
 /** Eventos: lo que ocurre dentro de una sección (content/events.ts). */
 export type EventId =
-  | "nothing" | "whispers" | "stash" | "descent" | "altar"
+  | "nothing" | "whispers" | "stash" | "descent" | "altar" | "chest"
   | "prisons_zombies" | "prisons_guards" | "prisons_dagger" | "prisons_prisoner" | "prisons_pantry"
   | "armory_equipment" | "armory_guards" | "armory_reward" | "armory_hidden"
   | "thicket_beasts" | "thicket_bushes" | "thicket_hunter" | "thicket_lake" | "thicket_green_herb"
   | "caverns_creatures" | "caverns_urns" | "caverns_dweller"
-  | "mines_monsters" | "mines_knight" | "mines_knight_joins" | "mines_rations"
-  | "laboratory_experiments" | "laboratory_doctor" | "laboratory_supplies"
-  | "core_guardians" | "core_hero" | "core_offerings";
+  | "mines_monsters" | "mines_knight" | "mines_knight_joins" | "mines_rations" | "mines_blue_sin"
+  | "laboratory_experiments" | "laboratory_doctor" | "laboratory_supplies" | "laboratory_chest"
+  | "core_guardians" | "core_hero" | "core_offerings" | "core_miasma";
 
 export interface ResourceBar {
   current: number;
@@ -62,6 +62,9 @@ export type ConditionId = "confused" | "broken_bones" | "poisoned" | "gangrene" 
 export type StatusEffectId = "bleed" | "despair" | "madness" | "panic" | "starving" | "bribe" | "armor" | "charges" | ConditionId;
 /** Efectos que una carta puede curar directamente. */
 export type CurableEffectId = "bleed" | "poisoned" | "gangrene" | "burned";
+
+/** Estados que un ataque del grupo puede causar a un enemigo, además del sangrado. */
+export type EnemyAfflictionId = "confused" | "poisoned" | "gangrene";
 
 /** Efecto de estado activo: su valor son acumulaciones, puntos o salas restantes según el efecto. */
 export interface StatusEffect {
@@ -109,6 +112,8 @@ export interface EnemyState {
   rage: boolean;
   stealCount: number;
   stolenCards: CardInstance[];
+  /** Acumulaciones de sangrado: dañan el torso al empezar la fase enemiga. */
+  bleed: number;
   conditions: ConditionId[];
   /** Solo en una extremidad: el enemigo al que pertenece. */
   hostId?: string;
@@ -162,6 +167,8 @@ export type CombatRoll =
 
 export interface PendingLootChoice {
   cardInstanceId: string;
+  /** Quien la soltó: las copias de una misma pieza de equipo comparten enemigo y se reparten juntas. */
+  enemyId: string;
   enemyName: string;
 }
 
@@ -351,6 +358,8 @@ export interface CharacterDefinition {
   requirements?: RecruitRequirement[];
   /** Peso base en la elección de la sala de reclutamiento. */
   weight: number;
+  /** Equipo que queda para el grupo al traicionarlo. */
+  betrayalReward?: string;
   /** Puede volver a aparecer después de unirse (solo el aliado genérico del MVP). */
   repeatable?: boolean;
 }
@@ -460,8 +469,24 @@ export type CardDefinition =
       name: string;
       kind: "attack";
       damage: number;
+      /** Con él, el daño es un entero al azar entre `damage` y este valor. */
+      maxDamage?: number;
       hungerCost: number;
       headBonus: number;
+      /** Probabilidad de fallar el ataque entero. */
+      missChance?: number;
+      /** Acumulaciones de sangrado que causa al acertar. */
+      bleed?: number;
+      /** Estado que causa al acertar; sin `chance`, siempre. */
+      condition?: { id: EnemyAfflictionId; chance?: number };
+      /** Partes al azar, de cualquier enemigo, que golpea además de la elegida. */
+      extraTargets?: number;
+      /** Cartas que roba su dueño al jugarla, acierte o no. */
+      drawCards?: number;
+      /** Vida que recupera su dueño al acertar. */
+      heal?: number;
+      /** No admite otras armas en el mismo mazo; los ataques consumibles no cuentan. */
+      exclusive?: boolean;
       consumable: boolean;
       description: string;
     }

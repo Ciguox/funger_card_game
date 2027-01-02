@@ -21,7 +21,7 @@ Este es el único documento que recoge el avance. Al terminar una tarea, actuali
 - El zombi, el guardia y los enemigos de cada región de [diseno/enemigos.md](diseno/enemigos.md).
 - El jefe perseguidor, el Coloso, con los dos Pilares de contención de su sala ([diseno/jefe.md](diseno/jefe.md)).
 - Las cuatro secciones de Prisiones (Pasillo, Celda, Despensa y Armería) con todos sus eventos.
-- Todos los consumibles y piezas de equipamiento definidos, incluidas las Vendas, la Daga y la carne (cecina).
+- Todos los consumibles y piezas de equipamiento definidos, incluidas las Vendas, la Daga, la carne (cecina) y las 18 armas de cofres y eventos.
 - Las tres dificultades: fácil, medio y difícil. Cambian la distancia a la que empieza el jefe y la vida de los enemigos.
 - Un mapa de cinco pisos, uno por región de la progresión, con cuatro a seis capas por piso y una a cuatro salas por capa, además de la entrada y el jefe.
 - Los eventos y probabilidades de [diseno/mazmorra.md](diseno/mazmorra.md).
@@ -34,13 +34,14 @@ Este es el único documento que recoge el avance. Al terminar una tarea, actuali
 1. **Cólera:** daño base de 4 (8 con Ira) y 50% de probabilidad de fallar.
 2. **Daga:** +10 a la tirada al apuntar a la cabeza, es decir, acierta con resultados de 10 a 20 (11/20).
 3. **Bloqueo:** Escudo de 4 puntos de armadura y Bloqueo inicial de 2 cargas de ½.
-4. **Jefe:** límites de 600, 500 y 400 metros por partida; el Altar retrasa 30 metros por carta (60 si es equipo, hasta 3 cartas) y la Traición, 100 metros a cambio de 1 de cordura por integrante. El Coloso tiene 150 de vida en el cuerpo y 12 en cada tentáculo, con los ataques, recargas de 1 o 2 turnos y regeneración de 2 de [diseno/jefe.md](diseno/jefe.md#el-coloso); cada pilar, 25 de vida, y su Purga, 40 de daño.
+4. **Jefe:** límites de 600, 500 y 400 metros por partida; el Altar retrasa 30 metros por consumible y 60 por equipo con todas sus copias (hasta 3 ofrendas) y la Traición, 100 metros a cambio de 1 de cordura por integrante. El Coloso tiene 150 de vida en el cuerpo y 12 en cada tentáculo, con los ataques, recargas de 1 o 2 turnos y regeneración de 2 de [diseno/jefe.md](diseno/jefe.md#el-coloso); cada pilar, 25 de vida, y su Purga, 40 de daño.
 5. **Pesos de sala y botín:** tablas de [diseno/mazmorra.md](diseno/mazmorra.md), incluidos los pesos de secciones y eventos de cada región.
 6. **Vendas** ([diseno/efectos-de-estado.md](diseno/efectos-de-estado.md)): eliminan todas las acumulaciones de sangrado mientras se define si deben quitar solo algunas.
 7. **Personajes reclutables** ([diseno/personajes.md](diseno/personajes.md)): +1 de peso por encuentro sin reclutar; el aliado genérico puede reclutarse varias veces por partida.
-8. **Puntuación** ([diseno/puntuacion.md](diseno/puntuacion.md)): 1 punto por barra y por carta conservada, 10 por capa, 50 por victoria y ×1/×1,5/×2 por dificultad.
+8. **Puntuación** ([diseno/puntuacion.md](diseno/puntuacion.md)): 1 punto por barra, por consumible y por juego de copias de equipo conservado, 10 por capa, 50 por victoria y ×1/×1,5/×2 por dificultad.
 9. **Mirar atrás** ([interfaz/exploracion.md](interfaz/exploracion.md#mirar-atrás)): los tramos, las frases y el aviso desde el 75 % del recorrido.
-10. **Objetivos de balance:** una partida debería durar de 30 a 45 minutos, con tasas de victoria aproximadas del 60% en fácil, 30% en medio y 10% en difícil. Los demás valores se ajustan para acercarse a estos objetivos.
+10. **Armas** ([diseno/cartas-y-equipo.md](diseno/cartas-y-equipo.md#armas)): todos sus valores, los estados en enemigos y los pesos del Cofre, Pecado Azul y Miasma. El equipo llega con todas sus copias.
+11. **Objetivos de balance:** una partida debería durar de 30 a 45 minutos, con tasas de victoria aproximadas del 60% en fácil, 30% en medio y 10% en difícil. Los demás valores se ajustan para acercarse a estos objetivos.
 
 ### Mediciones de balance
 
@@ -52,7 +53,8 @@ Con el [simulador de balance](tecnico/herramientas.md#simulador-de-balance), a 2
 | v2: desgaste en cada sala, pasos por sala y opción, límites de 60/50/40, vida ×0,8/×1/×1,2 | 2,7% | 1,6% | 2,3% |
 | v3: barras de 15 y desgaste de hambre **o** cordura al azar en cada sala; lo demás, como v2 | 58% | 49% | 42% |
 | v4: el Coloso con cuerpo y tentáculos | 47% | 24% | 10% |
-| v5 (actual): el jefe ataca en cualquier sala al alcanzar al grupo | 46% | 21% | 9% |
+| v5: el jefe ataca en cualquier sala al alcanzar al grupo | 46% | 21% | 9% |
+| v6 (actual): 18 armas, cofres y equipo con todas sus copias | sin medir | sin medir | sin medir |
 | Objetivo | 60% | 30% | 10% |
 
 - **Duración (v3, sin límite del jefe):** llegar a su sala cuesta de media 52–54 pasos: unas 29 salas, 8–10 rondas de combate y el resto, opciones. La partida media termina en el paso 45–47.
@@ -75,6 +77,7 @@ Ninguna por ahora.
 - **Regiones:** los puntos «Por definir» de [diseno/mazmorra.md](diseno/mazmorra.md#resto-de-regiones): el personaje de la Cavidad, las fichas del Cazador, el Caballero, el Doctor y el Héroe, y los pesos. Falta también confirmar las interpretaciones de [decisiones/2026-12-30-eventos.md](decisiones/2026-12-30-eventos.md) y [decisiones/2026-12-30-progresion-regiones.md](decisiones/2026-12-30-progresion-regiones.md).
 - **Fuentes de los nuevos efectos de estado:** los enemigos de cada región aplican Confuso, Huesos rotos, Envenenado, Gangrena, Ceguera y Quemadura; Paralizado no lo aplica todavía ningún enemigo, evento ni carta. Falta también confirmar las interpretaciones de [decisiones/2026-12-30-efectos-de-estado.md](decisiones/2026-12-30-efectos-de-estado.md).
 - **Enemigos por región:** los puntos «Por definir» de [diseno/enemigos.md](diseno/enemigos.md) (dos nombres, el Habitante de las Cuevas frente al Habitante reclutable, el nombre del combate «Bestias», los efectos permanentes y Paralizado) y las interpretaciones de [decisiones/2026-12-31-enemigos-por-region.md](decisiones/2026-12-31-enemigos-por-region.md).
+- **Armas:** confirmar las interpretaciones de [decisiones/2027-01-02-armas-y-cofres.md](decisiones/2027-01-02-armas-y-cofres.md).
 - **Balance:** los ajustes esperan a que estén las cartas de equipo, las habilidades y los hechizos que faltan. Después, cómo subir las victorias en fácil sin tocar medio y difícil, y si el jefe debe ser casi invencible cuando alcanza al grupo ([mediciones](#mediciones-de-balance)).
 - **El Coloso:** las habilidades de su cuerpo y las interpretaciones de [decisiones/2027-01-01-coloso-tentaculos.md](decisiones/2027-01-01-coloso-tentaculos.md).
 - **Ilustraciones:** confirmar las interpretaciones de [decisiones/2027-01-01-ilustraciones.md](decisiones/2027-01-01-ilustraciones.md).

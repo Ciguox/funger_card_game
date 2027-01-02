@@ -19,7 +19,7 @@ export const SCORE_TERMS: readonly ScoreTermDefinition[] = [
     points: 1,
     count: (run) => run.party.reduce((sum, member) => sum + member.health.current + member.hunger.current + member.sanity.current, 0),
   },
-  // Cada consumible vale 1; cada pieza de equipo vale 1, sin contar aparte las copias que aporta a un mazo.
+  // Cada consumible vale 1; cada juego de copias de un equipo vale 1, en un mazo o en el inventario.
   { id: "cards", points: 1, count: countKeptCards },
   { id: "layers", points: 10, count: countClearedLayers },
   { id: "victory", points: 50, count: (run) => (run.status === "victory" ? 1 : 0) },
@@ -32,7 +32,9 @@ function countKeptCards(run: RunState): number {
   const consumables = [...run.inventory, ...run.party.flatMap((member) => member.deck)]
     .filter((card) => !isEquipment(card.definitionId) && getCardDefinition(card.definitionId).consumable).length;
   const equippedPieces = run.party.reduce((sum, member) => sum + new Set(member.deck.map((card) => card.definitionId).filter(isEquipment)).size, 0);
-  const storedPieces = run.inventory.filter((card) => isEquipment(card.definitionId)).length;
+  // En el inventario puede haber varios juegos de la misma pieza; uno incompleto también cuenta.
+  const storedPieces = Object.entries(EQUIPMENT_COPY_LIMITS)
+    .reduce((sum, [id, copies]) => sum + Math.ceil(run.inventory.filter((card) => card.definitionId === id).length / copies), 0);
   return consumables + equippedPieces + storedPieces;
 }
 

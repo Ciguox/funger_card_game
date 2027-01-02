@@ -11,7 +11,7 @@ import {
 } from "../engine/combat";
 import { CARD_LOCK_CONDITIONS, hasCondition } from "../engine/statusEffects";
 import type { ActiveDefense, BodyPartName, CardDefinition, CardInstance, CharacterState, CombatSetupEnemy, CombatState, EnemyState } from "../model/types";
-import { getAttackPower, getEnemyThreat, getHits, getKillPlan, type Hit } from "./threat";
+import { getAttackPower, getAverageDamage, getEnemyThreat, getHits, getKillPlan, type Hit } from "./threat";
 
 /** Tope contra combates que no avanzan; el jefe debería cortarlos mucho antes. */
 const MAX_COMBAT_ROUNDS = 400;
@@ -153,7 +153,7 @@ function useAttack(state: CombatState): CombatState | null {
   }
 
   const isStarving = (item: { owner: CharacterState; definition: AttackDefinition }) => item.definition.hungerCost > 0 && item.owner.hunger.current === 0;
-  const getDamage = (item: { owner: CharacterState; definition: AttackDefinition }) => isStarving(item) ? Math.floor(item.definition.damage / 2) : item.definition.damage;
+  const getDamage = (item: { owner: CharacterState; definition: AttackDefinition }) => isStarving(item) ? Math.floor(getAverageDamage(item.definition) / 2) : getAverageDamage(item.definition);
   const reusable = attacks.filter(({ definition }) => !definition.consumable);
   let usable = reusable.filter((item) => !isStarving(item));
   // Sin hambre, cada ataque cuesta vida máxima: solo ataca así quien no tiene comida que esperar, y nunca hasta morir.

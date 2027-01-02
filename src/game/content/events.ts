@@ -1,4 +1,4 @@
-import { CONSUMABLE_IDS, PANTRY_CHOICES, PANTRY_DRINK_CHOICES, PANTRY_EXTRA_ITEMS, PANTRY_REMEDY_CHOICES } from "./items";
+import { CHEST_WEAPONS, PANTRY_CHOICES, PANTRY_DRINK_CHOICES, PANTRY_EXTRA_ITEMS, PANTRY_REMEDY_CHOICES, STASH_CHOICES } from "./items";
 import type { EventDefinition, EventId } from "../model/types";
 
 const PANTRY_POOL = [...PANTRY_CHOICES, ...PANTRY_DRINK_CHOICES, ...PANTRY_REMEDY_CHOICES];
@@ -22,10 +22,11 @@ export const EVENT_DEFINITIONS: Record<EventId, EventDefinition> = {
   // Comunes a varias regiones.
   nothing: { id: "nothing", icon: "🚪", effect: { kind: "nothing" } },
   whispers: { id: "whispers", icon: "👂", effect: { kind: "whispers" } },
-  stash: { id: "stash", icon: "🎒", effect: { kind: "item", pool: [...CONSUMABLE_IDS], offered: 2 } },
+  stash: { id: "stash", icon: "🎒", effect: { kind: "item", pool: [...STASH_CHOICES], offered: 2 } },
   descent: { id: "descent", icon: "🪜", effect: { kind: "nothing" } },
   // Retrasa al jefe a cambio de cartas (docs/diseno/jefe.md). Sus valores están en content/tuning.ts.
   altar: { id: "altar", icon: "🕯️", effect: { kind: "altar" } },
+  chest: { id: "chest", icon: "🧰", effect: { kind: "item", pool: [...CHEST_WEAPONS], offered: 2 } },
 
   // Prisiones.
   prisons_zombies: { id: "prisons_zombies", icon: "⚔️", effect: { kind: "combat", encounters: PRISON_CORRIDOR } },
@@ -55,16 +56,19 @@ export const EVENT_DEFINITIONS: Record<EventId, EventDefinition> = {
   mines_knight: { id: "mines_knight", icon: "🛡️", effect: { kind: "combat", encounters: MINE_MONSTERS, reward: "mines_knight_joins" } },
   mines_knight_joins: { id: "mines_knight_joins", icon: "🛡️", effect: { kind: "recruit", characters: ["knight"] } },
   mines_rations: { id: "mines_rations", icon: "🥫", effect: { kind: "food", pool: [...PANTRY_CHOICES], extra: PANTRY_EXTRA_ITEMS } },
+  mines_blue_sin: { id: "mines_blue_sin", icon: "🔷", effect: { kind: "item", pool: ["blue_sin"], offered: 1 } },
 
   // Laboratorio.
   laboratory_experiments: { id: "laboratory_experiments", icon: "🧪", effect: { kind: "combat", encounters: LAB_EXPERIMENTS } },
   laboratory_doctor: { id: "laboratory_doctor", icon: "🩺", effect: { kind: "recruit", characters: ["doctor"] } },
   laboratory_supplies: { id: "laboratory_supplies", icon: "💊", effect: { kind: "item", pool: [...PANTRY_REMEDY_CHOICES, "bandage"], offered: 2 } },
+  laboratory_chest: { id: "laboratory_chest", icon: "🧰", effect: { kind: "item", pool: [...CHEST_WEAPONS, "claymore"], offered: 2 } },
 
   // El núcleo.
   core_guardians: { id: "core_guardians", icon: "🔥", effect: { kind: "combat", encounters: CORE_GUARDIANS } },
   core_hero: { id: "core_hero", icon: "⭐", effect: { kind: "recruit", characters: ["hero"] } },
   core_offerings: { id: "core_offerings", icon: "🕯️", effect: { kind: "food", pool: PANTRY_POOL, extra: 0 } },
+  core_miasma: { id: "core_miasma", icon: "🌫️", effect: { kind: "item", pool: ["miasma"], offered: 1 } },
 };
 
 export function getEventEffect(id: EventId) {

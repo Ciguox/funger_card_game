@@ -4,7 +4,7 @@ import { GameCardFace } from "../../components/GameCardFace";
 import { motionMs } from "../../components/motion";
 import { EVENT_DEFINITIONS } from "../../game/content/events";
 import type { CardInstance, RunState } from "../../game/model/types";
-import { getSacrificeCandidates, getSacrificeDelay, getSacrificesLeft, getSacrificeTotal, toMeters } from "../../game/run/run";
+import { getOffering, getOfferings, getSacrificeDelay, getSacrificesLeft, getSacrificeTotal, toMeters } from "../../game/run/run";
 import { t } from "../../i18n";
 import { CardPileView, groupCards, readDraggedCardIds, writeDraggedCardIds } from "../inventory/CardPileView";
 
@@ -20,20 +20,40 @@ interface AltarModalProps {
   onClose: () => void;
 }
 
+/** Lo que se ve al arrastrar: todas las cartas que arderían, apiladas. Por defecto el navegador solo enseña la que se agarra. */
+function showDraggedCards(event: DragEvent<HTMLButtonElement>, cardIds: readonly string[]) {
+  const sources = [...event.currentTarget.closest(".altar-cards")?.querySelectorAll<HTMLElement>("[data-card-id]") ?? []].filter((item) => cardIds.includes(item.dataset.cardId ?? ""));
+  if (sources.length < 2 || !event.dataTransfer.setDragImage) return;
+  const ghost = document.createElement("div");
+  ghost.className = "altar-drag-ghost";
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.append(...sources.map((source, index) => {
+    const copy = source.cloneNode(true) as HTMLElement;
+    copy.classList.add("altar-chosen");
+    Object.assign(copy.style, { left: `${10 + index * 20}px`, zIndex: String(sources.length - index) });
+    return copy;
+  }));
+  ghost.style.width = `${160 + (sources.length - 1) * 20}px`;
+  document.body.append(ghost);
+  event.dataTransfer.setDragImage(ghost, 80, 110);
+  // El navegador copia la imagen al empezar a arrastrar; después ya no hace falta.
+  window.setTimeout(() => ghost.remove());
+}
+
 /**
  * El altar a la izquierda y, a la derecha, las cartas del inventario y de los integrantes vivos. Las cartas se arrastran
- * al altar, o se eligen y se pulsa el altar. El sacrificio se aplica al momento: las cartas que arden son solo la
+ * al altar, o se eligen y se pulsa el altar; las copias de un equipo van siempre juntas. El sacrificio se aplica al momento: las cartas que arden son solo la
  * despedida visual, así que cerrar a mitad no cambia el resultado.
  */
 export function AltarModal({ run, description, notice, onSacrifice, onClose }: AltarModalProps) {
+  /** La primera carta de cada ofrenda elegida o arrastrada. */
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [dragging, setDragging] = useState(false);
+  const [draggedIds, setDraggedIds] = useState<string[]>([]);
   const [over, setOver] = useState(false);
   const [burning, setBurning] = useState<CardInstance[]>([]);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
-  const candidates = getSacrificeCandidates(run);
   const left = getSacrificesLeft(run);
 
   useEffect(() => {
@@ -47,21 +67,25 @@ export function AltarModal({ run, description, notice, onSacrifice, onClose }: A
   }, [burning, left]);
 
   function toggle(cardId: string) {
+    const [{ instanceId }] = getOffering(run, cardId);
     // Al pasar del límite, la nueva sustituye a la elegida hace más tiempo.
-    setSelectedIds((current) => current.includes(cardId) ? current.filter((id) => id !== cardId) : left > 0 ? [...current, cardId].slice(-left) : current);
+    setSelectedIds((current) => current.includes(instanceId) ? current.filter((id) => id !== instanceId) : left > 0 ? [...current, instanceId].slice(-left) : current);
   }
 
   function offer(cardIds: readonly string[]) {
-    const cards = candidates.filter((card) => cardIds.includes(card.instanceId)).slice(0, left);
-    if (cards.length === 0) return;
-    setBurning((current) => [...current, ...cards]);
+    const offerings = getOfferings(run, cardIds).slice(0, left);
+    if (offerings.length === 0) return;
+    setBurning((current) => [...current, ...offerings.flat()]);
     setSelectedIds([]);
-    onSacrifice(cards.map((card) => card.instanceId));
+    onSacrifice(offerings.map(([card]) => card.instanceId));
   }
 
   function startDrag(event: DragEvent<HTMLButtonElement>, card: CardInstance) {
-    writeDraggedCardIds(event, selectedIds.includes(card.instanceId) ? selectedIds : [card.instanceId]);
-    setDragging(true);
+    const [{ instanceId }] = getOffering(run, card.instanceId);
+    const ids = selectedIds.includes(instanceId) ? selectedIds : [instanceId];
+    writeDraggedCardIds(event, ids);
+    showDraggedCards(event, getOfferings(run, ids).flat().map((item) => item.instanceId));
+    setDraggedIds(ids);
   }
 
   const rows = [
@@ -70,7 +94,10 @@ export function AltarModal({ run, description, notice, onSacrifice, onClose }: A
   ].filter((row) => row.cards.length > 0);
   const art = getEventArt("altar");
   const texts = t.exploration.altar;
-  const ready = selectedIds.length > 0 || dragging;
+  const ready = selectedIds.length > 0 || draggedIds.length > 0;
+  const selectedCards = getOfferings(run, selectedIds).flat();
+  // El borde dorado marca todo lo que arderá, también mientras se arrastra.
+  const chosenIds = new Set([...selectedCards, ...getOfferings(run, draggedIds).flat()].map((card) => card.instanceId));
 
   return (
     <div className="inventory-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
@@ -87,17 +114,17 @@ export function AltarModal({ run, description, notice, onSacrifice, onClose }: A
             onClick={() => offer(selectedIds)}
             onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "move"; setOver(true); }}
             onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false); }}
-            onDrop={(event) => { event.preventDefault(); setOver(false); setDragging(false); offer(readDraggedCardIds(event)); }}
+            onDrop={(event) => { event.preventDefault(); setOver(false); setDraggedIds([]); offer(readDraggedCardIds(event)); }}
           >
             <span className="altar-art" aria-hidden="true">
               {art ? <img src={art} alt="" draggable={false} /> : EVENT_DEFINITIONS.altar.icon}
               {burning.map((card, index) => (
-                <span key={card.instanceId} className="altar-burning-slot" style={{ transform: `translate(-50%, -50%) rotate(${(index - (burning.length - 1) / 2) * 9}deg)` }}>
+                <span key={card.instanceId} className="altar-burning-slot" style={{ transform: `translate(-50%, -50%) rotate(${(index - (burning.length - 1) / 2) * Math.min(9, 54 / burning.length)}deg)` }}>
                   <span className="card-preview inventory-pile-card altar-burning-card"><GameCardFace card={card} /></span>
                 </span>
               ))}
             </span>
-            <strong>{selectedIds.length > 0 ? texts.sacrifice(selectedIds.length, toMeters(getSacrificeTotal(run, selectedIds))) : texts.hint}</strong>
+            <strong>{selectedIds.length > 0 ? texts.sacrifice(selectedCards.length, toMeters(getSacrificeTotal(run, selectedIds))) : texts.hint}</strong>
           </button>
           <p role="status">{texts.left(left)}</p>
           <button className="modal-continue-button" onClick={onClose}>{texts.leave}</button>
@@ -112,14 +139,14 @@ export function AltarModal({ run, description, notice, onSacrifice, onClose }: A
                   <CardPileView
                     key={pile.definitionId}
                     pile={pile}
-                    activeIds={new Set(selectedIds)}
+                    activeIds={chosenIds}
                     cardClassName={(active) => active ? "altar-chosen" : ""}
                     dragInactive
                     copyLabel={texts.copyLabel}
-                    note={texts.delay(toMeters(getSacrificeDelay(pile.definitionId)))}
+                    note={texts.delay(toMeters(getSacrificeDelay(pile.definitionId)), getOffering(run, pile.cards[0].instanceId).length)}
                     onCardClick={(card) => toggle(card.instanceId)}
                     onCardDragStart={startDrag}
-                    onCardDragEnd={() => setDragging(false)}
+                    onCardDragEnd={() => setDraggedIds([])}
                   />
                 ))}
               </div>

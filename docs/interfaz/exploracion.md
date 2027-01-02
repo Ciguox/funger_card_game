@@ -65,8 +65,8 @@ Al entrar en una sala sin combate, se abre un modal con la información de la sa
 ### Altar
 
 - El altar tiene su propia ventana: la piedra a la izquierda y, a la derecha, las cartas del inventario y de los mazos de los integrantes vivos, con las mismas pilas que el [inventario](inventario.md). En móvil, la piedra queda arriba. Las cartas se desplazan en vertical; el altar y la salida quedan siempre a la vista.
-- **Ofrecer cartas:** se arrastran hasta el altar, o se eligen y se pulsa el altar. Se pueden elegir varias a la vez, de cualquier dueño, hasta las que aún admite; al pasarse, la nueva sustituye a la primera elegida.
-- Cada carta muestra los metros que retrasa. Antes de confirmar se lee el retraso total, ya descontados los 10 de usar el altar, que nunca supera lo que ha avanzado el jefe. No se muestra a qué distancia está.
+- **Ofrecer cartas:** se arrastran hasta el altar, o se eligen y se pulsa el altar. Se pueden elegir varias a la vez, de cualquier dueño, hasta las que aún admite; al pasarse, la nueva sustituye a la primera elegida. Las copias de un equipo van juntas: al elegir o arrastrar una, el borde dorado las marca todas, y todas acompañan al cursor y arden.
+- Cada carta muestra los metros que retrasa; en un equipo, los del conjunto («−60 metros las 3»). Antes de confirmar se lee el retraso total, ya descontados los 10 de usar el altar, que nunca supera lo que ha avanzado el jefe. No se muestra a qué distancia está.
 - Las cartas ofrecidas aparecen sobre la piedra y se consumen de abajo arriba, como papel ardiendo. El sacrificio se aplica al momento: cerrar durante la animación no lo cambia.
 - Tras la última carta que admite, la ventana se cierra sola.
 

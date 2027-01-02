@@ -42,7 +42,7 @@ export const CHARACTER_DEFINITIONS: Record<string, CharacterDefinition> = {
   knight: simpleCharacter("knight", []),
   doctor: simpleCharacter("doctor"),
   // Personaje no jugable: no estará entre los iniciales seleccionables.
-  hero: simpleCharacter("hero"),
+  hero: { ...simpleCharacter("hero"), betrayalReward: "sergal_spear" },
 };
 
 /** Personaje con un diálogo de una sola línea: ofrecerle algo a cambio de unirse, o marcharse. */

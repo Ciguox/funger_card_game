@@ -44,6 +44,7 @@ export function CardPileView({ pile, className = "", activeIds, cardClassName, d
         const active = activeIds.has(card.instanceId);
         return <button
           key={card.instanceId}
+          data-card-id={card.instanceId}
           type="button"
           className={`card-preview playable-card inventory-pile-card ${cardClassName(active)} ${index === 0 ? "inventory-pile-top" : "inventory-pile-back"}`}
           style={{ left: index * 20, zIndex: index === 0 ? pile.cards.length + 1 : pile.cards.length - index, transform: `rotate(${Math.min(index, 5) * 1.15 - 2}deg)` }}

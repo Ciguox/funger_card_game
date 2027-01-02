@@ -23,7 +23,7 @@ import { isCombatEvent } from "../../game/content/rooms";
 import { EVENT_DEFINITIONS, getEventEffect } from "../../game/content/events";
 import { canRestoreCharacter } from "../../game/engine/combat";
 import { GameCardFace } from "../../components/GameCardFace";
-import { MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../../game/content/items";
+import { getFoundCopies, MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../../game/content/items";
 import { getRoomTypeName } from "../../game/generation/map";
 import { summarizeRun } from "../../game/run/summary";
 import { describeDefeat } from "../../components/defeat";
@@ -466,7 +466,7 @@ function RoomInteractionPanel({ run, onAction }: { run: RunState; onAction: (act
     return <div className="room-interaction-options"><p>{t.exploration.roomContents.whisperDetails}</p>{run.party.filter((character) => character.alive && character.sanity.current > 0).map((character) => <button key={character.id} onClick={() => onAction({ kind: "whisper", characterId: character.id })}><strong>{character.name}</strong><small>{t.exploration.roomContents.sanity(character.sanity.current)}</small></button>)}<button className="room-option-secondary" onClick={() => onAction({ kind: "ignore" })}>{t.exploration.roomContents.ignoreWhispers}</button></div>;
   }
   if (interaction.kind === "item") {
-    return <div className="room-interaction-options">{interaction.choices.map((itemId, index) => <button key={`${itemId}-${index}`} onClick={() => onAction({ kind: "claim", itemId })}><strong>{getCardDefinition(itemId).name}</strong><small>{getCardDefinition(itemId).description}</small></button>)}</div>;
+    return <div className="room-interaction-options">{interaction.choices.map((itemId, index) => <button key={`${itemId}-${index}`} onClick={() => onAction({ kind: "claim", itemId })}><strong>{getCardDefinition(itemId).name}{getFoundCopies(itemId) > 1 && ` ×${getFoundCopies(itemId)}`}</strong><small>{getCardDefinition(itemId).description}</small></button>)}</div>;
   }
   return null;
 }

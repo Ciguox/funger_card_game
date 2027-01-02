@@ -39,18 +39,23 @@ describe("AltarModal", () => {
     expect(onSacrifice).not.toHaveBeenCalled();
     fireEvent.click(card("Espada corta, copia 1 de 3"));
     fireEvent.click(card("Patata, copia 1 de 2"));
-    fireEvent.click(altar(/Sacrificar 2 cartas: el jefe se retrasa 80 metros/));
+    // El borde dorado marca todas las copias del equipo, pero solo una del consumible.
+    expect([1, 2, 3].map((copy) => card(`Espada corta, copia ${copy} de 3`).classList.contains("altar-chosen"))).toEqual([true, true, true]);
+    expect(card("Patata, copia 2 de 2").classList.contains("altar-chosen")).toBe(false);
+    fireEvent.click(altar(/Sacrificar 4 cartas: el jefe se retrasa 80 metros/));
     expect(onSacrifice).toHaveBeenCalledWith(expect.arrayContaining([ids("short_sword")[0], ids("potato")[0]]));
     expect(onSacrifice.mock.calls[0][0]).toHaveLength(2);
-    expect(card("Espada corta, copia 1 de 2")).toBeTruthy();
-    expect(screen.getByText(/Admite 1 carta más/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Espada corta/ })).toBeNull();
+    expect(card("Patata, copia 1 de 1")).toBeTruthy();
+    expect(screen.getByText(/Admite 1 ofrenda más/)).toBeTruthy();
   });
 
   it("volver a pulsar una carta la quita, y al pasarse del límite la nueva sustituye a la primera", () => {
     renderAltar();
-    const names = ["Espada corta, copia 1 de 3", "Espada corta, copia 2 de 3", "Espada corta, copia 3 de 3", "Patata, copia 1 de 2"];
+    const names = ["Espada corta, copia 1 de 3", "Patata, copia 1 de 2", "Patata, copia 2 de 2", "Cerveza, copia 1 de 2"];
     fireEvent.click(card(names[0]));
-    fireEvent.click(card(names[0]));
+    // Cualquier copia del equipo quita la ofrenda entera.
+    fireEvent.click(card("Espada corta, copia 3 de 3"));
     expect(card(names[0]).getAttribute("aria-pressed")).toBe("false");
     names.forEach((name) => fireEvent.click(card(name)));
     expect(names.map((name) => card(name).getAttribute("aria-pressed"))).toEqual(["false", "true", "true", "true"]);
@@ -78,10 +83,25 @@ describe("AltarModal", () => {
     expect(onSacrifice).toHaveBeenCalledWith([ids("beer")[0]]);
   });
 
+  it("al arrastrar un equipo lleva y marca todas sus copias", () => {
+    const { onSacrifice, ids } = renderAltar();
+    const data: Record<string, string> = {};
+    const setDragImage = vi.fn((ghost: HTMLElement) => ghost.querySelectorAll(".altar-chosen").length);
+    const dataTransfer = { setData: (type: string, value: string) => { data[type] = value; }, getData: (type: string) => data[type], setDragImage };
+    fireEvent.dragStart(card("Espada corta, copia 2 de 3"), { dataTransfer });
+    expect(setDragImage).toHaveReturnedWith(3);
+    expect(card("Espada corta, copia 1 de 3").classList.contains("altar-chosen")).toBe(true);
+    fireEvent.drop(altar(/Arrastra cartas/), { dataTransfer });
+    expect(onSacrifice).toHaveBeenCalledWith([ids("short_sword")[0]]);
+    expect(document.querySelectorAll(".altar-burning-card")).toHaveLength(3);
+    act(() => { vi.runAllTimers(); });
+    expect(document.querySelector(".altar-drag-ghost")).toBeNull();
+  });
+
   it("se cierra solo cuando arde la última carta que admite, no antes", () => {
     const { onClose } = renderAltar();
     fireEvent.click(card("Espada corta, copia 1 de 3"));
-    fireEvent.click(altar(/Sacrificar 1 carta/));
+    fireEvent.click(altar(/Sacrificar 3 cartas/));
     act(() => { vi.runAllTimers(); });
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(card("Patata, copia 1 de 2"));

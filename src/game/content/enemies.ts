@@ -81,7 +81,6 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     ],
     lootPool: [
       { definitionId: "antidote", weight: 3 },
-      { definitionId: "water", weight: 2 },
       { definitionId: "wine", weight: 1 },
     ],
   },
@@ -122,7 +121,6 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     lootPool: [
       { definitionId: "wine", weight: 3 },
       { definitionId: "whisky", weight: 2 },
-      { definitionId: "water", weight: 2 },
       { definitionId: "bandage", weight: 1 },
     ],
   },
@@ -141,7 +139,6 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     ],
     lootPool: [
       { definitionId: "meat", weight: 3 },
-      { definitionId: "water", weight: 1 },
     ],
   },
   mother_bat: {
@@ -158,7 +155,6 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     ],
     lootPool: [
       { definitionId: "meat", weight: 4 },
-      { definitionId: "water", weight: 2 },
       { definitionId: "green_herb", weight: 1 },
     ],
   },
@@ -316,7 +312,6 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     ],
     lootPool: [
       { definitionId: "antidote", weight: 2 },
-      { definitionId: "water", weight: 2 },
       { definitionId: "dagger", weight: 2 },
       { definitionId: "whisky", weight: 1 },
     ],
@@ -335,7 +330,6 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { action: "hesitate", weight: 1 },
     ],
     lootPool: [
-      { definitionId: "water", weight: 4 },
       { definitionId: "bandage", weight: 2 },
       { definitionId: "antidote", weight: 1 },
     ],
@@ -430,7 +424,6 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { action: "hesitate", weight: 1 },
     ],
     lootPool: [
-      { definitionId: "water", weight: 3 },
       { definitionId: "antidote", weight: 2 },
     ],
   },
@@ -469,7 +462,6 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "shield", weight: 2 },
       { definitionId: "long_sword", weight: 2 },
       { definitionId: "stew", weight: 2 },
-      { definitionId: "water", weight: 2 },
     ],
   },
   white_angel: {
@@ -489,7 +481,6 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     lootPool: [
       { definitionId: "whisky", weight: 2 },
       { definitionId: "wine", weight: 2 },
-      { definitionId: "water", weight: 2 },
       { definitionId: "shield", weight: 1 },
     ],
   },
