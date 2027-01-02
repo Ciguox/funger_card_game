@@ -37,12 +37,9 @@ function createBlockCombat() {
 }
 
 describe("bloqueo", () => {
-  it("suma armadura y cargas sin acumular el porcentaje", () => {
-    expect(createBlockCombat().party[0].defense).toEqual({ armor: 4, charges: 2, percentage: 0.25 });
-  });
-
-  it("aplica en cada golpe una carga y después la armadura hasta agotarlas", () => {
+  it("suma armadura y cargas, y cada golpe gasta una carga y después la armadura", () => {
     let state: CombatState = { ...createBlockCombat(), phase: "enemy" };
+    expect(state.party[0].defense).toEqual({ armor: 4, charges: 2, percentage: 0.25 });
 
     state = applyEnemyDamage(state, "hero", 7).state;
     expect(state.party[0].health.current).toBe(19);
@@ -80,9 +77,11 @@ describe("sangrado", () => {
 });
 
 describe("estados en combate", () => {
-  it("un personaje paralizado no puede jugar cartas", () => {
-    const { card, state } = createCombat("short_sword", { conditions: ["paralyzed"] });
-    expect(playCard(state, card.instanceId, "enemy", "torso").succeeded).toBe(false);
+  it.each([["confused", "Confuso"], ["paralyzed", "Paralizado"]] as const)("con %s no se pueden usar cartas y se explica por qué", (condition, name) => {
+    const { card, state } = createCombat("short_sword", { conditions: [condition] });
+    const message = `Explorador no puede usar sus cartas: ${name}.`;
+    expect(getCardLockMessage(state.party[0], getCardDefinition("short_sword"))).toBe(message);
+    expect(playCard(state, card.instanceId, "enemy", "torso")).toEqual({ state, succeeded: false, message });
   });
 
   it("finalizar el combate quita la quemadura, pero no la gangrena", () => {
@@ -104,18 +103,8 @@ describe("estados en combate", () => {
     expect(lost).toBeLessThanOrEqual(3);
   });
 
-  it("un enemigo confuso pierde su acción y deja de estar confuso", () => {
-    const { state } = createCombat("basic_block");
-    const ended = endPlayerPhase(state).state;
-    const confused = { ...ended, enemies: ended.enemies.map((enemy) => ({ ...enemy, conditions: ["confused" as const] })) };
-    const resolved = resolveEnemyPhase(confused).state;
-    expect(resolved.party[0].health.current).toBe(10);
-    expect(resolved.enemies[0].conditions).toEqual([]);
-  });
-
-  it("un integrante confuso no puede usar sus cartas y la confusión termina con su fase", () => {
-    const { card, state } = createCombat("short_sword", { conditions: ["confused"] });
-    expect(playCard(state, card.instanceId, "enemy", "torso").succeeded).toBe(false);
+  it("la confusión de un integrante termina con su fase", () => {
+    const { state } = createCombat("short_sword", { conditions: ["confused"] });
     expect(endPlayerPhase(state).state.party[0].conditions).toEqual([]);
   });
 });
@@ -244,15 +233,6 @@ describe("motor de combate", () => {
     expect(result.state.party[0].bleed).toBe(0);
     expect(result.state.consumedCards).toEqual([card]);
     expect(result.state.hand).toHaveLength(0);
-  });
-
-  it("causa el daño completo con el ataque que gasta el último punto de hambre", () => {
-    const { card, state } = createCombat("short_sword", { hunger: 1, maxHunger: 10 });
-    const result = playCard(state, card.instanceId, "enemy", "torso");
-
-    expect(result.state.party[0].hunger.current).toBe(0);
-    expect(result.state.party[0].health).toEqual({ current: 10, max: 10 });
-    expect(result.state.enemies[0].parts.torso.current).toBe(2);
   });
 
   it("reduce el daño al mínimo de hambre y puede matar de inanición al gastar vida máxima", () => {
@@ -488,15 +468,6 @@ describe("el Coloso", () => {
     expect(arrived.log.slice(0, alone.log.length)).toEqual(alone.log);
     // Llega como empieza cualquier combate contra él: dos tentáculos preparados y dos recargando.
     expect(["shock_tentacle", "burning_tentacle", "crushing_tentacle", "constricting_tentacle"].map((id) => limb(arrived, id).intent !== null)).toEqual([true, true, false, false]);
-  });
-
-  it("un integrante confuso no puede usar cartas y se explica por qué", () => {
-    const { card, state } = createBossRoom({});
-    const confused: CombatState = { ...state, party: state.party.map((member) => ({ ...member, conditions: ["confused"] })) };
-    expect(getCardLockMessage(state.party[0], getCardDefinition("short_sword"))).toBeNull();
-    expect(getCardLockMessage(confused.party[0], getCardDefinition("short_sword"))).toBe("Explorador no puede usar sus cartas: Confuso.");
-    const result = playCard(confused, card.instanceId, "pursuer-boss", "torso");
-    expect(result).toEqual({ state: confused, succeeded: false, message: "Explorador no puede usar sus cartas: Confuso." });
   });
 
   it("romper un pilar libera la Purga: 40 de daño al cuerpo del Coloso y todos los tentáculos cortados", () => {

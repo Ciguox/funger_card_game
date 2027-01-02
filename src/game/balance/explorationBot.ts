@@ -3,10 +3,11 @@
 import { getCardDefinition } from "../content/cards";
 import { getEnemyDefinition } from "../content/enemies";
 import { getEventEffect } from "../content/events";
-import { EQUIPMENT_COPY_LIMITS, MAX_DECK_SIZE, MAX_PARTY_SIZE } from "../content/items";
+import { EQUIPMENT_COPY_LIMITS, MAX_ACCESSORIES, MAX_DECK_SIZE, MAX_PARTY_SIZE } from "../content/items";
 import { ROOM_DEFINITIONS } from "../content/rooms";
 import { TUNING } from "../content/tuning";
 import { scaleEnemyHealth } from "../engine/combat";
+import { getDeckCards } from "../engine/accessories";
 import { getWeaponConflict } from "../engine/deck";
 import { hasCurableEffect } from "../engine/statusEffects";
 import type { CardInstance, CharacterDefinition, EventId, RoomNode, RunState } from "../model/types";
@@ -35,9 +36,10 @@ function isBossClosingIn(run: RunState): boolean {
 export function getCardValue(run: RunState, definitionId: string): number {
   const definition = getCardDefinition(definitionId);
   if (definition.kind !== "restore") {
+    if (definition.kind === "accessory") return run.party.some((member) => !member.companion && (member.accessories?.length ?? 0) < MAX_ACCESSORIES && !member.accessories?.some((card) => card.definitionId === definitionId)) ? 8 : 1;
     const copyLimit = EQUIPMENT_COPY_LIMITS[definitionId];
     if (copyLimit === undefined) return 5;
-    const fits = run.party.some((member) => member.deck.length < MAX_DECK_SIZE && member.deck.filter((card) => card.definitionId === definitionId).length < copyLimit && getWeaponConflict(member.deck, [definitionId]) === null);
+    const fits = run.party.some((member) => member.deck.length < MAX_DECK_SIZE && getDeckCards(member).filter((card) => card.definitionId === definitionId).length < copyLimit && getWeaponConflict(getDeckCards(member), [definitionId]) === null);
     if (!fits) return 1;
     return definition.kind === "attack" ? 10 : 7;
   }

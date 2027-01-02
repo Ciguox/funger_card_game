@@ -47,6 +47,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "dagger", weight: 1 },
       { definitionId: "long_sword", weight: 1 },
       { definitionId: "shield", weight: 1 },
+      { definitionId: "leather_helmet", weight: 1 },
     ],
   },
   // Prisiones (docs/diseno/enemigos.md). Valores provisionales.
@@ -104,6 +105,8 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "long_sword", weight: 2 },
       { definitionId: "shield", weight: 2 },
       { definitionId: "dagger", weight: 1 },
+      { definitionId: "leather_armor", weight: 1 },
+      { definitionId: "mail_hood", weight: 1 },
     ],
   },
   priest: {
@@ -122,6 +125,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "wine", weight: 3 },
       { definitionId: "whisky", weight: 2 },
       { definitionId: "bandage", weight: 1 },
+      { definitionId: "cloth_tunic", weight: 1 },
     ],
   },
   // Cavernas.
@@ -196,6 +200,8 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "beer", weight: 2 },
       { definitionId: "green_herb", weight: 2 },
       { definitionId: "dagger", weight: 1 },
+      { definitionId: "cloth_tunic", weight: 1 },
+      { definitionId: "cloth_wraps", weight: 1 },
     ],
   },
   owl_leader: {
@@ -217,6 +223,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "stew", weight: 2 },
       { definitionId: "long_sword", weight: 2 },
       { definitionId: "green_herb", weight: 2 },
+      { definitionId: "trench_coat", weight: 1 },
     ],
   },
   sprouted_guard: {
@@ -237,6 +244,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "potato", weight: 2 },
       { definitionId: "antidote", weight: 2 },
       { definitionId: "shield", weight: 1 },
+      { definitionId: "leather_armor", weight: 1 },
     ],
   },
   // Minas.
@@ -257,6 +265,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "whisky", weight: 2 },
       { definitionId: "bandage", weight: 2 },
       { definitionId: "dagger", weight: 2 },
+      { definitionId: "trench_coat", weight: 1 },
     ],
   },
   miner_specter: {
@@ -296,6 +305,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "stew", weight: 2 },
       { definitionId: "shield", weight: 1 },
       { definitionId: "long_sword", weight: 1 },
+      { definitionId: "iron_shield", weight: 1 },
     ],
   },
   yellow_cultist: {
@@ -314,6 +324,8 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "antidote", weight: 2 },
       { definitionId: "dagger", weight: 2 },
       { definitionId: "whisky", weight: 1 },
+      { definitionId: "trench_coat", weight: 1 },
+      { definitionId: "soul_eater_necklace", weight: 1 },
     ],
   },
   // Laboratorio.
@@ -388,6 +400,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "antidote", weight: 2 },
       { definitionId: "green_herb", weight: 2 },
       { definitionId: "dagger", weight: 2 },
+      { definitionId: "leather_armor", weight: 1 },
     ],
   },
   // El núcleo.
@@ -409,6 +422,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "antidote", weight: 3 },
       { definitionId: "green_herb", weight: 2 },
       { definitionId: "whisky", weight: 2 },
+      { definitionId: "soul_eater_necklace", weight: 1 },
     ],
   },
   in_vitro: {
@@ -462,6 +476,8 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "shield", weight: 2 },
       { definitionId: "long_sword", weight: 2 },
       { definitionId: "stew", weight: 2 },
+      { definitionId: "steel_armor", weight: 1 },
+      { definitionId: "iron_shield", weight: 1 },
     ],
   },
   white_angel: {
@@ -482,6 +498,9 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
       { definitionId: "whisky", weight: 2 },
       { definitionId: "wine", weight: 2 },
       { definitionId: "shield", weight: 1 },
+      { definitionId: "steel_helmet", weight: 1 },
+      { definitionId: "mail_hood", weight: 1 },
+      { definitionId: "soul_eater_necklace", weight: 1 },
     ],
   },
   // El Coloso (docs/diseno/jefe.md): un cuerpo que no actúa y cuatro tentáculos que atacan por él. Valores provisionales.

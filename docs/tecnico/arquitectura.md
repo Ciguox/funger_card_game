@@ -97,14 +97,18 @@ El jefe perseguidor es una ficha más (`PURSUER_BOSS_ID`); `run/run.ts` lo prepa
 
 ## Cómo añadir una carta
 
-1. **Ficha** (`content/cards.ts`): una entrada en `CARD_DEFINITIONS`, con su nombre y su descripción en `cards` (`i18n/es.ts`). Es un ataque, un bloqueo, una recuperación, una invocación (`summon`), una conversión de enemigos (`raise`) un señuelo (`lure`), un robo de botín (`steal`) o una habilidad (`skill`, con su `effect` y, opcionales, `innate` y `oncePerCombat`). Una recuperación con `sanityCost` es un hechizo, y con `wholeParty` actúa sobre todo el grupo. Un ataque admite, además de la familia (`family`), el daño, el coste y el bonus a la cabeza: `maxDamage` (una moneda decide entre los dos daños), `missChance`, `bleed`, `condition` (un estado, con su probabilidad), `extraTargets` (partes al azar), `allEnemies` (también el torso de los demás), `destroys` (solo apunta a una parte y la destruye), `drawCards`, `heal`, `feeds`, `sanityCost` y `unerring` (hechizos) y `exclusive` (no admite otras armas en el mazo; lo comprueba `engine/deck.ts`).
+1. **Ficha** (`content/cards.ts`): una entrada en `CARD_DEFINITIONS`, con su nombre y su descripción en `cards` (`i18n/es.ts`). Es un ataque, un bloqueo, una recuperación, una invocación (`summon`), una conversión de enemigos (`raise`) un señuelo (`lure`), un robo de botín (`steal`) o una habilidad (`skill`, con su `effect` y, opcionales, `innate` y `oncePerCombat`). Un bloqueo combina en `defense` armadura, cargas, `mindArmor` (armadura mental) y `prevents` (estados que evita). Una recuperación con `sanityCost` es un hechizo, y con `wholeParty` actúa sobre todo el grupo. Un ataque admite, además de la familia (`family`), el daño, el coste y el bonus a la cabeza: `maxDamage` (una moneda decide entre los dos daños), `missChance`, `bleed`, `condition` (un estado, con su probabilidad), `extraTargets` (partes al azar), `allEnemies` (también el torso de los demás), `destroys` (solo apunta a una parte y la destruye), `drawCards`, `heal`, `feeds`, `sanityCost` y `unerring` (hechizos) y `exclusive` (no admite otras armas en el mazo; lo comprueba `engine/deck.ts`).
 2. **Equipo** (`content/items.ts`): su límite en `EQUIPMENT_COPY_LIMITS`, que es lo que la convierte en equipo y también las copias que se reciben al encontrarla (`getFoundCopies`).
 3. **Consumible**: su id en `ConsumableId` (`model/types.ts`) y en las listas de `content/items.ts` donde deba salir.
-4. **Dónde se consigue**: `CHEST_WEAPONS` para los cofres, la `pool` de un evento, el `lootPool` de un enemigo o el `betrayalReward` de un personaje. Cambiar una lista altera lo que sale con cada semilla.
-5. **Icono**: su emoji en `components/GameCardFace.tsx`.
+4. **Dónde se consigue**: `CHEST_WEAPONS` para los cofres, `ARMORY_EQUIPMENT` para la Armería, la `pool` de un evento, el `lootPool` de un enemigo o el `betrayalReward` de un personaje. Cambiar una lista altera lo que sale con cada semilla.
+5. **Icono**: su emoji en `components/CardIcon.tsx`.
 6. Sube `CONTENT_VERSION` (`content/version.ts`).
 
 Los compañeros que invocan los hechizos están en `content/companions.ts`. Su estado es un `CharacterState` con `companion`; una barra con máximo 0 es una que no tiene. Sus cartas llevan `singleUse` en cada copia, no en la ficha.
+
+Las copias desactivadas de un integrante están en `inactive`, fuera de `deck`: para contar todo lo que lleva, usa `getDeckCards` o `getMemberCards` (`engine/accessories.ts`). Las cartas que no se pueden quitar las decide `isPermanent` (`content/items.ts`), a partir de las listas de hechizos y habilidades.
+
+Un accesorio es una carta de clase `accessory` con sus `effects`. Se lleva en `accessories`, no en `deck`, y `engine/accessories.ts` responde qué efectos tiene un integrante. Para sumar uno basta con su ficha, su límite de copias y su sitio en `CHEST_ACCESSORIES`; un alma lleva además `soul`, su color en `components/CardIcon.tsx` y su sitio en `SOULS`; un efecto nuevo se añade a `AccessoryEffects` y se consulta donde actúe.
 
 La colección incluye cualquier carta del catálogo, sin más pasos.
 

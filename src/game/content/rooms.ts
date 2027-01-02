@@ -14,7 +14,7 @@ export const ROOM_DEFINITIONS: Record<RoomType, RoomDefinition> = {
   },
   prisons_cell: {
     type: "prisons_cell", weight: 40, icon: "⛓️", regions: ["prisons"],
-    events: [{ event: "prisons_guards", weight: 20 }, { event: "prisons_dagger", weight: 10 }, { event: "prisons_prisoner", weight: 10 }],
+    events: [{ event: "prisons_guards", weight: 20 }, { event: "prisons_dagger", weight: 10 }, { event: "prisons_prisoner", weight: 10 }, { event: "prisons_doll", weight: 5 }],
   },
   prisons_pantry: { type: "prisons_pantry", weight: 15, icon: "🥔", regions: ["prisons"], events: [{ event: "prisons_pantry", weight: 1 }] },
   prisons_armory: {
@@ -49,7 +49,7 @@ export const ROOM_DEFINITIONS: Record<RoomType, RoomDefinition> = {
   // Minas.
   mines_gallery: {
     type: "mines_gallery", weight: 60, icon: "⛏️", regions: ["mines"],
-    events: [{ event: "mines_monsters", weight: 60 }, { event: "whispers", weight: 20 }, { event: "stash", weight: 20 }, { event: "altar", weight: 10 }, { event: "chest", weight: 15 }, { event: "mines_blue_sin", weight: 10 }, { event: "deep_ritual_circle", weight: 10 }, { event: "forgotten_tome", weight: 10 }],
+    events: [{ event: "mines_monsters", weight: 60 }, { event: "whispers", weight: 20 }, { event: "stash", weight: 20 }, { event: "altar", weight: 10 }, { event: "chest", weight: 15 }, { event: "mines_blue_sin", weight: 10 }, { event: "deep_ritual_circle", weight: 10 }, { event: "forgotten_tome", weight: 10 }, { event: "soul_stone", weight: 10 }],
   },
   mines_quarters: {
     type: "mines_quarters", weight: 40, icon: "🛏️", regions: ["mines"],
@@ -59,7 +59,7 @@ export const ROOM_DEFINITIONS: Record<RoomType, RoomDefinition> = {
   // Laboratorio.
   laboratory_rooms: {
     type: "laboratory_rooms", weight: 55, icon: "🧪", regions: ["laboratory"],
-    events: [{ event: "laboratory_supplies", weight: 35 }, { event: "laboratory_doctor", weight: 15 }, { event: "stash", weight: 25 }, { event: "laboratory_experiments", weight: 25 }, { event: "altar", weight: 10 }, { event: "laboratory_chest", weight: 15 }, { event: "deep_ritual_circle", weight: 10 }, { event: "forgotten_tome", weight: 10 }],
+    events: [{ event: "laboratory_supplies", weight: 35 }, { event: "laboratory_doctor", weight: 15 }, { event: "stash", weight: 25 }, { event: "laboratory_experiments", weight: 25 }, { event: "altar", weight: 10 }, { event: "laboratory_chest", weight: 15 }, { event: "deep_ritual_circle", weight: 10 }, { event: "forgotten_tome", weight: 10 }, { event: "soul_stone", weight: 10 }],
   },
   laboratory_corridor: {
     type: "laboratory_corridor", weight: 45, icon: "🚪", regions: ["laboratory"],
@@ -69,7 +69,7 @@ export const ROOM_DEFINITIONS: Record<RoomType, RoomDefinition> = {
   // El núcleo.
   core_chamber: {
     type: "core_chamber", weight: 45, icon: "🔆", regions: ["core"],
-    events: [{ event: "core_offerings", weight: 35 }, { event: "core_hero", weight: 15 }, { event: "whispers", weight: 20 }, { event: "stash", weight: 15 }, { event: "core_guardians", weight: 15 }, { event: "altar", weight: 10 }, { event: "chest", weight: 15 }, { event: "core_miasma", weight: 10 }, { event: "deep_ritual_circle", weight: 10 }, { event: "forgotten_tome", weight: 10 }],
+    events: [{ event: "core_offerings", weight: 35 }, { event: "core_hero", weight: 15 }, { event: "whispers", weight: 20 }, { event: "stash", weight: 15 }, { event: "core_guardians", weight: 15 }, { event: "altar", weight: 10 }, { event: "chest", weight: 15 }, { event: "core_miasma", weight: 10 }, { event: "deep_ritual_circle", weight: 10 }, { event: "forgotten_tome", weight: 10 }, { event: "soul_stone", weight: 10 }],
   },
   core_descent: {
     type: "core_descent", weight: 55, icon: "🔥", regions: ["core"],

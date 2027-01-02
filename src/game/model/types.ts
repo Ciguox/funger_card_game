@@ -31,13 +31,14 @@ export type RoomType =
 /** Eventos: lo que ocurre dentro de una sección (content/events.ts). */
 export type EventId =
   | "nothing" | "whispers" | "stash" | "descent" | "altar" | "chest" | "ritual_circle" | "deep_ritual_circle" | "forgotten_tome"
-  | "prisons_zombies" | "prisons_guards" | "prisons_dagger" | "prisons_prisoner" | "prisons_pantry"
+  | "prisons_zombies" | "prisons_guards" | "prisons_dagger" | "prisons_doll" | "prisons_prisoner" | "prisons_pantry"
   | "armory_equipment" | "armory_guards" | "armory_reward" | "armory_hidden"
   | "thicket_beasts" | "thicket_bushes" | "thicket_hunter" | "thicket_lake" | "thicket_green_herb"
   | "caverns_creatures" | "caverns_urns" | "caverns_dweller"
   | "mines_monsters" | "mines_knight" | "mines_knight_joins" | "mines_rations" | "mines_blue_sin"
   | "laboratory_experiments" | "laboratory_doctor" | "laboratory_supplies" | "laboratory_chest"
-  | "core_guardians" | "core_hero" | "core_offerings" | "core_miasma";
+  | "core_guardians" | "core_hero" | "core_offerings" | "core_miasma"
+  | "soul_stone";
 
 export interface ResourceBar {
   current: number;
@@ -54,16 +55,20 @@ export interface CardInstance {
   free?: true;
 }
 
-/** Lo que aporta una carta de bloqueo: armadura (reducción directa) o cargas de reducción porcentual. */
+/** Lo que aporta una carta de bloqueo: armadura (reducción directa), cargas de reducción porcentual o protección de la cordura y de estados. */
 export interface DefenseEffect {
   armor?: number;
   charges?: number;
   percentage?: number;
+  /** Armadura mental: puntos que absorben la cordura que quitan los enemigos. */
+  mindArmor?: number;
+  /** Estados que no puede sufrir mientras dure. */
+  prevents?: readonly ConditionId[];
 }
 
 /** Estados sin acumulaciones: están activos o no. */
 export type ConditionId = "confused" | "broken_bones" | "poisoned" | "gangrene" | "blind" | "burned" | "paralyzed" | "hidden" | "lure" | "counter" | "stance" | "aim";
-export type StatusEffectId = "bleed" | "despair" | "madness" | "panic" | "starving" | "bribe" | "armor" | "charges" | "dodge" | ConditionId;
+export type StatusEffectId = "bleed" | "despair" | "madness" | "panic" | "starving" | "bribe" | "armor" | "charges" | "dodge" | "mind_armor" | "clear_head" | ConditionId;
 /** Efectos que una carta puede curar directamente. */
 export type CurableEffectId = "bleed" | "poisoned" | "gangrene" | "burned";
 
@@ -87,6 +92,41 @@ export interface StatusEffect {
   value: number;
 }
 
+/** Lo que hace un accesorio mientras se lleva puesto (docs/diseno/cartas-y-equipo.md#accesorios-y-almas). */
+export interface AccessoryEffects {
+  /** Estados que no puede sufrir; los que ya tuviera siguen. */
+  prevents?: readonly (ConditionId | "bleed")[];
+  maxHealth?: number;
+  maxSanity?: number;
+  /** Repite una vez cada tirada fallida para acertar un ataque. */
+  rerollsHits?: true;
+  /** No le pueden robar cartas. */
+  guardsDeck?: true;
+  /** Vida que recupera con su primer ataque acertado de cada ronda. */
+  firstHitHeal?: number;
+  sanityPerRound?: number;
+  /** El desgaste de las salas no le quita cordura. */
+  resistsDecay?: true;
+  /** Sin cordura, no pasa de Desesperación. */
+  neverFlees?: true;
+  /** Fichas de enemigo que no lo eligen como objetivo. */
+  ignoredBy?: readonly string[];
+  /** Armadura mental con la que empieza cada ronda. */
+  mindArmor?: number;
+  damageFactor?: number;
+  damagePerRound?: number;
+  /** No puede pagar un círculo ritual. */
+  refusesRituals?: true;
+  /** Estados que cura al ponérselo. */
+  cures?: readonly CurableEffectId[];
+  /** Daño de más, al azar, en la parte elegida de cada ataque. */
+  bonusDamage?: { min: number; max: number };
+  /** Sus ataques con armas envenenan las partes que golpean. */
+  poisonsWithWeapons?: true;
+  /** Cuando aparece el jefe, el accesorio se convierte en estas cartas, que se mezclan en el mazo de su dueño. */
+  bossCards?: { definitionId: string; copies: number };
+}
+
 /** Defensas activas de un personaje; caducan al final de la fase enemiga. */
 export interface ActiveDefense {
   armor: number;
@@ -94,6 +134,8 @@ export interface ActiveDefense {
   percentage: number;
   /** Golpes que esquivará. */
   dodges?: number;
+  mindArmor?: number;
+  prevents?: readonly ConditionId[];
 }
 
 export interface CharacterState {
@@ -106,6 +148,12 @@ export interface CharacterState {
   deck: CardInstance[];
   drawPile: CardInstance[];
   discardPile: CardInstance[];
+  /** Copias de equipo desactivadas: son suyas, pero no se roban ni cuentan para el límite del mazo. */
+  inactive?: CardInstance[];
+  /** Puestos, fuera del mazo. */
+  accessories?: CardInstance[];
+  /** Ya ha recuperado vida con su primer golpe de la ronda. */
+  firstHitHealed?: boolean;
   defense: ActiveDefense;
   bleed: number;
   conditions: ConditionId[];
@@ -419,6 +467,8 @@ export interface CombatSetupCharacter {
   companion?: CompanionId;
   deathCause?: "combat" | "starvation" | null;
   deck: CardInstance[];
+  inactive?: CardInstance[];
+  accessories?: CardInstance[];
 }
 
 export interface CombatSetupEnemy {
@@ -513,6 +563,8 @@ export type SkillEffect =
   | { kind: "redraw" }
   /** Su dueño esquiva un golpe más esta ronda. */
   | { kind: "dodge" }
+  /** El jefe pierde los ataques que preparaba esta ronda. */
+  | { kind: "stallBoss" }
   /** Con `selfOnly`, solo sobre su dueño. */
   | { kind: "condition"; condition: "counter" | "aim"; selfOnly?: boolean };
 
@@ -615,6 +667,17 @@ export type CardDefinition =
       kind: "block";
       defense: DefenseEffect;
       consumable: boolean;
+      description: string;
+    }
+  /** No va al mazo: ocupa un hueco de accesorio. */
+  | {
+      id: string;
+      name: string;
+      kind: "accessory";
+      effects: AccessoryEffects;
+      /** Es un alma: se muestra como una gema. */
+      soul?: true;
+      consumable: false;
       description: string;
     }
   | {

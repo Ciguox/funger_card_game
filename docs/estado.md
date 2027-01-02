@@ -35,7 +35,8 @@ Este es el único documento que recoge el avance. Al terminar una tarea, actuali
 
 1. **Cólera:** daño base de 4 (8 con Ira) y 50% de probabilidad de fallar.
 2. **Familias de armas** ([diseno/cartas-y-equipo.md](diseno/cartas-y-equipo.md#familias)): el reparto de armas, el sangrado de cada espada, la probabilidad de cada maza y el +5 a la cabeza de las de precisión (6/20), que la Daga comparte.
-3. **Bloqueo:** Escudo de 4 puntos de armadura y Bloqueo inicial de 2 cargas de ½.
+3. **Bloqueo:** los valores y las copias de las [protecciones](diseno/cartas-y-equipo.md#protecciones), sus pesos de botín y el Bloqueo inicial de 2 cargas del 25%.
+   Incluye los [accesorios](diseno/cartas-y-equipo.md#accesorios-y-almas): sus efectos y su reparto en los cofres.
 4. **Jefe:** límites de 600, 500 y 400 metros por partida; el Altar retrasa 30 metros por consumible y 60 por equipo con todas sus copias (hasta 3 ofrendas) y la Traición, 100 metros a cambio de 1 de cordura por integrante. El Coloso tiene 150 de vida en el cuerpo y 12 en cada tentáculo, con los ataques, recargas de 1 o 2 turnos y regeneración de 2 de [diseno/jefe.md](diseno/jefe.md#el-coloso); cada pilar, 25 de vida, y su Purga, 40 de daño.
 5. **Pesos de sala y botín:** tablas de [diseno/mazmorra.md](diseno/mazmorra.md), incluidos los pesos de secciones y eventos de cada región.
 6. **Vendas** ([diseno/efectos-de-estado.md](diseno/efectos-de-estado.md)): eliminan todas las acumulaciones de sangrado mientras se define si deben quitar solo algunas.
@@ -92,6 +93,8 @@ Ninguna por ahora.
 - **Enemigos por región:** los puntos «Por definir» de [diseno/enemigos.md](diseno/enemigos.md) (dos nombres, el Habitante de las Cuevas frente al Habitante reclutable, el nombre del combate «Bestias», los efectos permanentes y Paralizado) y las interpretaciones de [decisiones/2026-12-31-enemigos-por-region.md](decisiones/2026-12-31-enemigos-por-region.md).
 - **Armas:** confirmar las interpretaciones de [decisiones/2027-01-02-armas-y-cofres.md](decisiones/2027-01-02-armas-y-cofres.md).
 - **Inmunidades de los enemigos:** decidido que algunos serán inmunes a ciertos estados, como Confuso, para contrapesar Llamar a la plaga. Falta elegir cuáles.
+- **Copias desactivadas:** confirmar las interpretaciones de [decisiones/2027-01-02-copias-desactivadas.md](decisiones/2027-01-02-copias-desactivadas.md).
+- **Accesorios y almas:** confirmar las interpretaciones de la decisión ([decisiones/2027-01-02-protecciones-y-accesorios.md](decisiones/2027-01-02-protecciones-y-accesorios.md)).
 - **Armas de una y dos manos:** revisar más adelante qué significan. Propuesta: un arma a dos manos no admite Escudo y, a cambio, hace más daño o cuesta menos hambre.
 - **Colección:** confirmar las interpretaciones de [decisiones/2027-01-02-coleccion.md](decisiones/2027-01-02-coleccion.md).
 - **Balance:** los ajustes esperan a que estén las cartas de equipo, las habilidades y los hechizos que faltan (el bot aún no sabe usar hechizos). Después, cómo subir las victorias en fácil sin tocar medio y difícil, y si el jefe debe ser casi invencible cuando alcanza al grupo ([mediciones](#mediciones-de-balance)).

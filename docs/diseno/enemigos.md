@@ -16,8 +16,8 @@ Cada región tiene sus propios enemigos en sus combates ([mazmorra.md](mazmorra.
 | --- | --- | --- | --- | --- | --- |
 | 🐕 **Sabueso** | Bestia | 2 / 8 / 4 | **Mordisco:** 3 de daño. **Dentellada:** 2 de daño y 2 de sangrado. **Aullido:** todos pierden 1 de cordura. | — | Carne 5 · Vendas 2 |
 | 🐍 **Medusa** | Monstruo | 3 / 14 / 6 | **Latigazo de serpientes:** 2 de daño y Envenenado. **Mirada pétrea:** 50% de dejar Confuso al objetivo (petrificado una ronda). **Siseo:** 1 de daño y el objetivo pierde 2 de cordura 🆕. | — | Antídoto 3 · Vino 1 |
-| 🎖️ **Sargento** | Humano | 6 / 45 / 12 | **Estocada:** 5 de daño. **Grito de mando** 🆕: los demás enemigos con acción de Ira entran en Ira. **Destrozo:** como el del guardia. | Cólera, al perder una parte | Vino 2 · Guiso 2 · Espada larga 2 · Escudo 2 · Daga 1 |
-| 🕯️ **Sacerdote** | Sectario | 3 / 20 / 6 | **Plegaria** 🆕: el enemigo más herido (o él mismo) recupera 6 de vida. **Anatema:** todos pierden 2 de cordura. **Incensario:** 3 de daño y Quemadura. | — | Vino 3 · Whisky 2 · Vendas 1 |
+| 🎖️ **Sargento** | Humano | 6 / 45 / 12 | **Estocada:** 5 de daño. **Grito de mando** 🆕: los demás enemigos con acción de Ira entran en Ira. **Destrozo:** como el del guardia. | Cólera, al perder una parte | Vino 2 · Guiso 2 · Espada larga 2 · Escudo de madera 2 · Daga 1 · Armadura de cuero 1 · Capucha de cota de malla 1 |
+| 🕯️ **Sacerdote** | Sectario | 3 / 20 / 6 | **Plegaria** 🆕: el enemigo más herido (o él mismo) recupera 6 de vida. **Anatema:** todos pierden 2 de cordura. **Incensario:** 3 de daño y Quemadura. | — | Vino 3 · Whisky 2 · Vendas 1 · Túnica de tela 1 |
 
 ## Cavernas
 
@@ -31,18 +31,18 @@ Cada región tiene sus propios enemigos en sus combates ([mazmorra.md](mazmorra.
 
 | Enemigo | Categoría | Partes | Acciones | Ira | Botín |
 | --- | --- | --- | --- | --- | --- |
-| 🦉 **Sectario Búho** | Sectario | 3 / 16 / 6 | **Hoz ritual:** 4 de daño. **Mirada nocturna:** el objetivo pierde 2 de cordura 🆕. **Canto:** todos pierden 1 de cordura. | Éxtasis (8 de daño, 50% de fallar), por Grito de mando | Patata 2 · Cerveza 2 · Hierba verde 2 · Daga 1 |
-| 🦉 **Líder Búho** | Sectario | 6 / 35 / 10 | **Grito de mando** 🆕. **Hoz ceremonial:** 6 de daño y 2 de sangrado. **Visión del búho:** todos pierden 2 de cordura. | Éxtasis (10 de daño, 50% de fallar), al perder una parte | Whisky 2 · Guiso 2 · Espada larga 2 · Hierba verde 2 |
-| 🌿 **Guardia Germinado** | Monstruo | 5 / 40 / 12 | **Tajo enraizado:** 4 de daño. **Esporas:** 2 de daño y Envenenado. **Raíces:** como el Soborno del guardia: retira una carta del mazo de robo, hasta 3. | Cólera, si no puede retirar una carta (como el guardia) | Hierba verde 3 · Patata 2 · Antídoto 2 · Escudo 1 |
+| 🦉 **Sectario Búho** | Sectario | 3 / 16 / 6 | **Hoz ritual:** 4 de daño. **Mirada nocturna:** el objetivo pierde 2 de cordura 🆕. **Canto:** todos pierden 1 de cordura. | Éxtasis (8 de daño, 50% de fallar), por Grito de mando | Patata 2 · Cerveza 2 · Hierba verde 2 · Daga 1 · Túnica de tela 1 · Tapetes de tela 1 |
+| 🦉 **Líder Búho** | Sectario | 6 / 35 / 10 | **Grito de mando** 🆕. **Hoz ceremonial:** 6 de daño y 2 de sangrado. **Visión del búho:** todos pierden 2 de cordura. | Éxtasis (10 de daño, 50% de fallar), al perder una parte | Whisky 2 · Guiso 2 · Espada larga 2 · Hierba verde 2 · Gabardina 1 |
+| 🌿 **Guardia Germinado** | Monstruo | 5 / 40 / 12 | **Tajo enraizado:** 4 de daño. **Esporas:** 2 de daño y Envenenado. **Raíces:** como el Soborno del guardia: retira una carta del mazo de robo, hasta 3. | Cólera, si no puede retirar una carta (como el guardia) | Hierba verde 3 · Patata 2 · Antídoto 2 · Escudo de madera 1 · Armadura de cuero 1 |
 
 ## Minas
 
 | Enemigo | Categoría | Partes | Acciones | Ira | Botín |
 | --- | --- | --- | --- | --- | --- |
-| 👁️ **Acechante en las sombras** | Monstruo | 3 / 18 / 6 | **Fundirse en la sombra** 🆕: queda Oculto. **Zarpazo desde la oscuridad:** 5 de daño y 2 de sangrado. **Susurro:** el objetivo pierde 2 de cordura 🆕. Empieza el combate Oculto. | — | Whisky 2 · Vendas 2 · Daga 2 |
+| 👁️ **Acechante en las sombras** | Monstruo | 3 / 18 / 6 | **Fundirse en la sombra** 🆕: queda Oculto. **Zarpazo desde la oscuridad:** 5 de daño y 2 de sangrado. **Susurro:** el objetivo pierde 2 de cordura 🆕. Empieza el combate Oculto. | — | Whisky 2 · Vendas 2 · Daga 2 · Gabardina 1 |
 | 👻 **Espectro de minero** | Espectro | 4 / 15 / 4 | **Golpe de pico:** 5 de daño. **Lamento del derrumbe:** todos pierden 2 de cordura. **Toque helado:** 2 de daño y el objetivo pierde 2 de cordura 🆕. | — | Whisky 2 · Patata 2 · Cerveza 2 |
-| 🧌 **Habitante de las Cuevas** | Monstruo | 6 / 50 / 14 | **Garrotazo:** 6 de daño; con un 50%, además Huesos rotos. **Pisotón:** 5 de daño. **Rugido:** todos pierden 1 de cordura. | Furia (12 de daño, 50% de fallar), al perder una parte | Carne 4 · Guiso 2 · Escudo 1 · Espada larga 1 |
-| 🟡 **Sectario amarillo** | Sectario | 4 / 22 / 7 | **Signo amarillo:** el objetivo pierde 3 de cordura 🆕. **Daga ceremonial:** 4 de daño y Envenenado. **Llama amarilla:** 3 de daño y Quemadura. | — | Antídoto 2 · Daga 2 · Whisky 1 |
+| 🧌 **Habitante de las Cuevas** | Monstruo | 6 / 50 / 14 | **Garrotazo:** 6 de daño; con un 50%, además Huesos rotos. **Pisotón:** 5 de daño. **Rugido:** todos pierden 1 de cordura. | Furia (12 de daño, 50% de fallar), al perder una parte | Carne 4 · Guiso 2 · Escudo de madera 1 · Espada larga 1 · Escudo de hierro 1 |
+| 🟡 **Sectario amarillo** | Sectario | 4 / 22 / 7 | **Signo amarillo:** el objetivo pierde 3 de cordura 🆕. **Daga ceremonial:** 4 de daño y Envenenado. **Llama amarilla:** 3 de daño y Quemadura. | — | Antídoto 2 · Daga 2 · Whisky 1 · Gabardina 1 · Collar del devoraalmas 1 |
 
 ## Laboratorio
 
@@ -51,17 +51,17 @@ Cada región tiene sus propios enemigos en sus combates ([mazmorra.md](mazmorra.
 | 🔴 **Hombre rojo** | Experimento | 4 / 28 / 8 | **Puñetazo:** 6 de daño. **Piel ardiente:** 4 de daño y Quemadura. **Vapor cegador:** 3 de daño; con un 50%, además Ceguera. | — | Vendas 2 · Antídoto 1 |
 | 🦎 **Hombre lagarto** | Experimento | 4 / 30 / 10 | **Mordisco venenoso:** 3 de daño y Envenenado. **Coletazo:** 6 de daño. **Regenerar** 🆕: recupera 6 de vida, como la Plegaria pero solo para sí. | — | Carne 3 · Antídoto 2 · Hierba verde 2 |
 | 🧟 **Zombi sangriento** | No muerto | 2 / 20 / 6 | **Desgarro brutal:** 3 de daño y 3 de sangrado. **Vómito de sangre:** 2 de daño y Gangrena. **Lamento:** sin efecto. | — | Vendas 3 · Hierba verde 2 · Carne 2 |
-| 🔪 **Saqueador de cuerpos** | Humano | 5 / 32 / 10 | **Bisturí:** 4 de daño y 2 de sangrado. **Extracción:** 3 de daño y el objetivo pierde 2 de hambre 🆕. **Saqueo:** como el Soborno del guardia. | Carnicería (10 de daño, 50% de fallar), si no puede retirar una carta | Vendas 3 · Antídoto 2 · Hierba verde 2 · Daga 2 |
+| 🔪 **Saqueador de cuerpos** | Humano | 5 / 32 / 10 | **Bisturí:** 4 de daño y 2 de sangrado. **Extracción:** 3 de daño y el objetivo pierde 2 de hambre 🆕. **Saqueo:** como el Soborno del guardia. | Carnicería (10 de daño, 50% de fallar), si no puede retirar una carta | Vendas 3 · Antídoto 2 · Hierba verde 2 · Daga 2 · Armadura de cuero 1 |
 
 ## El núcleo
 
 | Enemigo | Categoría | Partes | Acciones | Ira | Botín |
 | --- | --- | --- | --- | --- | --- |
-| 🪰 **Señor de las moscas** | Monstruo | 6 / 45 / 12 | **Enjambre:** todos pierden 2 de cordura. **Picadura infecta:** 3 de daño y Envenenado. **Podredumbre:** 3 de daño y Gangrena. | Plaga (10 de daño, 50% de fallar), al perder una parte | Antídoto 3 · Hierba verde 2 · Whisky 2 |
+| 🪰 **Señor de las moscas** | Monstruo | 6 / 45 / 12 | **Enjambre:** todos pierden 2 de cordura. **Picadura infecta:** 3 de daño y Envenenado. **Podredumbre:** 3 de daño y Gangrena. | Plaga (10 de daño, 50% de fallar), al perder una parte | Antídoto 3 · Hierba verde 2 · Whisky 2 · Collar del devoraalmas 1 |
 | 🧫 **In vitro** | Experimento | 3 / 30 / 6 | **Pulso psíquico:** el objetivo pierde 3 de cordura 🆕. **Absorción** 🆕: recupera 6 de vida. **Grito mental:** 50% de dejar Confuso. | — | Antídoto 2 |
 | 🥚 **Embrión** | Experimento | 2 / 12 / 3 | **Crecer** 🆕: recupera 4 de vida. **Latido:** todos pierden 1 de cordura. **Zarcillo:** 3 de daño y Gangrena. | — | Carne 2 · Hierba verde 2 |
-| ⚙️ **Prototipo de Guardián** | Constructo | 8 / 60 / 16 | **Puño hidráulico:** 7 de daño. **Descarga:** 3 de daño y Confuso. **Sobrecalentamiento:** 50% de causar 8 de daño; 50% de destruir sus propias piernas. | Sobrecarga (10 de daño con un 50% de fallar), al perder una parte | Escudo 2 · Espada larga 2 · Guiso 2 |
-| 👼 **Ángel Blanco** | Espectro | 8 / 55 / 14 | **Juicio:** 8 de daño. **Resplandor:** 3 de daño; con un 50%, además Ceguera. **Himno:** todos pierden 3 de cordura. | Ira divina (12 de daño, 50% de fallar), al perder una parte | Whisky 2 · Vino 2 · Escudo 1 |
+| ⚙️ **Prototipo de Guardián** | Constructo | 8 / 60 / 16 | **Puño hidráulico:** 7 de daño. **Descarga:** 3 de daño y Confuso. **Sobrecalentamiento:** 50% de causar 8 de daño; 50% de destruir sus propias piernas. | Sobrecarga (10 de daño con un 50% de fallar), al perder una parte | Escudo de madera 2 · Espada larga 2 · Guiso 2 · Armadura de acero 1 · Escudo de hierro 1 |
+| 👼 **Ángel Blanco** | Espectro | 8 / 55 / 14 | **Juicio:** 8 de daño. **Resplandor:** 3 de daño; con un 50%, además Ceguera. **Himno:** todos pierden 3 de cordura. | Ira divina (12 de daño, 50% de fallar), al perder una parte | Whisky 2 · Vino 2 · Escudo de madera 1 · Casco de acero 1 · Capucha de cota de malla 1 · Collar del devoraalmas 1 |
 
 ## Encuentros
 

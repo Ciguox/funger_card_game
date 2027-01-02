@@ -1,4 +1,4 @@
-import { CHEST_WEAPONS, PANTRY_CHOICES, PANTRY_DRINK_CHOICES, PANTRY_EXTRA_ITEMS, PANTRY_REMEDY_CHOICES, DEEP_RITUAL_SPELLS, RITUAL_SPELLS, STASH_CHOICES, TOME_SKILLS } from "./items";
+import { ARMORY_EQUIPMENT, CHEST_ACCESSORIES, CHEST_WEAPONS, PANTRY_CHOICES, PANTRY_DRINK_CHOICES, PANTRY_EXTRA_ITEMS, PANTRY_REMEDY_CHOICES, DEEP_RITUAL_SPELLS, RITUAL_SPELLS, SOULS, STASH_CHOICES, TOME_SKILLS } from "./items";
 import type { EventDefinition, EventId } from "../model/types";
 
 const PANTRY_POOL = [...PANTRY_CHOICES, ...PANTRY_DRINK_CHOICES, ...PANTRY_REMEDY_CHOICES];
@@ -26,22 +26,25 @@ export const EVENT_DEFINITIONS: Record<EventId, EventDefinition> = {
   descent: { id: "descent", icon: "🪜", effect: { kind: "nothing" } },
   // Retrasa al jefe a cambio de cartas (docs/diseno/jefe.md). Sus valores están en content/tuning.ts.
   altar: { id: "altar", icon: "🕯️", effect: { kind: "altar" } },
-  chest: { id: "chest", icon: "🧰", effect: { kind: "item", pool: [...CHEST_WEAPONS] } },
+  chest: { id: "chest", icon: "🧰", effect: { kind: "item", pool: [...CHEST_WEAPONS, ...CHEST_ACCESSORIES] } },
   // Hechizos a cambio de cordura (docs/diseno/mazmorra.md#círculos-rituales).
   ritual_circle: { id: "ritual_circle", icon: "🔯", effect: { kind: "ritual", pool: [...RITUAL_SPELLS], offered: 2 } },
   deep_ritual_circle: { id: "deep_ritual_circle", icon: "🔯", effect: { kind: "ritual", pool: [...DEEP_RITUAL_SPELLS], offered: 2 } },
   // Habilidades a cambio de la cordura de quien las aprende (docs/diseno/mazmorra.md#tomo-olvidado).
   forgotten_tome: { id: "forgotten_tome", icon: "📖", effect: { kind: "tome", pool: [...TOME_SKILLS] } },
+  // Almas, solo en las regiones profundas (docs/diseno/mazmorra.md#piedra-de-alma).
+  soul_stone: { id: "soul_stone", icon: "💠", effect: { kind: "item", pool: [...SOULS] } },
 
   // Prisiones.
   prisons_zombies: { id: "prisons_zombies", icon: "⚔️", effect: { kind: "combat", encounters: PRISON_CORRIDOR } },
   prisons_guards: { id: "prisons_guards", icon: "⛓️", effect: { kind: "combat", encounters: PRISON_GUARDS } },
   prisons_dagger: { id: "prisons_dagger", icon: "🔪", effect: { kind: "item", pool: ["dagger"] } },
+  prisons_doll: { id: "prisons_doll", icon: "🧸", effect: { kind: "item", pool: ["strange_doll"] } },
   prisons_prisoner: { id: "prisons_prisoner", icon: "🧍", effect: { kind: "recruit", characters: ["ally"] } },
   prisons_pantry: { id: "prisons_pantry", icon: "🥔", effect: { kind: "food", pool: PANTRY_POOL, extra: PANTRY_EXTRA_ITEMS } },
-  armory_equipment: { id: "armory_equipment", icon: "🛡️", effect: { kind: "item", pool: ["long_sword", "shield"] } },
+  armory_equipment: { id: "armory_equipment", icon: "🛡️", effect: { kind: "item", pool: [...ARMORY_EQUIPMENT] } },
   armory_guards: { id: "armory_guards", icon: "⚔️", effect: { kind: "combat", encounters: PRISON_GUARDS, reward: "armory_reward" } },
-  armory_reward: { id: "armory_reward", icon: "🛡️", effect: { kind: "item", pool: ["long_sword", "shield"] } },
+  armory_reward: { id: "armory_reward", icon: "🛡️", effect: { kind: "item", pool: [...ARMORY_EQUIPMENT] } },
   armory_hidden: { id: "armory_hidden", icon: "🧍", effect: { kind: "recruit", characters: ["ally"] } },
 
   // Espesura.
@@ -67,7 +70,7 @@ export const EVENT_DEFINITIONS: Record<EventId, EventDefinition> = {
   laboratory_experiments: { id: "laboratory_experiments", icon: "🧪", effect: { kind: "combat", encounters: LAB_EXPERIMENTS } },
   laboratory_doctor: { id: "laboratory_doctor", icon: "🩺", effect: { kind: "recruit", characters: ["doctor"] } },
   laboratory_supplies: { id: "laboratory_supplies", icon: "💊", effect: { kind: "item", pool: [...PANTRY_REMEDY_CHOICES, "bandage"] } },
-  laboratory_chest: { id: "laboratory_chest", icon: "🧰", effect: { kind: "item", pool: [...CHEST_WEAPONS, "claymore"] } },
+  laboratory_chest: { id: "laboratory_chest", icon: "🧰", effect: { kind: "item", pool: [...CHEST_WEAPONS, "claymore", ...CHEST_ACCESSORIES] } },
 
   // El núcleo.
   core_guardians: { id: "core_guardians", icon: "🔥", effect: { kind: "combat", encounters: CORE_GUARDIANS } },

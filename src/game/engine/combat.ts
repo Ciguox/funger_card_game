@@ -2,7 +2,7 @@ import { getCardDefinition } from "../content/cards";
 import { COMPANIONS, hasLivingMember } from "../content/companions";
 import { ENEMY_ACTIONS, describeEnemyEffect } from "../content/enemyActions";
 import { ENEMY_DEFINITIONS, getEnemyDefinition, getPartName } from "../content/enemies";
-import { EQUIPMENT_COPY_LIMITS, getFoundCopies, MAX_DECK_SIZE, MAX_PARTY_SIZE } from "../content/items";
+import { EQUIPMENT_COPY_LIMITS, getFoundCopies, isEquipment, MAX_DECK_SIZE, MAX_PARTY_SIZE } from "../content/items";
 import { TUNING } from "../content/tuning";
 import { t } from "../../i18n";
 import type {
@@ -27,12 +27,18 @@ import type {
   ResourceKind,
   WholeEnemyAfflictionId,
 } from "../model/types";
+import { getAccessoryTotal, getBonusDamage, getBossCards, getDeckCards, hasAccessoryEffect, isIgnoredBy, preventsEffect, reduceDamage } from "./accessories";
 import { getWeaponConflict } from "./deck";
 import { nextRandom, pickWeighted, rollD20, shuffleWithSeed } from "./random";
 import { applyCondition, CARD_LOCK_CONDITIONS, COMBAT_ONLY_CONDITIONS, cureEffect, getGangreneLoss, hasCondition, hasCurableEffect, isOutOfSanity, ROUND_CONDITIONS, tickStatusEffects } from "./statusEffects";
 
 export const UNASSIGNED_LOOT_OWNER_ID = "unassigned-loot";
 export const NO_DEFENSE: ActiveDefense = { armor: 0, charges: 0, percentage: 0 };
+/** Defensas con las que empieza cada ronda: ninguna, salvo lo que den los accesorios. */
+function getRoundDefense(member: Pick<CharacterState, "accessories">): ActiveDefense {
+  const mindArmor = getAccessoryTotal(member, "mindArmor");
+  return mindArmor > 0 ? { ...NO_DEFENSE, mindArmor } : NO_DEFENSE;
+}
 const BODY_PARTS = ["head", "torso", "legs"] as const;
 const NO_AFFLICTIONS: PartAfflictions = { bleed: 0, conditions: [], gangreneLoss: 0 };
 const makeAfflictions = (): EnemyState["afflictions"] => ({ head: NO_AFFLICTIONS, torso: NO_AFFLICTIONS, legs: NO_AFFLICTIONS });
@@ -121,7 +127,9 @@ function makeCharacter(setup: CombatSetupCharacter): CharacterState {
     deck: [...setup.deck],
     drawPile: [...setup.deck],
     discardPile: [],
-    defense: NO_DEFENSE,
+    ...(setup.inactive ? { inactive: [...setup.inactive] } : {}),
+    ...(setup.accessories ? { accessories: [...setup.accessories] } : {}),
+    defense: getRoundDefense(setup),
     bleed: setup.bleed ?? 0,
     conditions: [...(setup.conditions ?? [])],
     gangreneLoss: setup.gangreneLoss ?? 0,
@@ -175,6 +183,31 @@ function placeInnateCards(drawPile: CardInstance[]): CardInstance[] {
     return definition.kind === "skill" && definition.innate === true;
   };
   return [...drawPile.filter((card) => !isInnate(card)), ...drawPile.filter(isInnate)];
+}
+
+/** El jefe o una de sus extremidades. */
+function isBoss(enemy: { definitionId: string }): boolean {
+  return getEnemyDefinition(enemy.definitionId).category === "pursuer";
+}
+
+/** Al aparecer el jefe, la Muñeca extraña se convierte en sus cartas y se mezcla en el mazo de robo de su dueño. */
+function awakenKeepsakes(state: CombatState): CombatState {
+  return state.party.reduce<CombatState>((current, member) => {
+    const keepsakes = member.alive ? (member.accessories ?? []).filter((card) => getBossCards(card)) : [];
+    if (keepsakes.length === 0) return current;
+    const cards = keepsakes.flatMap((keepsake) => {
+      const { definitionId, copies } = getBossCards(keepsake)!;
+      return Array.from({ length: copies }, (_, copy): CardInstance => ({ instanceId: `${keepsake.instanceId}-${definitionId}-${copy}`, definitionId, ownerId: member.id }));
+    });
+    const shuffled = shuffleWithSeed([...member.drawPile, ...cards], current.seed);
+    const changed = { ...member, accessories: member.accessories!.filter((card) => !keepsakes.includes(card)), deck: [...member.deck, ...cards], drawPile: shuffled.items };
+    return {
+      ...current,
+      seed: shuffled.seed,
+      party: current.party.map((item) => item.id === member.id ? changed : item),
+      log: [...current.log, ...keepsakes.map((card) => t.combat.messages.keepsakeAwakens(getCardDefinition(card.definitionId).name, member.name))],
+    };
+  }, state);
 }
 
 /** Cada compañero vivo (o solo el indicado) da sus cartas de un solo uso. */
@@ -242,15 +275,15 @@ function afflictWholeEnemy(enemy: EnemyState, id: WholeEnemyAfflictionId): Enemy
   return { ...enemy, conditions: [...enemy.conditions, id] };
 }
 
-/** Aplica el sangrado y el estado de un ataque a las partes golpeadas que siguen en pie (docs/diseno/efectos-de-estado.md#en-los-enemigos). */
-function afflictParts(enemy: EnemyState, parts: readonly BodyPartName[], bleed: number, condition: PartAfflictionId | null): EnemyState {
+/** Aplica el sangrado y los estados de un ataque a las partes golpeadas que siguen en pie (docs/diseno/efectos-de-estado.md#en-los-enemigos). */
+function afflictParts(enemy: EnemyState, parts: readonly BodyPartName[], bleed: number, conditions: readonly PartAfflictionId[]): EnemyState {
   const afflictions = { ...enemy.afflictions };
   for (const part of parts) {
     const current = afflictions[part];
     afflictions[part] = {
       ...current,
       bleed: current.bleed + bleed,
-      conditions: condition && !current.conditions.includes(condition) ? [...current.conditions, condition] : current.conditions,
+      conditions: [...new Set([...current.conditions, ...conditions])],
     };
   }
   return { ...enemy, afflictions };
@@ -259,7 +292,8 @@ function afflictParts(enemy: EnemyState, parts: readonly BodyPartName[], bleed: 
 /** Pone al enemigo en Ira y cambia ya su intención a la acción de Ira, para que el jugador lo vea venir. */
 function enrage(enemy: EnemyState, party: CharacterState[]): EnemyState {
   const rageAction = getEnemyDefinition(enemy.definitionId).rageAction;
-  const target = party.find((member) => member.id === enemy.intent?.targetCharacterId && member.alive) ?? party.find((member) => member.alive);
+  const target = party.find((member) => member.id === enemy.intent?.targetCharacterId && member.alive)
+    ?? party.find((member) => member.alive && !isIgnoredBy(member, enemy.definitionId)) ?? party.find((member) => member.alive);
   return { ...enemy, rage: true, intent: rageAction && target ? makeIntent(rageAction, target.id) : enemy.intent };
 }
 
@@ -310,9 +344,14 @@ function rollLoot(enemy: EnemyState, round: number, seed: number): { cards: Card
   return { cards, definitionId, seed: roll.seed };
 }
 
+/** Si esa copia entra desactivada porque el mazo ya está lleno; solo puede pasar con el equipo. */
+function arrivesInactive(member: CharacterState, definitionId: string): boolean {
+  return isEquipment(definitionId) && member.deck.length >= MAX_DECK_SIZE;
+}
+
 /**
- * Da a un integrante el botín de un enemigo: una copia a su mano y las demás a su descarte, todas en su mazo. Las que no
- * le quepan quedan como botín por repartir.
+ * Da a un integrante el botín de un enemigo: una copia a su mano y las demás a su descarte, todas en su mazo. Las que
+ * pasen del tamaño del mazo llegan desactivadas, y las que superen el límite de copias quedan como botín por repartir.
  */
 function stealLoot(state: CombatState, thiefId: string, enemy: EnemyState): { state: CombatState; definitionId: string } {
   const { cards, definitionId, seed } = rollLoot(enemy, state.round, state.seed);
@@ -322,6 +361,9 @@ function stealLoot(state: CombatState, thiefId: string, enemy: EnemyState): { st
       return { ...current, hand: [...current.hand, loot], pendingLoot: [...current.pendingLoot, { cardInstanceId: loot.instanceId, enemyId: enemy.id, enemyName: enemy.name }] };
     }
     const card = { ...loot, ownerId: thiefId };
+    if (arrivesInactive(current.party.find((member) => member.id === thiefId)!, definitionId)) {
+      return { ...current, party: current.party.map((member) => member.id === thiefId ? { ...member, inactive: [...(member.inactive ?? []), card] } : member) };
+    }
     return {
       ...current,
       hand: index === 0 ? [...current.hand, card] : current.hand,
@@ -355,6 +397,7 @@ function finishCombat(state: CombatState, phase: "victory" | "defeat"): CombatSt
     ...character,
     drawPile: [...character.deck],
     discardPile: [],
+    firstHitHealed: undefined,
     defense: NO_DEFENSE,
     conditions: character.conditions.filter((id) => !COMBAT_ONLY_CONDITIONS.includes(id)),
   }));
@@ -393,7 +436,11 @@ function prepareEnemyIntents(state: CombatState): CombatState {
 
     const targetRoll = nextRandom(seed);
     seed = targetRoll.seed;
-    const target = livingParty[Math.floor(targetRoll.value * livingParty.length)];
+    const candidates = livingParty.filter((member) => !isIgnoredBy(member, enemy.definitionId));
+    // Si no ataca a nadie de los que quedan, pierde la acción que necesitaba objetivo.
+    if (candidates.length === 0 && canTarget(ENEMY_ACTIONS[action].effect)) action = "hesitate";
+    const targets = candidates.length > 0 ? candidates : livingParty;
+    const target = targets[Math.floor(targetRoll.value * targets.length)];
     return { ...enemy, intent: makeIntent(action, target.id) };
   });
   return { ...state, seed, enemies };
@@ -424,6 +471,7 @@ export function startCombat(
     rolls: [],
   };
 
+  if (state.enemies.some(isBoss)) state = awakenKeepsakes(state);
   for (const character of state.party) {
     const shuffled = shuffleWithSeed(character.drawPile, state.seed);
     state.seed = shuffled.seed;
@@ -560,6 +608,7 @@ export function getSkillError(definition: Extract<CardDefinition, { kind: "skill
       if (character.id !== ownerId) return t.combat.messages.chooseCardOwner;
       return character.drawPile.length + character.discardPile.length > 0 ? null : t.combat.messages.nothingToDraw(character.name);
     case "redraw":
+    case "stallBoss":
     case "dodge": return character.id === ownerId ? null : t.combat.messages.chooseCardOwner;
     case "condition":
       if (effect.selfOnly && character.id !== ownerId) return t.combat.messages.chooseCardOwner;
@@ -570,15 +619,23 @@ export function getSkillError(definition: Extract<CardDefinition, { kind: "skill
 function hurtCharacter(state: CombatState, characterId: string, rawDamage: number): { state: CombatState; damage: number } {
   const target = state.party.find((member) => member.id === characterId && member.alive);
   if (!target) return { state, damage: 0 };
-  const { armor, charges, percentage, dodges } = target.defense;
-  let damage = Math.max(0, rawDamage);
+  const { armor, charges, percentage } = target.defense;
+  let damage = reduceDamage(target, Math.max(0, rawDamage));
   if (charges > 0) damage = Math.floor(damage * (1 - percentage));
   const absorbed = Math.min(armor, damage);
   damage -= absorbed;
-  const defense = { armor: armor - absorbed, charges: Math.max(0, charges - 1), percentage: charges > 1 ? percentage : 0, dodges };
+  const defense = { ...target.defense, armor: armor - absorbed, charges: Math.max(0, charges - 1), percentage: charges > 1 ? percentage : 0 };
   const updatedTarget = changeResource(target, "health", -damage);
   const party = state.party.map((member) => member.id === target.id ? { ...updatedTarget, defense } : member);
   return { state: { ...state, party }, damage };
+}
+
+/** Quita cordura por la acción de un enemigo: la armadura mental absorbe lo que pueda y se gasta. */
+function hurtMind(member: CharacterState, amount: number): CharacterState {
+  const mindArmor = member.defense.mindArmor ?? 0;
+  const absorbed = Math.min(mindArmor, amount);
+  const hit = changeResource(member, "sanity", absorbed - amount);
+  return absorbed > 0 ? { ...hit, defense: { ...hit.defense, mindArmor: mindArmor - absorbed } } : hit;
 }
 
 /** Por qué un integrante no puede usar esa carta ahora (Confuso, Paralizado o un hechizo que no puede pagar), o null si puede. */
@@ -605,6 +662,8 @@ export function playCard(
   const definition = getCardDefinition(card.definitionId);
   const lockMessage = getCardLockMessage(actor, definition);
   if (lockMessage) return fail(state, lockMessage);
+
+  if (definition.kind === "accessory") return fail(state, t.combat.messages.accessoryNotPlayable(definition.name));
 
   if (definition.kind === "summon") {
     if (targetId !== actor.id) return fail(state, t.combat.messages.chooseSummoner);
@@ -697,22 +756,26 @@ export function playCard(
       seed = random.seed;
       return random.value;
     };
+    /** Con las Gafas, una tirada fallida se repite una vez. */
+    const tryToHit = (attempt: () => boolean) => attempt() || (hasAccessoryEffect(actor, "rerollsHits") && attempt());
     /** Una probabilidad de fallar; las del 50% se ven como una moneda. */
-    const flipToHit = (missChance: number) => {
+    const flipToHit = (missChance: number) => tryToHit(() => {
       const heads = draw() >= missChance;
       if (missChance === 0.5) rolls.push({ kind: "coin", ownerId: actor.id, meaning: "hit", heads });
       return heads;
-    };
+    });
     /** Si el golpe acierta en esa parte: la moneda de un enemigo oculto y el d20 de la cabeza. */
     const strikes = (target: EnemyState, part: BodyPartName) => {
       if (!definition.unerring && hasCondition(target, "hidden") && !flipToHit(0.5)) return false;
       if (part !== "head" || target.parts.legs.current <= 0) return true;
-      const result = rollD20(seed);
-      seed = result.seed;
       const bonus = definition.headBonus + (definition.family !== "spell" && definition.family !== "skill" && hasCondition(actor, "aim") ? TUNING.combat.aimBonus : 0);
-      const success = result.roll + bonus >= 20;
-      rolls.push({ kind: "d20", ownerId: actor.id, value: result.roll, bonus, success });
-      return success;
+      return tryToHit(() => {
+        const result = rollD20(seed);
+        seed = result.seed;
+        const success = result.roll + bonus >= 20;
+        rolls.push({ kind: "d20", ownerId: actor.id, value: result.roll, bonus, success });
+        return success;
+      });
     };
     // La Ceguera y el fallo propio del arma deciden el ataque entero; lo demás, cada parte golpeada.
     const swings = !illusion && (definition.unerring || !hasCondition(actor, "blind") || flipToHit(0.5)) && (!definition.missChance || flipToHit(definition.missChance));
@@ -738,7 +801,15 @@ export function playCard(
       rolls.push({ kind: "coin", ownerId: actor.id, meaning: "chance", heads });
       if (heads) damage = definition.maxDamage;
     }
-    if (starving) damage = Math.floor(damage / 2);
+    let primaryDamage = damage;
+    if (primaryHit && !definition.destroys) {
+      for (const { min, max } of getBonusDamage(actor)) primaryDamage += min + Math.floor(draw() * (max - min + 1));
+    }
+    if (starving) {
+      damage = Math.floor(damage / 2);
+      primaryDamage = Math.floor(primaryDamage / 2);
+    }
+    const getHitDamage = (hit: { enemy: EnemyState; part: BodyPartName }) => hit.enemy.id === enemy.id && hit.part === targetPart ? primaryDamage : damage;
 
     let enemies = nextState.enemies;
     let reactionLog: string[] = [];
@@ -746,10 +817,11 @@ export function playCard(
       enemies = enemies.map((item) => {
         const struck = hits.filter((other) => other.enemy.id === item.id);
         if (struck.length === 0) return item;
-        const parts = struck.reduce<EnemyState["parts"]>((current, { part }) => ({ ...current, [part]: { ...current[part], current: Math.max(0, current[part].current - damage) } }), item.parts);
+        const parts = struck.reduce<EnemyState["parts"]>((current, hit) => ({ ...current, [hit.part]: { ...current[hit.part], current: Math.max(0, current[hit.part].current - getHitDamage(hit)) } }), item.parts);
         return { ...item, parts, defeated: isDefeated(parts) };
       });
       const { condition, bleed = 0 } = definition;
+      const poisons = definition.family !== "spell" && definition.family !== "skill" && hasAccessoryEffect(actor, "poisonsWithWeapons");
       // Una parte destruida por el golpe no sufre estados; los del enemigo entero solo necesitan que siga en pie.
       const exposed = hits.flatMap((other) => enemies.filter((item) => item.id === other.enemy.id && canBeAfflicted(item)).map((item) => ({ enemyId: item.id, part: other.part, standing: item.parts[other.part].current > 0 })));
       let afflicts = exposed.some(({ standing }) => standing || (condition && isWholeAffliction(condition.id))) && condition !== undefined;
@@ -766,13 +838,13 @@ export function playCard(
         const afflicted = whole ? afflictWholeEnemy(item, whole) : item;
         if (whole && afflicted !== item) afflictionLog.push(t.combat.messages.enemyAfflicted(item.name, t.statusEffects[whole].name));
         const parts = struck.filter(({ standing }) => standing).map(({ part }) => part);
-        const partCondition = caused && !isWholeAffliction(caused) ? caused : null;
+        const partConditions = [...new Set<PartAfflictionId>([...(caused && !isWholeAffliction(caused) ? [caused] : []), ...(poisons ? ["poisoned" as const] : [])])];
         for (const part of parts) {
           const label = `${item.name} (${getPartName(getEnemyDefinition(item.definitionId), part)})`;
           if (bleed > 0) afflictionLog.push(t.combat.messages.enemyAfflicted(label, t.statusEffects.bleed.name));
-          if (partCondition && !item.afflictions[part].conditions.includes(partCondition)) afflictionLog.push(t.combat.messages.enemyAfflicted(label, t.statusEffects[partCondition].name));
+          for (const id of partConditions.filter((id) => !item.afflictions[part].conditions.includes(id))) afflictionLog.push(t.combat.messages.enemyAfflicted(label, t.statusEffects[id].name));
         }
-        return afflictParts(afflicted, parts, bleed, partCondition);
+        return afflictParts(afflicted, parts, bleed, partConditions);
       });
       const reacted = reactToEnemyDamage({ ...nextState, enemies }, nextState.enemies);
       enemies = reacted.enemies;
@@ -782,6 +854,10 @@ export function playCard(
         const amount = healed.health.current - nextActor.health.current;
         nextState = { ...nextState, party: nextState.party.map((member) => member.id === actor.id ? healed : member) };
         if (amount > 0) reactionLog.push(t.combat.messages.playerAttackHeals(actor.name, amount));
+      }
+      const firstHitHeal = getAccessoryTotal(actor, "firstHitHeal");
+      if (firstHitHeal > 0 && nextActor.alive && !actor.firstHitHealed) {
+        nextState = { ...nextState, party: nextState.party.map((member) => member.id === actor.id ? { ...changeResource(member, "health", firstHitHeal), firstHitHealed: true } : member) };
       }
       if (definition.feeds && nextActor.alive) {
         const { feeds } = definition;
@@ -807,7 +883,7 @@ export function playCard(
       ? t.combat.messages.playerAttackIllusion(actor.name, enemy.name)
       : [
         ...(primaryHit ? [] : [t.combat.messages.playerAttackMiss(actor.name, rolls.some((roll) => roll.kind === "d20"))]),
-        ...hits.map((other) => t.combat.messages.playerAttackHit(actor.name, definition.name, damage, other.enemy.name, getPartName(getEnemyDefinition(other.enemy.definitionId), other.part))),
+        ...hits.map((other) => t.combat.messages.playerAttackHit(actor.name, definition.name, getHitDamage(other), other.enemy.name, getPartName(getEnemyDefinition(other.enemy.definitionId), other.part))),
       ].join(" ");
     nextState = finishIfNeeded({ ...nextState, log: [...nextState.log, message, ...reactionLog] });
     return { state: nextState, message, succeeded: true };
@@ -823,6 +899,8 @@ export function playCard(
       armor: current.armor + (added.armor ?? 0),
       charges: current.charges + (added.charges ?? 0),
       percentage: Math.max(current.percentage, added.charges ? added.percentage ?? 0 : 0),
+      ...(added.mindArmor ? { mindArmor: (current.mindArmor ?? 0) + added.mindArmor } : {}),
+      ...(added.prevents ? { prevents: [...new Set([...(current.prevents ?? []), ...added.prevents])] } : {}),
     };
     const party = state.party.map((member) => member.id === target.id ? { ...member, defense } : member);
     const nextState = moveCardToDiscard({ ...state, party }, card);
@@ -845,6 +923,10 @@ export function playCard(
     } else if (effect.kind === "redraw") {
       nextState = redrawHand(state, card);
       if (nextState === state) return fail(state, t.combat.messages.nothingToRedraw);
+    } else if (effect.kind === "stallBoss") {
+      const doubting = state.enemies.filter((enemy) => isBoss(enemy) && !enemy.defeated && enemy.intent && !hasCondition(enemy, "confused"));
+      if (doubting.length === 0) return fail(state, t.combat.messages.nothingToStall);
+      nextState = { ...state, enemies: state.enemies.map((enemy) => doubting.includes(enemy) ? { ...enemy, conditions: [...enemy.conditions, "confused" as const] } : enemy) };
     } else if (effect.kind === "dodge") {
       nextState = { ...state, party: state.party.map((member) => member.id === actor.id ? { ...member, defense: { ...member.defense, dodges: (member.defense.dodges ?? 0) + 1 } } : member) };
     } else {
@@ -855,6 +937,7 @@ export function playCard(
     const message = effect.kind === "draw"
       ? t.combat.messages.playerDraws(actor.name, nextState.hand.length - state.hand.length)
       : effect.kind === "redraw" ? t.combat.messages.playerRedraws(actor.name)
+      : effect.kind === "stallBoss" ? t.combat.messages.bossDoubts
       : t.combat.messages.playerRestores(actor.name, definition.name, target.name);
     nextState = moveCardToDiscard(nextState, card);
     return { state: { ...nextState, log: [...nextState.log, message] }, message, succeeded: true };
@@ -905,10 +988,12 @@ export function assignLootCard(state: CombatState, cardInstanceId: string, chara
   if (recipientError) return fail(state, recipientError);
   const character = state.party.find((member) => member.id === characterId)!;
   const ownedCard = { ...card, ownerId: character.id };
+  const inactive = arrivesInactive(character, card.definitionId);
   const nextState = finishIfNeeded({
     ...state,
-    hand: state.hand.map((item) => item.instanceId === card.instanceId ? ownedCard : item),
-    party: state.party.map((member) => member.id === character.id ? { ...member, deck: [...member.deck, ownedCard] } : member),
+    hand: inactive ? state.hand.filter((item) => item.instanceId !== card.instanceId) : state.hand.map((item) => item.instanceId === card.instanceId ? ownedCard : item),
+    party: state.party.map((member) => member.id !== character.id ? member
+      : inactive ? { ...member, inactive: [...(member.inactive ?? []), ownedCard] } : { ...member, deck: [...member.deck, ownedCard] }),
     pendingLoot: state.pendingLoot.filter((loot) => loot.cardInstanceId !== card.instanceId),
     log: [...state.log, t.combat.messages.lootAssignedLog(character.name, getCardDefinition(card.definitionId).name)],
   });
@@ -921,12 +1006,13 @@ export function getLootRecipientError(state: CombatState, characterId: string, d
   const character = state.party.find((member) => member.id === characterId && member.alive);
   if (!character) return t.combat.messages.chooseLivingMember;
   if (character.companion) return t.runMessages.companionNoDeck(character.name);
-  if (character.deck.length >= MAX_DECK_SIZE) return t.combat.messages.deckFull(character.name);
+  if (definitionId && getCardDefinition(definitionId).kind === "accessory") return t.runMessages.outsideCombatOnly;
+  if (character.deck.length >= MAX_DECK_SIZE && !(definitionId && isEquipment(definitionId))) return t.combat.messages.deckFull(character.name);
   const copyLimit = definitionId ? EQUIPMENT_COPY_LIMITS[definitionId] : undefined;
-  if (copyLimit !== undefined && character.deck.filter((card) => card.definitionId === definitionId).length >= copyLimit) {
+  if (copyLimit !== undefined && getDeckCards(character).filter((card) => card.definitionId === definitionId).length >= copyLimit) {
     return t.runMessages.equipmentCopyLimit(getCardDefinition(definitionId!).name, copyLimit);
   }
-  const exclusive = definitionId ? getWeaponConflict(character.deck, [definitionId]) : null;
+  const exclusive = definitionId ? getWeaponConflict(getDeckCards(character), [definitionId]) : null;
   return exclusive ? t.runMessages.exclusiveWeapon(exclusive) : null;
 }
 
@@ -980,6 +1066,11 @@ function needsTarget(effect: EnemyActionEffect): boolean {
   return effect.kind === "attack" || effect.kind === "stealCard";
 }
 
+/** Como `needsTarget`, pero también si solo apunta a un integrante según cómo salga una tirada. */
+function canTarget(effect: EnemyActionEffect): boolean {
+  return needsTarget(effect) || (effect.kind === "chance" && (canTarget(effect.then) || canTarget(effect.else)));
+}
+
 /** Solo las probabilidades del 50% se muestran con una moneda; las demás aún no tienen tirada visible. */
 function withCoin(state: CombatState, ownerId: string, chance: number, meaning: "hit" | "chance", heads: boolean): CombatRoll[] {
   return chance === 0.5 ? [...state.rolls, { kind: "coin", ownerId, meaning, heads }] : state.rolls;
@@ -1018,8 +1109,10 @@ function applyEnemyEffect(state: CombatState, context: EnemyActionContext, effec
     case "nothing":
       return withLog(state, texts.idle?.(enemyName) ?? t.combat.messages.enemyIdle(enemyName));
     case "sanityAll": {
-      const party = state.party.map((member) => member.alive ? changeResource(member, "sanity", -effect.amount) : member);
-      return withLog({ ...state, party }, t.combat.messages.enemySanityAll(enemyName, context.label, effect.amount));
+      const party = state.party.map((member) => member.alive ? hurtMind(member, effect.amount) : member);
+      const warded = state.party.filter((member) => member.alive && member.defense.mindArmor)
+        .map((member) => t.combat.messages.mindAbsorbed(member.name, Math.min(member.defense.mindArmor!, effect.amount)));
+      return withLog({ ...state, party }, [t.combat.messages.enemySanityAll(enemyName, context.label, effect.amount), ...warded].join(" "));
     }
     case "chance": {
       const roll = nextRandom(state.seed);
@@ -1047,10 +1140,10 @@ function applyEnemyEffect(state: CombatState, context: EnemyActionContext, effec
       const result = effect.damage > 0 ? hurtCharacter(nextState, target!.id, effect.damage) : { state: nextState, damage: 0 };
       const party = result.state.party.map((member) => {
         if (member.id !== target!.id) return member;
-        let hit = effect.bleed ? { ...member, bleed: member.bleed + effect.bleed } : member;
-        if (effect.sanity) hit = changeResource(hit, "sanity", -effect.sanity);
+        let hit = effect.bleed && !preventsEffect(member, "bleed") ? { ...member, bleed: member.bleed + effect.bleed } : member;
+        if (effect.sanity) hit = hurtMind(hit, effect.sanity);
         if (effect.hunger) hit = changeResource(hit, "hunger", -effect.hunger);
-        return effect.condition ? applyCondition(hit, effect.condition) : hit;
+        return effect.condition && !member.defense.prevents?.includes(effect.condition) ? applyCondition(hit, effect.condition) : hit;
       });
       const message = effect.damage === 0
         ? t.combat.messages.enemyAffects(enemyName, context.label, target!.name)
@@ -1091,6 +1184,7 @@ function applyEnemyEffect(state: CombatState, context: EnemyActionContext, effec
       const enemy = state.enemies.find((item) => item.id === enemyId)!;
       if (enemy.stealCount >= effect.max) return withLog(state, t.combat.messages.stealLimit(enemyName, context.label));
       const currentVictim = state.party.find((member) => member.id === target!.id)!;
+      if (hasAccessoryEffect(currentVictim, "guardsDeck")) return withLog(state, t.combat.messages.stealGuarded(enemyName, context.label, currentVictim.name));
       let victim = { ...currentVictim, drawPile: [...currentVictim.drawPile], discardPile: [...currentVictim.discardPile] };
       let seed = state.seed;
       if (victim.drawPile.length === 0 && victim.discardPile.length > 0) {
@@ -1124,7 +1218,7 @@ function applyEnemyAction(state: CombatState, enemyId: string, intent: EnemyInte
   if (!enemy || enemy.defeated) return nextState;
   const action = ENEMY_ACTIONS[intent.action];
   let target = nextState.party.find((member) => member.id === intent.targetCharacterId && member.alive);
-  if (!target) target = nextState.party.find((member) => member.alive);
+  if (!target) target = nextState.party.find((member) => member.alive && !isIgnoredBy(member, enemy.definitionId)) ?? nextState.party.find((member) => member.alive);
   if (!target && needsTarget(action.effect)) return finishCombat(nextState, "defeat");
 
   if (action.endsRage) nextState = { ...nextState, enemies: nextState.enemies.map((item) => item.id === enemyId ? { ...item, rage: false } : item) };
@@ -1154,19 +1248,28 @@ function settleEnemyPhase(state: CombatState): CombatState {
 function beginPlayerPhase(state: CombatState, arriving: CombatSetupEnemy | null = null): CombatState {
   let nextState: CombatState = { ...state, phase: "player", round: state.round + 1 };
   const party = nextState.party.map((member) => {
-    const tick = tickStatusEffects({ ...member, defense: NO_DEFENSE, conditions: member.conditions.filter((id) => !ROUND_CONDITIONS.includes(id)) }, true);
+    const tick = tickStatusEffects({ ...member, firstHitHealed: undefined, defense: getRoundDefense(member), conditions: member.conditions.filter((id) => !ROUND_CONDITIONS.includes(id)) }, true);
     const messages = [
       ...(tick.bleedDamage > 0 ? [t.combat.messages.bleedDamage(member.name, tick.bleedDamage)] : []),
       ...(tick.poisonDamage > 0 ? [t.combat.messages.poisonDamage(member.name, tick.poisonDamage)] : []),
       ...(tick.gangreneDamage > 0 ? [t.combat.messages.gangreneDamage(member.name, tick.gangreneDamage)] : []),
     ];
+    let character = tick.character;
+    const penance = character.alive ? getAccessoryTotal(character, "damagePerRound") : 0;
+    if (penance > 0) {
+      character = changeResource(character, "health", -penance);
+      messages.push(t.combat.messages.penanceDamage(member.name, penance));
+    }
+    if (character.alive) character = changeResource(character, "sanity", getAccessoryTotal(character, "sanityPerRound"));
     nextState = { ...nextState, log: [...nextState.log, ...messages] };
-    return tick.character;
+    return character;
   });
   nextState = { ...nextState, party };
   const outcome = finalPhase(party, nextState.enemies);
   if (outcome === "defeat" || outcome === "victory") return finishCombat(nextState, outcome);
 
+  // Antes de robar: sus cartas pueden salir ya en esta mano.
+  if (arriving) nextState = awakenKeepsakes(nextState);
   for (const character of [...nextState.party]) {
     if (!character.alive) continue;
     const count = Math.max(0, TUNING.combat.handSize - character.nextHandReduction);

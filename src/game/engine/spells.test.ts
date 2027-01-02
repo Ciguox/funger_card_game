@@ -189,9 +189,3 @@ describe("compañeros", () => {
     expect(enemyTurn(state, { "guard-0": "slash" }, "hero").phase).toBe("defeat");
   });
 });
-
-it("las habilidades sin efecto explican por qué", () => {
-  const definition = getCardDefinition("defensive_stance");
-  if (definition.kind !== "skill") throw new Error("tipo inesperado");
-  expect(getSkillError(definition, getMember(fightWith([])), "hero")).toContain("defensas");
-});

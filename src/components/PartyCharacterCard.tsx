@@ -3,7 +3,9 @@ import type { CharacterState, ResourceKind } from "../game/model/types";
 import { COMPANIONS } from "../game/content/companions";
 import { getStatusEffects } from "../game/engine/statusEffects";
 import { t } from "../i18n";
+import { getCardDefinition } from "../game/content/cards";
 import { getCharacterArt } from "./art";
+import { CardIcon } from "./CardIcon";
 import { GangreneFill } from "./GangreneFill";
 import { animationOffset, getStatusDescription, getStatusLabel, type StatusTransitions } from "./statusEffects";
 
@@ -29,6 +31,10 @@ export function PartyCharacterCard({ character, visualEffect, statusTransitions,
       <div className="party-character-content">
         <h2><span className="party-character-name">{character.name}</span>
           <span className="party-character-status">
+          {character.accessories?.map((card) => {
+            const { name, description } = getCardDefinition(card.definitionId);
+            return <span key={card.instanceId} className="status-badge party-accessory" role="img" aria-label={name} title={`${name}: ${description}`}><CardIcon definitionId={card.definitionId} /></span>;
+          })}
           {getStatusEffects(character).map((effect) => {
             const changedAt = statusTransitions?.changedAt[effect.id];
             return <span key={effect.id} className={`status-badge status-${effect.id} ${changedAt ? "status-changed" : ""}`} style={changedAt ? { animationDelay: animationOffset(changedAt) } : undefined} role="img" aria-label={t.statusEffects[effect.id].name} title={`${t.statusEffects[effect.id].name}: ${getStatusDescription(effect, character)}`}>{getStatusLabel(effect, character)}</span>;

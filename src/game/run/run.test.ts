@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { TUNING } from "../content/tuning";
 import { generateDungeon } from "../generation/map";
 import type { CardInstance, RunState } from "../model/types";
 import {
@@ -11,6 +12,11 @@ import {
   getBossDistance,
   getBossRoundLimit,
   getCardMoveError,
+  getCardToggleError,
+  getRitualPayers,
+  getSacrificeCandidates,
+  moveCards,
+  toggleCard,
   getExplorationConsumables,
   getInventoryEquipError,
   getOfferings,
@@ -24,7 +30,7 @@ import {
 } from "./run";
 import { nextRandom } from "../engine/random";
 import { CHARACTER_DEFINITIONS } from "../content/characters";
-import { DEEP_RITUAL_SPELLS, EQUIPMENT_COPY_LIMITS, RITUAL_SPELLS, TOME_SKILLS } from "../content/items";
+import { ARMORY_EQUIPMENT, DEEP_RITUAL_SPELLS, EQUIPMENT_COPY_LIMITS, RITUAL_SPELLS, TOME_SKILLS } from "../content/items";
 import { isCombatEvent } from "../content/rooms";
 import { enterDebugRoom } from "../debug/debug";
 
@@ -218,15 +224,11 @@ describe("armería", () => {
   it("el evento de equipo da una pieza al azar y la guarda en el inventario", () => {
     const run = enterArmory("armory_equipment");
     const itemId = run.pendingRoomInteraction?.kind === "item" ? run.pendingRoomInteraction.itemId : "";
-    expect(["long_sword", "shield"]).toContain(itemId);
+    expect(ARMORY_EQUIPMENT).toContain(itemId);
     const result = resolveRoomInteraction(run, { kind: "claim", itemId });
     expect(result.succeeded).toBe(true);
     expect(result.run.inventory.map((card) => card.definitionId)).toEqual(Array(4).fill(itemId));
     expect(resolveRoomInteraction(run, { kind: "claim", itemId: "dagger" }).succeeded).toBe(false);
-  });
-
-  it("el escondido de la armería es un reclutamiento", () => {
-    expect(enterArmory("armory_hidden").pendingRoomInteraction).toMatchObject({ kind: "recruitment", characterId: "ally" });
   });
 
   it("vencer a los guardias de la armería deja una pieza de equipo garantizada para recoger", () => {
@@ -235,7 +237,7 @@ describe("armería", () => {
     const won = finishRoomCombat(run, "victory", run.party, run.seed);
     expect(won.completedRoomIds).toContain(run.currentRoomId);
     expect(won.pendingRoomInteraction).toMatchObject({ roomId: run.currentRoomId, kind: "item", event: "armory_reward" });
-    expect(["long_sword", "shield"]).toContain(won.pendingRoomInteraction?.kind === "item" ? won.pendingRoomInteraction.itemId : "");
+    expect(ARMORY_EQUIPMENT).toContain(won.pendingRoomInteraction?.kind === "item" ? won.pendingRoomInteraction.itemId : "");
     expect(finishRoomCombat(run, "defeat", run.party, run.seed).pendingRoomInteraction).toBeNull();
     // Los tentáculos no se nombran aparte en la causa de la derrota.
     const defeat = finishRoomCombat(run, "defeat", run.party, run.seed, 0, false, ["containment_pillar", "pursuer_boss", "shock_tentacle", "crushing_tentacle"]).defeat;
@@ -556,12 +558,15 @@ describe("Tomo olvidado", () => {
     expect(after.inventory).toEqual(run.inventory);
   });
 
-  it("lo que no cabe en el mazo va al inventario", () => {
+  it("lo que no cabe en el mazo llega desactivado, y si ya la sabía va al inventario", () => {
     const opened = openTome();
     const run = { ...opened, party: [createCharacterState("hero", "Ana", Array(15).fill("potato"))] };
     const { run: after } = resolveRoomInteraction(run, { kind: "read_tome", characterId: "hero" });
     expect(after.party[0].deck).toHaveLength(15);
-    expect(after.inventory.filter((card) => card.definitionId === getSkill(run))).toHaveLength(EQUIPMENT_COPY_LIMITS[getSkill(run)]);
+    expect(after.party[0].inactive?.map((card) => card.definitionId)).toEqual(Array(EQUIPMENT_COPY_LIMITS[getSkill(run)]).fill(getSkill(run)));
+    expect(after.inventory).toEqual([]);
+    const { run: again } = resolveRoomInteraction({ ...after, pendingRoomInteraction: run.pendingRoomInteraction }, { kind: "read_tome", characterId: "hero" });
+    expect(again.inventory).toHaveLength(EQUIPMENT_COPY_LIMITS[getSkill(run)]);
   });
 
   it("sin cordura no se puede leer", () => {
@@ -580,5 +585,122 @@ describe("compañeros tras el combate", () => {
     expect(after.party.map((member) => member.id)).toEqual([run.party[0].id, "zombie"]);
     expect(after.deathCount).toBe(0);
     expect(getInventoryEquipError(after, "inventory-shield", "zombie")).not.toBeNull();
+  });
+});
+
+describe("copias desactivadas y cartas permanentes", () => {
+  afterEach(() => { TUNING.deck.toggleCopies = false; });
+  const set = (definitionId: string, count: number, key = "a") => Array.from({ length: count }, (_, index) => inventoryCard(definitionId, `${definitionId}-${key}${index}`));
+  const runWith = (inventory: CardInstance[], deck: string[] = []): RunState => ({ ...createInitialRun(7), inventory, party: [createCharacterState("hero", "Ana", deck), createCharacterState("ally", "Luis", [])] });
+  const names = (cards: readonly CardInstance[] = []) => cards.map((card) => card.definitionId);
+
+  it("el equipo viaja con todas sus copias, y las que no caben llegan desactivadas", () => {
+    const run = moveCards(runWith(set("shield", 4), Array(13).fill("potato")), ["shield-a0"], "hero");
+    expect(run.inventory).toEqual([]);
+    expect(run.party[0].deck).toHaveLength(15);
+    expect(run.party[0].drawPile).toHaveLength(15);
+    expect(names(run.party[0].inactive)).toEqual(["shield", "shield"]);
+    const back = moveCards(run, ["shield-a0"], "inventory");
+    expect(names(back.inventory)).toEqual(Array(4).fill("shield"));
+    expect(back.party[0].inactive).toEqual([]);
+  });
+
+  it("de varios juegos iguales solo se mueve uno, y no se acepta un segundo", () => {
+    const run = moveCards(runWith([...set("shield", 4), ...set("shield", 4, "b")]), ["shield-a0"], "hero");
+    expect(run.inventory).toHaveLength(4);
+    expect(getCardMoveError(run, [run.inventory[0].instanceId], "hero")).toContain("4 copias");
+    expect(moveCards(run, [run.inventory[0].instanceId], "ally").party[1].deck).toHaveLength(4);
+  });
+
+  it("sin la opción de activarlas a mano, se activan solas al quedar sitio", () => {
+    const run = moveCards(runWith(set("shield", 4), Array(13).fill("potato")), ["shield-a0"], "hero");
+    expect(toggleCard(run, "hero", "shield-a0")).toBe(run);
+    const lighter = moveCards(run, [run.party[0].deck[0].instanceId], "inventory");
+    expect(lighter.party[0].deck).toHaveLength(15);
+    expect(names(lighter.party[0].inactive)).toEqual(["shield"]);
+    // También tras un combate en el que se han gastado cartas.
+    const [hero, ally] = run.party;
+    const spent = { ...hero, deck: hero.deck.slice(2), drawPile: hero.deck.slice(2) };
+    const after = finishRoomCombat(run, "victory", [spent, ally], run.seed);
+    expect(after.party[0].deck).toHaveLength(15);
+    expect(after.party[0].inactive).toEqual([]);
+  });
+
+  it("desactivar una copia libera sitio en el mazo; activarla lo necesita", () => {
+    TUNING.deck.toggleCopies = true;
+    const run = runWith(set("potato", 1), [...Array(3).fill("short_sword"), ...Array(12).fill("beer")]);
+    expect(getCardMoveError(run, ["potato-a0"], "hero")).toContain("15 cartas");
+    const swordId = run.party[0].deck[0].instanceId;
+    const lighter = toggleCard(run, "hero", swordId);
+    expect(lighter.party[0].deck).toHaveLength(14);
+    expect(lighter.party[0].drawPile.map((card) => card.instanceId)).not.toContain(swordId);
+    const fed = moveCards(lighter, ["potato-a0"], "hero");
+    expect(fed.party[0].deck).toHaveLength(15);
+    expect(getCardToggleError(fed, "hero", swordId)).toContain("15 cartas");
+    expect(toggleCard(fed, "hero", swordId)).toBe(fed);
+    expect(toggleCard(lighter, "hero", swordId).party[0]).toMatchObject({ inactive: [] });
+    expect(toggleCard(run, "hero", run.party[0].deck[3].instanceId)).toBe(run);
+  });
+
+  it("un hechizo o una habilidad en un mazo no se puede mover ni quemar, aunque esté desactivado", () => {
+    TUNING.deck.toggleCopies = true;
+    const stored = runWith([...set("fire_bolt", 3), ...set("sprint", 2)]);
+    expect(getSacrificeCandidates(stored)).toHaveLength(5);
+    const learned = moveCards(moveCards(stored, ["fire_bolt-a0"], "hero"), ["sprint-a0"], "hero");
+    const off = toggleCard(learned, "hero", "fire_bolt-a0");
+    for (const run of [learned, off]) for (const target of ["inventory", "ally"]) for (const id of ["fire_bolt-a0", "sprint-a0"]) {
+      expect(getCardMoveError(run, [id], target)).toContain("no se puede quitar");
+      expect(moveCards(run, [id], target)).toBe(run);
+    }
+    expect(names(off.party[0].inactive)).toEqual(["fire_bolt"]);
+    expect(getSacrificeCandidates(off)).toEqual([]);
+  });
+
+  it("las copias desactivadas cuentan para el límite y para las armas exclusivas", () => {
+    TUNING.deck.toggleCopies = true;
+    const run = runWith([...set("spear", 4)], ["long_sword"]);
+    const off = toggleCard(run, "hero", run.party[0].deck[0].instanceId);
+    expect(off.party[0].deck).toEqual([]);
+    expect(getCardMoveError(off, ["spear-a0"], "hero")).toContain("Lanza");
+  });
+});
+
+describe("accesorios en la exploración", () => {
+  const wear = (...ids: string[]) => {
+    const initial = createInitialRun(7);
+    const run = { ...initial, inventory: ids.map((id) => inventoryCard(id, id)) };
+    return ids.slice(0, 2).reduce((current, id) => moveCards(current, [id], run.party[0].id), run);
+  };
+
+  it("ocupan dos huecos fuera del mazo, sin repetir, y no los llevan los compañeros", () => {
+    const run = wear("glasses", "greaves", "bracers");
+    const hero = run.party[0];
+    expect(hero.accessories?.map((card) => card.definitionId)).toEqual(["glasses", "greaves"]);
+    expect(hero.deck).toHaveLength(10);
+    expect(hero.health).toEqual({ current: 15, max: 17 });
+    expect(getCardMoveError(run, ["bracers"], hero.id)).toContain("2 accesorios");
+    const swapped = moveCards(run, ["greaves"], "inventory");
+    expect(swapped.party[0].health).toEqual({ current: 15, max: 15 });
+    expect(getCardMoveError({ ...swapped, inventory: [inventoryCard("glasses", "other")] }, ["other"], hero.id)).toContain("máximo 1");
+    expect(getCardMoveError({ ...swapped, party: [{ ...hero, accessories: [], companion: "zombie" }] }, ["bracers"], hero.id)).toContain("no puede llevar");
+  });
+
+  it("la Penitencia no se puede quitar ni quemar, y su dueño no paga rituales", () => {
+    const run = wear("penance_armor");
+    expect(getCardMoveError(run, ["penance_armor"], "inventory")).toContain("no se puede quitar");
+    expect(getSacrificeCandidates(run).map((card) => card.definitionId)).not.toContain("penance_armor");
+    expect(getRitualPayers(run)).toEqual([]);
+  });
+
+  it("la Piedra de mago evita el desgaste de cordura y el Talismán, la huida", () => {
+    const losses = (run: RunState) => run.party[0].sanity.current - enterRoom(run, getAvailableRoomIds(run)[0]).party[0].sanity.current;
+    const seeds = Array.from({ length: 30 }, (_, index) => ((index + 1) * 123456789) >>> 0);
+    const withSeed = (run: RunState, seed: number): RunState => ({ ...run, seed });
+    expect(new Set(seeds.map((seed) => losses(withSeed(createInitialRun(7), seed))))).toEqual(new Set([0, 1]));
+    expect(new Set(seeds.map((seed) => losses(withSeed(wear("mage_stone"), seed))))).toEqual(new Set([0]));
+    const panicked = (run: RunState): RunState => ({ ...run, party: run.party.map((member) => ({ ...member, sanity: { ...member.sanity, current: 0 }, sanityZeroRooms: 2 })) });
+    const enter = (run: RunState) => enterRoom(panicked(run), getAvailableRoomIds(run)[0]);
+    expect(enter(createInitialRun(7)).fledCount).toBe(1);
+    expect(enter(wear("observer_talisman"))).toMatchObject({ fledCount: 0, party: [{ sanityZeroRooms: 0 }] });
   });
 });

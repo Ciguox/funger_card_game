@@ -41,6 +41,19 @@ describe("partida guardada", () => {
     expect(getSavedRun()).toBe("unreadable");
   });
 
+  it("conserva las copias desactivadas y los accesorios, y los comprueba", () => {
+    const initial = createInitialRun(7);
+    const [hero] = initial.party;
+    const run = { ...initial, party: [{ ...hero, inactive: [{ instanceId: "s", definitionId: "shield", ownerId: hero.id }], accessories: [{ instanceId: "g", definitionId: "glasses", ownerId: hero.id }] }] };
+    saveRun(run, 0);
+    reloadSavedRun();
+    expect(savedGame().run.party).toEqual(run.party);
+    for (const key of ["inactive", "accessories"] as const) {
+      reloadWith((stored) => { stored.run.party[0][key] = [{ instanceId: "x", definitionId: "carta_borrada", ownerId: hero.id }]; });
+      expect(getSavedRun()).toBe("unreadable");
+    }
+  });
+
   it("un combate se guarda solo al empezar: lo que pasa dentro no cambia la partida guardada, salvo el tiempo", () => {
     const run = enterDebugRoom(createInitialRun(7), "prisons_corridor", "prisons_zombies");
     saveRun(run, 1000);

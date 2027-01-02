@@ -4,7 +4,7 @@ import { GameCardFace } from "../../components/GameCardFace";
 import { motionMs } from "../../components/motion";
 import { EVENT_DEFINITIONS } from "../../game/content/events";
 import type { CardInstance, RunState } from "../../game/model/types";
-import { getOffering, getOfferings, getSacrificeDelay, getSacrificesLeft, getSacrificeTotal, toMeters } from "../../game/run/run";
+import { getOffering, getOfferings, getSacrificeCandidates, getSacrificeDelay, getSacrificesLeft, getSacrificeTotal, toMeters } from "../../game/run/run";
 import { t } from "../../i18n";
 import { CardPileView, groupCards, readDraggedCardIds, writeDraggedCardIds } from "../inventory/CardPileView";
 
@@ -90,7 +90,7 @@ export function AltarModal({ run, description, notice, onSacrifice, onClose }: A
 
   const rows = [
     { id: "inventory", name: t.common.inventory, cards: run.inventory },
-    ...run.party.filter((member) => member.alive).map((member) => ({ id: member.id, name: member.name, cards: member.deck })),
+    ...run.party.filter((member) => member.alive).map((member) => ({ id: member.id, name: member.name, cards: getSacrificeCandidates(run).filter((card) => card.ownerId === member.id) })),
   ].filter((row) => row.cards.length > 0);
   const art = getEventArt("altar");
   const texts = t.exploration.altar;

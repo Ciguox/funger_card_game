@@ -73,7 +73,7 @@ function isPlayable(run: RunState): boolean {
     && typeof run.characterEncounters === "object"
     && hasCards(run.inventory)
     && run.party.length > 0
-    && run.party.every((member) => hasBars(member) && hasCards(member.deck) && (member.companion === undefined || member.companion in COMPANIONS) && member.conditions.every((id) => id in t.statusEffects))
+    && run.party.every((member) => hasBars(member) && hasCards(member.deck) && hasCards(member.inactive ?? []) && hasCards(member.accessories ?? []) && (member.companion === undefined || member.companion in COMPANIONS) && member.conditions.every((id) => id in t.statusEffects))
     && (pending?.kind !== "recruitment" || pending.characterId in CHARACTER_DEFINITIONS)
     && (pending?.kind !== "item" && pending?.kind !== "tome" || pending.itemId in CARD_DEFINITIONS)
     && (pending?.kind !== "food" && pending?.kind !== "ritual" || pending.choices.every((id) => id in CARD_DEFINITIONS));

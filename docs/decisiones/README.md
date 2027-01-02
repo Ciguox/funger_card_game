@@ -45,4 +45,6 @@ Las reglas vigentes están siempre en esos documentos; este registro solo explic
 - [2027-01-02 — Habilidades y Tomo olvidado](2027-01-02-habilidades.md)
 - [2027-01-02 — Devorar, Grito de guerra y Puntería](2027-01-02-habilidades-segunda-tanda.md)
 - [2027-01-02 — Robar, En guardia y Sprintar](2027-01-02-habilidades-tercera-tanda.md)
+- [2027-01-02 — Protecciones, accesorios y almas](2027-01-02-protecciones-y-accesorios.md)
+- [2027-01-02 — Copias desactivadas y cartas permanentes](2027-01-02-copias-desactivadas.md)
 - [2027-01-02 — Colección](2027-01-02-coleccion.md)

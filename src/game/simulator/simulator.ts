@@ -1,7 +1,8 @@
 // Simulador de combates del título (docs/interfaz/bestiario-simulador.md): prepara un grupo y unos enemigos a elección.
 import { CHARACTER_DEFINITIONS } from "../content/characters";
 import { getEnemyDefinition, PURSUER_BOSS_ID } from "../content/enemies";
-import { MAX_DECK_SIZE, MAX_PARTY_SIZE } from "../content/items";
+import { getCardDefinition } from "../content/cards";
+import { MAX_ACCESSORIES, MAX_DECK_SIZE, MAX_PARTY_SIZE } from "../content/items";
 import { TUNING } from "../content/tuning";
 import type { CharacterState, CombatSetupEnemy, ResourceKind } from "../model/types";
 import { createStarterCharacter } from "../run/starterCharacter";
@@ -29,6 +30,9 @@ export function createSimulatorMember(characterId: string): SimulatorMember {
 }
 
 export function addSimulatorCard(member: SimulatorMember, definitionId: string): SimulatorMember {
+  const isWearable = (id: string) => getCardDefinition(id).kind === "accessory";
+  // Los accesorios de la lista ocupan sus huecos al empezar el combate, no el mazo.
+  if (isWearable(definitionId) && (member.deck.includes(definitionId) || member.deck.filter(isWearable).length >= MAX_ACCESSORIES)) return member;
   return member.deck.length >= MAX_DECK_SIZE ? member : { ...member, deck: [...member.deck, definitionId] };
 }
 

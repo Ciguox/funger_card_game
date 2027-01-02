@@ -44,19 +44,19 @@ Los enemigos de cada región y los de cada combate están en [enemigos.md](enemi
 
 ## Secciones y eventos por región
 
-Los pesos son provisionales: el de la sección decide cuánto sale en el piso, y los de sus eventos, qué hay dentro. Los pesos de Prisiones reproducen el reparto de salas anterior, más el Altar, el Cofre, el Círculo ritual y el Tomo olvidado.
+Los pesos son provisionales: el de la sección decide cuánto sale en el piso, y los de sus eventos, qué hay dentro. Los pesos de Prisiones reproducen el reparto de salas anterior, más el Altar, el Cofre, el Círculo ritual, el Tomo olvidado y la Muñeca extraña.
 
 ### Prisiones (activa)
 
 | Sección | Peso | Eventos |
 | --- | ---: | --- |
 | Pasillo | 35 | Zombis (combate) 50 · Nada 10 · Susurros 5 · Alijo abandonado 5 · Altar 5 · Cofre 15 · Círculo ritual 10 · Tomo olvidado 10 |
-| Celda | 40 | Guardias (combate) 20 · Daga 10 · Prisionero (reclutamiento) 10 |
+| Celda | 40 | Guardias (combate) 20 · Daga 10 · Prisionero (reclutamiento) 10 · [Muñeca extraña](cartas-y-equipo.md#accesorios-y-almas) 5 |
 | Despensa | 15 | Provisiones |
 | Armería | 10 | Equipo 50 · Guardias 30 · Alguien escondido (reclutamiento) 20 |
 
 - **Alijo abandonado:** un consumible aleatorio (comida, bebida, Vendas, Daga, Antídoto o Hierba verde), respetando el límite de 99 cartas del inventario.
-- **Armería:** el Equipo es una pieza al azar (ahora, Espada larga o Escudo). Al vencer a los Guardias de la Armería, además del botín normal, queda en la sala una pieza garantizada (Espada larga o Escudo, al azar). Cada pieza llega con todas sus copias ([cartas-y-equipo.md](cartas-y-equipo.md#equipamiento)).
+- **Armería:** el Equipo es una pieza al azar: Espada larga, Escudo de madera, Túnica de tela, Tapetes de tela, Casco de cuero o Armadura de cuero. Al vencer a los Guardias de la Armería, además del botín normal, queda en la sala una pieza garantizada, de la misma lista. Cada pieza llega con todas sus copias ([cartas-y-equipo.md](cartas-y-equipo.md#equipamiento)).
 
 ### Resto de regiones
 
@@ -67,11 +67,11 @@ Los pesos son provisionales: el de la sección decide cuánto sale en el piso, y
 | Cavernas | Gruta | 35 | Urnas sospechosas (comida, como las despensas) 40 · Susurros 30 · Alijo 30 · Altar 10 · Cofre 15 · Círculo ritual 10 · Tomo olvidado 10 |
 | Cavernas | Pasillo | 45 | Criaturas (combate) 80 · Nada 20 |
 | Cavernas | Cavidad | 20 | Habitante (reclutamiento) 70 · Criaturas 30 |
-| Minas | Galería | 60 | Monstruos (combate) 60 · Susurros 20 · Alijo 20 · Altar 10 · Cofre 15 · Pecado Azul 10 · Gran círculo ritual 10 · Tomo olvidado 10 |
+| Minas | Galería | 60 | Monstruos (combate) 60 · Susurros 20 · Alijo 20 · Altar 10 · Cofre 15 · Pecado Azul 10 · Gran círculo ritual 10 · Tomo olvidado 10 · Piedra de alma 10 |
 | Minas | Cuartos | 40 | Raciones (comida) 50 · Caballero acorralado 25 · Monstruos 25 |
-| Laboratorio | Salas | 55 | Suministros (remedios) 35 · Alijo 25 · Experimentos (combate) 25 · Doctor (reclutamiento) 15 · Altar 10 · Cofre 15 · Gran círculo ritual 10 · Tomo olvidado 10 |
+| Laboratorio | Salas | 55 | Suministros (remedios) 35 · Alijo 25 · Experimentos (combate) 25 · Doctor (reclutamiento) 15 · Altar 10 · Cofre 15 · Gran círculo ritual 10 · Tomo olvidado 10 · Piedra de alma 10 |
 | Laboratorio | Pasillos | 45 | Experimentos 75 · Susurros 25 |
-| El núcleo | Cámara | 45 | Ofrendas (comida) 35 · Susurros 20 · Héroe (reclutamiento) 15 · Alijo 15 · Guardianes (combate) 15 · Altar 10 · Cofre 15 · Miasma 10 · Gran círculo ritual 10 · Tomo olvidado 10 |
+| El núcleo | Cámara | 45 | Ofrendas (comida) 35 · Susurros 20 · Héroe (reclutamiento) 15 · Alijo 15 · Guardianes (combate) 15 · Altar 10 · Cofre 15 · Miasma 10 · Gran círculo ritual 10 · Tomo olvidado 10 · Piedra de alma 10 |
 | El núcleo | Descenso | 55 | Guardianes 70 · Susurros 15 · Alijo 15 |
 
 - **Pecado Azul** y **Miasma:** el arma de ese nombre, sin coste (Provisional).
@@ -82,11 +82,15 @@ Los pesos son provisionales: el de la sección decide cuánto sale en el piso, y
 
 ### Cofres
 
-El **Cofre** aparece en todas las regiones. Contiene un [arma](cartas-y-equipo.md#armas) al azar, que llega con todas sus copias. El del Laboratorio puede contener además el Espadón (Claymore). Pesos provisionales.
+El **Cofre** aparece en todas las regiones. Contiene un [arma](cartas-y-equipo.md#armas), que llega con todas sus copias, o un [accesorio](cartas-y-equipo.md#accesorios-y-almas), al azar y con la misma probabilidad cada uno. El del Laboratorio puede contener además el Espadón (Claymore). Pesos provisionales.
+
+### Piedra de alma
+
+Una de las [almas](cartas-y-equipo.md#almas) al azar, sin coste. Solo en las Minas, el Laboratorio y El núcleo. Peso provisional.
 
 ### Tomo olvidado
 
-Quien lo lee recuerda memorias que no son suyas. Enseña una [habilidad](habilidades.md) al azar, que se ve antes de leerlo. Se elige quién la aprende: **pierde 1 de cordura** y recibe todas sus copias en su mazo; las que no quepan van al inventario. Hace falta tener cordura. También se puede salir sin leerlo. Aparece en todas las regiones, con el mismo peso que los círculos rituales. Coste y pesos provisionales.
+Quien lo lee recuerda memorias que no son suyas. Enseña una [habilidad](habilidades.md) al azar, que se ve antes de leerlo. Se elige quién la aprende: **pierde 1 de cordura** y recibe todas sus copias en su mazo; las que no quepan llegan [desactivadas](cartas-y-equipo.md#inventario-y-equipamiento), y ya no se las puede quitar. Si ya la sabía, van al inventario. Hace falta tener cordura. También se puede salir sin leerlo. Aparece en todas las regiones, con el mismo peso que los círculos rituales. Coste y pesos provisionales.
 
 ### Círculos rituales
 
@@ -138,6 +142,7 @@ Cada enemigo derrotado con una pool definida genera una carta aleatoria ponderad
 | Guardia | Guiso | 2 |
 | Guardia | Daga | 1 |
 | Guardia | Espada larga | 1 |
-| Guardia | Escudo | 1 |
+| Guardia | Escudo de madera | 1 |
+| Guardia | Casco de cuero | 1 |
 
 Los pesos de secciones y eventos son la propuesta inicial para el MVP y se ajustarán según las pruebas.

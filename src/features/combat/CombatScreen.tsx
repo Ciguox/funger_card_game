@@ -117,6 +117,8 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
       companion: character.companion,
       deathCause: character.deathCause,
       deck: [...character.deck],
+      inactive: character.inactive,
+      accessories: character.accessories,
     })),
     enemies,
     seed,
@@ -165,7 +167,8 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
   const selectedCard = game.hand.find((card) => card.instanceId === selectedCardId) ?? null;
   const draggingCard = game.hand.find((card) => card.instanceId === draggingCardId) ?? null;
   const isSelectedLoot = selectedCard?.ownerId === UNASSIGNED_LOOT_OWNER_ID;
-  const hasLootRecipientAvailable = game.party.some((member) => getLootRecipientError(game, member.id) === null);
+  const nextLootId = game.hand.find((card) => card.ownerId === UNASSIGNED_LOOT_OWNER_ID)?.definitionId;
+  const hasLootRecipientAvailable = game.party.some((member) => getLootRecipientError(game, member.id, nextLootId) === null);
   const selectedDefinition = useMemo(
     () => selectedCard && selectedCard.ownerId !== UNASSIGNED_LOOT_OWNER_ID ? getCardDefinition(selectedCard.definitionId) : null,
     [selectedCard],
@@ -368,7 +371,7 @@ export function CombatScreen({ roomTitle, party, enemies, seed, pursuitRounds = 
     if (cardIds.length > 0) window.setTimeout(() => setDrawnCardIds((current) => current.filter((id) => !cardIds.includes(id))), motionMs(390));
   }
 
-  /** Da al integrante todas las copias que le quepan; las demás siguen pendientes de repartir. */
+  /** Da al integrante todas las copias que admita; las demás siguen pendientes de repartir. */
   function giveLootToCharacter(cardId: string, characterId: string) {
     const first = assignLootCard(game, cardId, characterId);
     let state = first.state;
@@ -785,7 +788,7 @@ function getTargetHint(definition: ReturnType<typeof getCardDefinition>): string
   if (definition.kind === "steal") return t.combat.messages.nothingToSteal;
   if (definition.kind === "summon") return t.combat.messages.chooseSummoner;
   if (definition.kind === "restore" && definition.wholeParty) return t.combat.chooseWholePartyTarget;
-  if ((definition.kind === "lure" && definition.selfOnly) || (definition.kind === "skill" && (["draw", "redraw", "dodge"].includes(definition.effect.kind) || (definition.effect.kind === "condition" && definition.effect.selfOnly)))) return t.combat.messages.chooseCardOwner;
+  if ((definition.kind === "lure" && definition.selfOnly) || (definition.kind === "skill" && (["draw", "redraw", "dodge", "stallBoss"].includes(definition.effect.kind) || (definition.effect.kind === "condition" && definition.effect.selfOnly)))) return t.combat.messages.chooseCardOwner;
   if (definition.kind === "skill" && definition.effect.kind === "doubleDefense") return t.combat.chooseDefendedTarget;
   if (definition.kind === "attack" && definition.destroys) return t.combat.messages.onlyPart(t.bodyParts[definition.destroys]);
   return definition.kind === "attack" ? t.combat.chooseEnemyPart : t.combat.chooseCharacterTarget;

@@ -17,6 +17,12 @@ describe("simulador de combates", () => {
     expect(addSimulatorCard(createSimulatorMember("ally"), "beer").deck.at(-1)).toBe("beer");
   });
 
+  it("los accesorios respetan sus dos huecos, sin repetir", () => {
+    const deck = ["glasses", "glasses", "greaves", "bracers"].reduce(addSimulatorCard, createSimulatorMember("ally")).deck;
+    expect(deck.slice(-2)).toEqual(["glasses", "greaves"]);
+    expect(deck).toHaveLength(createSimulatorMember("ally").deck.length + 2);
+  });
+
   it("prepara hasta tres enemigos, y el Coloso siempre entre sus pilares", () => {
     expect(buildSimulatorEnemies(["zombie", "zombie", "guard", "guard"]).map((enemy) => enemy.definitionId)).toEqual(["zombie", "zombie", "guard"]);
     expect(buildSimulatorEnemies(["pursuer_boss"]).map((enemy) => enemy.definitionId)).toEqual(["containment_pillar", "pursuer_boss", "containment_pillar"]);

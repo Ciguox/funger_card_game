@@ -3,13 +3,14 @@ import { getEventEffect } from "../content/events";
 import { isCombatEvent } from "../content/rooms";
 import { getCardDefinition } from "../content/cards";
 import { CHARACTER_DEFINITIONS, DEFAULT_RECRUIT_REQUIREMENTS, getCharacterDefinition } from "../content/characters";
-import { EQUIPMENT_COPY_LIMITS, getFoundCopies, MAX_DECK_SIZE, MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../content/items";
+import { EQUIPMENT_COPY_LIMITS, getFoundCopies, isEquipment, isPermanent, MAX_ACCESSORIES, MAX_DECK_SIZE, MAX_INVENTORY_SIZE, MAX_PARTY_SIZE } from "../content/items";
 import { TUNING } from "../content/tuning";
+import { getDeckCards, getMemberCards, hasAccessoryEffect, isAccessory, withAccessories } from "../engine/accessories";
 import { getWeaponConflict } from "../engine/deck";
 import { nextRandom, pickWeighted, shuffleWithSeed } from "../engine/random";
 import { applyRestoreCard, canRestoreCharacter, getUselessRestoreMessage, NO_DEFENSE } from "../engine/combat";
 import { COMPANIONS, hasLivingMember } from "../content/companions";
-import { isOutOfSanity, tickStatusEffects } from "../engine/statusEffects";
+import { cureEffect, isOutOfSanity, tickStatusEffects } from "../engine/statusEffects";
 import { generateDungeon, getRoomTypeName } from "../generation/map";
 import { t } from "../../i18n";
 import type { CardInstance, CharacterDefinition, CharacterState, CombatSetupEnemy, ConsumableId, DialogueEffect, Difficulty, EventId, PendingRoomInteraction, RecruitRequirement, ResourceKind, RoomNode, RoomType, RunState } from "../model/types";
@@ -42,15 +43,16 @@ export function createInitialRun(seed = Date.now() >>> 0): RunState {
   };
 }
 
-/** Integrante con su mazo y las barras al máximo, salvo que se indique otro valor actual. */
+/** Integrante con su mazo, sus accesorios y las barras al máximo, salvo que se indique otro valor actual. */
 export function createCharacterState(id: string, name: string, definitionIds: readonly string[], current: Partial<Record<ResourceKind, number>> = {}): CharacterState {
   const copies: Record<string, number> = {};
-  const deck = definitionIds.map((definitionId) => {
+  const cards = definitionIds.map((definitionId) => {
     copies[definitionId] = (copies[definitionId] ?? -1) + 1;
     return { instanceId: `${id}-${definitionId}-${copies[definitionId]}`, definitionId, ownerId: id };
   });
+  const deck = cards.filter((card) => !isAccessory(card));
   const { health, hunger, sanity } = TUNING.party.bars;
-  return {
+  return withAccessories({
     id,
     name,
     alive: true,
@@ -67,7 +69,7 @@ export function createCharacterState(id: string, name: string, definitionIds: re
     nextHandReduction: 0,
     sanityZeroRooms: 0,
     deathCause: null,
-  };
+  }, cards.filter(isAccessory));
 }
 
 export function getAvailableRoomIds(run: RunState): string[] {
@@ -105,8 +107,8 @@ export function enterRoom(run: RunState, roomId: string): RunState {
       return [];
     }
     const hunger = Math.max(0, character.hunger.current - hungerLoss);
-    const sanity = Math.max(0, character.sanity.current - sanityLoss);
-    const sanityZeroRooms = sanity > 0 || character.sanity.max === 0 ? 0 : character.sanity.current > 0 ? 0 : character.sanityZeroRooms + 1;
+    const sanity = Math.max(0, character.sanity.current - (hasAccessoryEffect(character, "resistsDecay") ? 0 : sanityLoss));
+    const sanityZeroRooms = sanity > 0 || hasAccessoryEffect(character, "neverFlees") || character.sanity.max === 0 ? 0 : character.sanity.current > 0 ? 0 : character.sanityZeroRooms + 1;
     if (isOutOfSanity(character) && sanityZeroRooms >= 3) {
       fledCount += 1;
       return [];
@@ -290,12 +292,20 @@ export function getRecruitPayment(run: RunState, characterId: string, floor: num
   return chosen;
 }
 
+/** Activa las copias desactivadas que quepan en el mazo. Si se pueden activar a mano, lo decide el jugador. */
+function fillDeck(member: CharacterState): CharacterState {
+  const space = MAX_DECK_SIZE - member.deck.length;
+  if (TUNING.deck.toggleCopies || !member.inactive?.length || space <= 0) return member;
+  const active = member.inactive.slice(0, space);
+  return { ...member, deck: [...member.deck, ...active], drawPile: [...member.drawPile, ...active], inactive: member.inactive.slice(space) };
+}
+
 function removeCards(run: RunState, cardIds: readonly string[]): RunState {
   const keep = (card: CardInstance) => !cardIds.includes(card.instanceId);
   return {
     ...run,
     inventory: run.inventory.filter(keep),
-    party: run.party.map((member) => ({ ...member, deck: member.deck.filter(keep), drawPile: member.drawPile.filter(keep), discardPile: member.discardPile.filter(keep) })),
+    party: run.party.map((member) => fillDeck(withAccessories({ ...member, ...(member.inactive ? { inactive: member.inactive.filter(keep) } : {}), deck: member.deck.filter(keep), drawPile: member.drawPile.filter(keep), discardPile: member.discardPile.filter(keep) }, (member.accessories ?? []).filter(keep)))),
   };
 }
 
@@ -465,7 +475,7 @@ function applyRoomInteraction(run: RunState, action: RoomInteractionAction): Roo
       : member);
     const learned: RunState = { ...run, party, inventory: [...run.inventory, ...cards], pendingRoomInteraction: null };
     return {
-      // Van a su mazo; las que no quepan se quedan en el inventario.
+      // Van a su mazo con las que no quepan desactivadas. Si ya la sabía, se quedan en el inventario para otro.
       run: cards.reduce((current, card) => equipInventoryCard(current, card.instanceId, reader.id), learned),
       message: t.runMessages.skillLearned(reader.name, getCardDefinition(pending.itemId).name),
       succeeded: true,
@@ -491,7 +501,7 @@ function applyRoomInteraction(run: RunState, action: RoomInteractionAction): Roo
 
 /** Integrantes con cordura suficiente para pagar un círculo ritual. */
 export function getRitualPayers(run: RunState): CharacterState[] {
-  return run.party.filter((member) => member.alive && member.sanity.current >= TUNING.ritual.sanityCost);
+  return run.party.filter((member) => member.alive && member.sanity.current >= TUNING.ritual.sanityCost && !hasAccessoryEffect(member, "refusesRituals"));
 }
 
 /** Integrantes con cordura que perder leyendo un Tomo olvidado. */
@@ -499,9 +509,9 @@ export function getTomeReaders(run: RunState): CharacterState[] {
   return run.party.filter((member) => member.alive && member.sanity.current > 0);
 }
 
-/** Cartas que se pueden sacrificar en un altar: las del inventario y las de los mazos de los integrantes vivos. */
+/** Cartas que se pueden sacrificar en un altar: las del inventario y las que llevan los integrantes vivos, accesorios incluidos, salvo las que no se pueden quitar. */
 export function getSacrificeCandidates(run: RunState): CardInstance[] {
-  return [...run.inventory, ...run.party.filter((member) => member.alive).flatMap((member) => member.deck)];
+  return [...run.inventory, ...run.party.filter((member) => member.alive).flatMap(getMemberCards).filter((card) => !isPermanent(card.definitionId))];
 }
 
 /** Lo que arde al ofrecer esa carta: ella sola o, si es equipo, todas las copias de su misma pila (el inventario o un mazo). */
@@ -601,100 +611,118 @@ export function dismissRoomInteraction(run: RunState): RunState {
   return run.pendingRoomInteraction ? confrontBoss({ ...run, pendingRoomInteraction: null }) : run;
 }
 
+/** Da a un integrante una carta del inventario; si es equipo, con todas sus copias. */
 export function equipInventoryCard(run: RunState, inventoryCardId: string, characterId: string): RunState {
-  if (getInventoryEquipError(run, inventoryCardId, characterId)) return run;
-  const character = run.party.find((member) => member.id === characterId)!;
-  const card = run.inventory.find((item) => item.instanceId === inventoryCardId)!;
-  const equippedCard = { ...card, ownerId: character.id };
-  return {
-    ...run,
-    inventory: run.inventory.filter((item) => item.instanceId !== inventoryCardId),
-    party: run.party.map((member) => member.id === character.id
-      ? { ...member, deck: [...member.deck, equippedCard], drawPile: [...member.drawPile, equippedCard] }
-      : member),
-  };
+  return getInventoryEquipError(run, inventoryCardId, characterId) ? run : moveCards(run, [inventoryCardId], characterId);
 }
 
 export function getInventoryEquipError(run: RunState, inventoryCardId: string, characterId: string): string | null {
   if (run.status !== "exploring") return t.runMessages.outsideCombatOnly;
-  const character = run.party.find((member) => member.id === characterId && member.alive);
-  const card = run.inventory.find((item) => item.instanceId === inventoryCardId);
-  if (!character || !card) return t.runMessages.cardOrCharacterUnavailable;
-  if (character.companion) return t.runMessages.companionNoDeck(character.name);
-  if (character.deck.length >= MAX_DECK_SIZE) return t.runMessages.deckFull;
-  const copyLimit = EQUIPMENT_COPY_LIMITS[card.definitionId];
-  if (copyLimit !== undefined && character.deck.filter((item) => item.definitionId === card.definitionId).length >= copyLimit) {
-    return t.runMessages.copyLimit(copyLimit);
-  }
-  const exclusive = getWeaponConflict(character.deck, [card.definitionId]);
-  return exclusive ? t.runMessages.exclusiveWeapon(exclusive) : null;
+  if (characterId === "inventory" || !run.inventory.some((item) => item.instanceId === inventoryCardId)) return t.runMessages.cardOrCharacterUnavailable;
+  return getCardMoveError(run, [inventoryCardId], characterId);
 }
 
-export function unequipCard(run: RunState, characterId: string, cardInstanceId: string): RunState {
-  if (run.status !== "exploring" || run.inventory.length >= MAX_INVENTORY_SIZE) return run;
-  const character = run.party.find((member) => member.id === characterId);
-  const card = character?.deck.find((item) => item.instanceId === cardInstanceId);
-  if (!character || !card) return run;
-  const inventoryCard = { ...card, ownerId: "inventory" };
-  return {
-    ...run,
-    inventory: [...run.inventory, inventoryCard],
-    party: run.party.map((member) => member.id === character.id
-      ? {
-          ...member,
-          deck: member.deck.filter((item) => item.instanceId !== cardInstanceId),
-          drawPile: member.drawPile.filter((item) => item.instanceId !== cardInstanceId),
-          discardPile: member.discardPile.filter((item) => item.instanceId !== cardInstanceId),
-        }
-      : member),
-  };
+/**
+ * Cartas que se mueven al pedir mover esas. Una pieza de equipo va siempre con todas sus copias de la misma pila, sin
+ * pasar de las que admite el destino: en el inventario puede haber varios juegos iguales.
+ */
+function getMovingCards(run: RunState, cardIds: readonly string[], destinationId: string): CardInstance[] {
+  const held = [...run.inventory, ...run.party.flatMap(getMemberCards)];
+  const destination = run.party.find((member) => member.id === destinationId);
+  const moving = new Map<string, CardInstance>();
+  for (const card of held.filter((item) => cardIds.includes(item.instanceId) && item.ownerId !== destinationId)) {
+    if (!isEquipment(card.definitionId)) {
+      moving.set(card.instanceId, card);
+      continue;
+    }
+    const isSame = (item: CardInstance) => item.definitionId === card.definitionId;
+    const space = destination ? EQUIPMENT_COPY_LIMITS[card.definitionId] - getMemberCards(destination).filter(isSame).length : Infinity;
+    const copies = held.filter((item) => isSame(item) && item.ownerId === card.ownerId);
+    for (const copy of copies) {
+      if ([...moving.values()].filter(isSame).length < space) moving.set(copy.instanceId, copy);
+    }
+  }
+  return [...moving.values()];
 }
 
 export function getCardMoveError(run: RunState, cardInstanceIds: string[], destinationId: string): string | null {
   if (run.status !== "exploring") return t.runMessages.outsideCombatOnly;
   const ids = [...new Set(cardInstanceIds)];
   if (ids.length === 0) return t.runMessages.selectAtLeastOne;
-  const cards = ids.map((id) => run.inventory.find((card) => card.instanceId === id) ?? run.party.flatMap((member) => member.deck).find((card) => card.instanceId === id));
-  if (cards.some((card) => !card)) return t.runMessages.cardsUnavailable;
-  const movingCards = cards.filter((card): card is CardInstance => card !== undefined);
-  if (destinationId === "inventory") {
-    const incomingCount = movingCards.filter((card) => card.ownerId !== "inventory").length;
-    return run.inventory.length + incomingCount > MAX_INVENTORY_SIZE ? t.runMessages.inventoryLimit : null;
-  }
+  const held = [...run.inventory, ...run.party.flatMap(getMemberCards)];
+  const requested = held.filter((card) => ids.includes(card.instanceId));
+  if (requested.length < ids.length) return t.runMessages.cardsUnavailable;
+  const leaving = requested.filter((card) => card.ownerId !== destinationId);
+  const permanent = leaving.find((card) => card.ownerId !== "inventory" && isPermanent(card.definitionId));
+  if (permanent) return t.runMessages.cardPermanent(getCardDefinition(permanent.definitionId).name);
+  const moving = getMovingCards(run, ids, destinationId);
+  if (destinationId === "inventory") return run.inventory.length + moving.length > MAX_INVENTORY_SIZE ? t.runMessages.inventoryLimit : null;
   const destination = run.party.find((member) => member.id === destinationId && member.alive);
   if (!destination) return t.runMessages.destinationUnavailable;
   if (destination.companion) return t.runMessages.companionNoDeck(destination.name);
-  const incomingCards = movingCards.filter((card) => card.ownerId !== destinationId);
-  if (destination.deck.length + incomingCards.length > MAX_DECK_SIZE) return t.runMessages.deckLimit;
-  for (const [definitionId, copyLimit] of Object.entries(EQUIPMENT_COPY_LIMITS)) {
-    const incomingCount = incomingCards.filter((card) => card.definitionId === definitionId).length;
-    const currentCount = destination.deck.filter((card) => card.definitionId === definitionId).length;
-    if (currentCount + incomingCount > copyLimit) return t.runMessages.equipmentCopyLimit(getCardDefinition(definitionId).name, copyLimit);
-  }
-  const exclusive = getWeaponConflict(destination.deck, incomingCards.map((card) => card.definitionId));
+  // Un equipo sin sitio en su límite de copias no mueve ninguna.
+  const repeated = leaving.find((card) => !moving.some((item) => item.definitionId === card.definitionId));
+  if (repeated) return t.runMessages.equipmentCopyLimit(getCardDefinition(repeated.definitionId).name, EQUIPMENT_COPY_LIMITS[repeated.definitionId]);
+  const accessories = moving.filter(isAccessory).length;
+  if (accessories > 0 && (destination.accessories?.length ?? 0) + accessories > MAX_ACCESSORIES) return t.runMessages.accessoryLimit;
+  // El equipo que no quepa llega desactivado; los consumibles necesitan sitio.
+  const consumables = moving.filter((card) => !isEquipment(card.definitionId)).length;
+  if (consumables > 0 && destination.deck.length + consumables > MAX_DECK_SIZE) return t.runMessages.deckLimit;
+  const exclusive = getWeaponConflict(getDeckCards(destination), moving.map((card) => card.definitionId));
   return exclusive ? t.runMessages.exclusiveWeapon(exclusive) : null;
 }
 
+/** Mueve cartas entre el inventario y los integrantes. Las copias de equipo que no quepan en el mazo llegan desactivadas. */
 export function moveCards(run: RunState, cardInstanceIds: string[], destinationId: string): RunState {
-  const error = getCardMoveError(run, cardInstanceIds, destinationId);
-  if (error) return run;
-  const ids = new Set(cardInstanceIds);
-  const sourceCards = [...run.inventory, ...run.party.flatMap((member) => member.deck)].filter((card) => ids.has(card.instanceId));
-  if (sourceCards.every((card) => card.ownerId === destinationId)) return run;
-  const movedCards = sourceCards.map((card) => ({ ...card, ownerId: destinationId }));
-  const inventory = [...run.inventory.filter((card) => !ids.has(card.instanceId)), ...movedCards.filter((card) => destinationId === "inventory")];
-  const party = run.party.map((member) => {
-    const removed = member.deck.some((card) => ids.has(card.instanceId));
-    const incoming = destinationId === member.id ? movedCards.filter((card) => card.ownerId === member.id) : [];
-    if (!removed && incoming.length === 0) return member;
-    return {
-      ...member,
-      deck: [...member.deck.filter((card) => !ids.has(card.instanceId)), ...incoming],
-      drawPile: [...member.drawPile.filter((card) => !ids.has(card.instanceId)), ...incoming],
-      discardPile: member.discardPile.filter((card) => !ids.has(card.instanceId)),
-    };
-  });
-  return { ...run, inventory, party };
+  if (getCardMoveError(run, cardInstanceIds, destinationId)) return run;
+  const moved = getMovingCards(run, cardInstanceIds, destinationId);
+  if (moved.length === 0) return run;
+  const cleared = removeCards(run, moved.map((card) => card.instanceId));
+  const received = moved.map((card) => ({ ...card, ownerId: destinationId }));
+  if (destinationId === "inventory") return { ...cleared, inventory: [...cleared.inventory, ...received] };
+  return {
+    ...cleared,
+    party: cleared.party.map((member) => {
+      if (member.id !== destinationId) return member;
+      // Los consumibles entran primero: no se pueden desactivar.
+      const cards = received.filter((card) => !isAccessory(card)).sort((a, b) => Number(isEquipment(a.definitionId)) - Number(isEquipment(b.definitionId)));
+      const active = cards.slice(0, Math.max(0, MAX_DECK_SIZE - member.deck.length));
+      const inactive = [...(member.inactive ?? []), ...cards.slice(active.length)];
+      const next = { ...member, deck: [...member.deck, ...active], drawPile: [...member.drawPile, ...active], ...(inactive.length > 0 ? { inactive } : {}) };
+      const worn = received.filter(isAccessory);
+      const cures = worn.flatMap((card) => {
+        const definition = getCardDefinition(card.definitionId);
+        return definition.kind === "accessory" ? definition.effects.cures ?? [] : [];
+      });
+      return cures.reduce((cured, effect) => cureEffect(cured, effect), withAccessories(next, [...(member.accessories ?? []), ...worn]));
+    }),
+  };
+}
+
+/** Por qué no se puede activar o desactivar esa copia, o null si se puede. */
+export function getCardToggleError(run: RunState, characterId: string, cardInstanceId: string): string | null {
+  if (!TUNING.deck.toggleCopies) return t.runMessages.toggleDisabled;
+  if (run.status !== "exploring") return t.runMessages.outsideCombatOnly;
+  const member = run.party.find((item) => item.id === characterId && item.alive);
+  const card = member && getDeckCards(member).find((item) => item.instanceId === cardInstanceId);
+  if (!card || !isEquipment(card.definitionId)) return t.runMessages.cardsUnavailable;
+  return !member.deck.includes(card) && member.deck.length >= MAX_DECK_SIZE ? t.runMessages.deckLimit : null;
+}
+
+/** Activa o desactiva una copia de equipo. Desactivada, no se roba ni ocupa sitio en el mazo. */
+export function toggleCard(run: RunState, characterId: string, cardInstanceId: string): RunState {
+  if (getCardToggleError(run, characterId, cardInstanceId)) return run;
+  return {
+    ...run,
+    party: run.party.map((member) => {
+      if (member.id !== characterId) return member;
+      const others = (cards: CardInstance[]) => cards.filter((card) => card.instanceId !== cardInstanceId);
+      const card = member.deck.find((item) => item.instanceId === cardInstanceId);
+      if (card) return { ...member, deck: others(member.deck), drawPile: others(member.drawPile), discardPile: others(member.discardPile), inactive: [...(member.inactive ?? []), card] };
+      const stored = member.inactive!.find((item) => item.instanceId === cardInstanceId)!;
+      return { ...member, deck: [...member.deck, stored], drawPile: [...member.drawPile, stored], inactive: others(member.inactive!) };
+    }),
+  };
 }
 
 /** Abandona la expedición: cuenta como la derrota de todo el grupo, tenga la vida que tenga. */
@@ -761,7 +789,7 @@ export function finishRoomCombat(
     ...run,
     seed: reward?.seed ?? seed,
     // Los muertos en combate salen del grupo con sus cartas.
-    party: lasting.filter((member) => member.alive),
+    party: lasting.filter((member) => member.alive).map(fillDeck),
     deathCount: run.deathCount + lasting.filter((member) => !member.alive).length,
     pendingRoomInteraction: reward?.interaction ?? run.pendingRoomInteraction,
     characterEncounters: countEncounter(run, reward?.interaction ?? null),

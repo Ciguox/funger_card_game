@@ -25,7 +25,9 @@ describe("Postura defensiva", () => {
 
   it("no se usa sobre quien no tiene defensas", () => {
     const state = fightWith(["defensive_stance"]);
-    expect(tryPlay(state, "defensive_stance", "hero")).toMatchObject({ succeeded: false, state });
+    const result = tryPlay(state, "defensive_stance", "hero");
+    expect(result).toMatchObject({ succeeded: false, state });
+    expect(result.message).toContain("defensas");
   });
 });
 

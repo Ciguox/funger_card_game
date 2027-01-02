@@ -35,6 +35,13 @@ export const TUNING = {
     /** Desgaste cada tantas salas: todo el grupo pierde `amount` de hambre o de cordura, según una tirada. */
     decay: { everyRooms: 1, amount: 1, hungerChance: 0.5 },
   },
+  deck: {
+    /**
+     * Activar y desactivar copias de equipo a mano desde el inventario. Desactivado por ahora: las copias solo quedan
+     * desactivadas si no caben, y se activan solas en cuanto hay sitio (docs/diseno/cartas-y-equipo.md).
+     */
+    toggleCopies: false,
+  },
   combat: {
     /** Cartas que roba cada personaje al empezar la fase del jugador. */
     handSize: 3,

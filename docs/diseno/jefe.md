@@ -36,6 +36,7 @@ Un autómata gigante poseído por la corrupción, custodio del Núcleo. No suelt
 
 - **Recarga:** tras atacar, un tentáculo pasa sin actuar los turnos de su recarga. Al empezar el combate, los de 1 turno tienen el ataque preparado y los de 2 atacan desde la segunda ronda.
 - **Regeneración:** un tentáculo destruido pierde el ataque que preparaba y no actúa durante **2 turnos**: la fase enemiga de esa ronda y la de la siguiente. Después vuelve con toda su vida y el ataque preparado. No hay límite de veces.
+- **Muñeca extraña:** quien la lleve puede hacerle perder sus ataques de una ronda ([cartas-y-equipo.md](cartas-y-equipo.md#accesorios-y-almas)).
 - **En solitario:** el tentáculo eléctrico apunta siempre al único personaje y puede dejarlo sin cartas una ronda de cada dos. Es intencionado: penaliza enfrentarse solo al Coloso.
 - **Puntería:** los ataques contra el cuerpo y los tentáculos aciertan siempre, salvo por los efectos de estado de quien ataca.
 - **Ilusiones:** el cuerpo y los pilares no se duplican; solo se copian los tentáculos en pie ([combate.md](combate.md#ilusiones)).

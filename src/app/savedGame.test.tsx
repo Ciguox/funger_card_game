@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { enterDebugRoom } from "../game/debug/debug";
 import type { EventId, RoomType } from "../game/model/types";
@@ -45,6 +45,20 @@ describe("partida guardada y ajustes durante la partida", () => {
     pressEscape();
     expect(screen.queryByRole("dialog", { name: "Ajustes" })).toBeNull();
     expect(screen.getByRole("dialog", { name: "Altar" })).toBeTruthy();
+  });
+
+  it.each([
+    ["prisons_pantry", "prisons_pantry", "Recoger"],
+    ["prisons_cell", "prisons_doll", "Muñeca extraña"],
+    ["prisons_corridor", "whispers", "Ladrón"],
+    ["prisons_corridor", "forgotten_tome", "Ladrón"],
+    ["prisons_corridor", "ritual_circle", "×"],
+  ] as const)("en %s, el evento %s se resuelve desde su ventana", (type, event, option) => {
+    openSavedIn(type, event);
+    click(/Continuar/);
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getAllByRole("button").find((button) => button.textContent?.includes(option) && button.getAttribute("aria-label") !== "Cerrar")!);
+    expect(getSavedRun()).toMatchObject({ run: { pendingRoomInteraction: null, bossPursuitRounds: 1 } });
   });
 
   it("al alcanzarte el jefe explorando, el combate empieza en esa sala y se puede continuar", () => {

@@ -55,13 +55,15 @@ import {
   resolveRoomInteraction,
   reachBoss,
   resumeRun,
+  toggleCard,
   useExplorationConsumable,
 } from "../../game/run/run";
 import type { RoomInteractionAction } from "../../game/run/run";
+import { getMemberCards } from "../../game/engine/accessories";
 import { t } from "../../i18n";
 
 function recordDeckCards(party: readonly CharacterState[]) {
-  recordCards(party.flatMap((member) => [...member.deck.map((card) => card.definitionId), ...(member.companion ? [COMPANIONS[member.companion].card] : [])]));
+  recordCards(party.flatMap((member) => [...getMemberCards(member).map((card) => card.definitionId), ...(member.companion ? [COMPANIONS[member.companion].card] : [])]));
 }
 
 /** Los enemigos se descubren al encontrarlos, también los invocados y el jefe cuando irrumpe. */
@@ -432,7 +434,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
         </div>
       )}
 
-      {inventoryOpen && <InventoryModal run={run} onMove={(cardIds, destinationId) => setRun((current) => moveCards(current, cardIds, destinationId))} onClose={() => setInventoryOpen(false)} />}
+      {inventoryOpen && <InventoryModal run={run} onMove={(cardIds, destinationId) => setRun((current) => moveCards(current, cardIds, destinationId))} onToggle={(characterId, cardId) => setRun((current) => toggleCard(current, characterId, cardId))} onClose={() => setInventoryOpen(false)} />}
 
     </main>
   );

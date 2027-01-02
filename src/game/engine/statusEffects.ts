@@ -1,5 +1,6 @@
 import type { CharacterState, ConditionId, CurableEffectId, StatusEffect, StatusEffectId } from "../model/types";
 import { TUNING } from "../content/tuning";
+import { preventsEffect } from "./accessories";
 
 export const SANITY_STATES = ["despair", "madness", "panic"] as const satisfies readonly StatusEffectId[];
 /** Estados que terminan al acabar el combate. */
@@ -33,6 +34,8 @@ export function getStatusEffects(character: CharacterState): StatusEffect[] {
     { id: "armor", value: character.defense.armor },
     { id: "charges", value: character.defense.charges },
     { id: "dodge", value: character.defense.dodges ?? 0 },
+    { id: "mind_armor", value: character.defense.mindArmor ?? 0 },
+    { id: "clear_head", value: character.defense.prevents?.includes("confused") ? 1 : 0 },
   ];
   return effects.filter((effect) => effect.value > 0);
 }
@@ -46,9 +49,9 @@ function setMaxHealth(character: CharacterState, max: number): CharacterState {
   return { ...character, health: { current, max }, alive: current > 0 && character.alive, deathCause: current === 0 && character.alive ? "combat" : character.deathCause };
 }
 
-/** Aplica un estado sin acumulaciones; si ya está activo, no cambia nada. */
+/** Aplica un estado sin acumulaciones; si ya está activo o un accesorio lo evita, no cambia nada. */
 export function applyCondition(character: CharacterState, id: ConditionId): CharacterState {
-  if (!character.alive || hasCondition(character, id)) return character;
+  if (!character.alive || hasCondition(character, id) || preventsEffect(character, id)) return character;
   let next: CharacterState = { ...character, conditions: [...character.conditions, id] };
   if (id === "broken_bones") next = setMaxHealth(next, next.health.max - Math.ceil(next.health.max / 3));
   return next;

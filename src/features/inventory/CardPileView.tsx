@@ -27,6 +27,8 @@ interface CardPileViewProps {
   cardClassName: (active: boolean) => string;
   /** Las inactivas solo se arrastran si se indica. */
   dragInactive?: boolean;
+  /** La cantidad ya se muestra fuera de la pila. */
+  hideCount?: boolean;
   copyLabel: (name: string, index: number, total: number, active: boolean) => string;
   /** Dato breve en el pie de cada carta. */
   note?: string;
@@ -37,7 +39,7 @@ interface CardPileViewProps {
 }
 
 /** Copias iguales de una carta, ladeadas y apiladas, con su cantidad. Lo usan el inventario y el altar. */
-export function CardPileView({ pile, className = "", activeIds, cardClassName, dragInactive = false, copyLabel, note, onCardClick, onCardDragStart, onCardDragEnd }: CardPileViewProps) {
+export function CardPileView({ pile, className = "", activeIds, cardClassName, dragInactive = false, hideCount = false, copyLabel, note, onCardClick, onCardDragStart, onCardDragEnd }: CardPileViewProps) {
   return (
     <div className={`inventory-card-pile ${className}`} style={{ width: 132 + Math.max(0, pile.cards.length - 1) * 20 }}>
       {pile.cards.map((card, index) => {
@@ -56,7 +58,7 @@ export function CardPileView({ pile, className = "", activeIds, cardClassName, d
           onDragEnd={onCardDragEnd}
         >
           <GameCardFace card={card} note={note} />
-          {index === 0 && <span className="inventory-pile-count">×{pile.cards.length}</span>}
+          {index === 0 && !hideCount && <span className="inventory-pile-count">×{pile.cards.length}</span>}
         </button>;
       })}
     </div>

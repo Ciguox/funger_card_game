@@ -5,14 +5,9 @@ import { ENEMY_ACTIONS, describeEnemyEffect } from "./enemyActions";
 import { BESTIARY_ENEMY_IDS, ENEMY_DEFINITIONS } from "./enemies";
 
 describe("fichas de enemigo", () => {
-  it("la elección ponderada reproduce los umbrales 33/66/99 que usaba el motor", () => {
-    const legacy = (roll: number, actions: [string, string, string]) => roll < 33 ? actions[0] : roll < 66 ? actions[1] : roll < 99 ? actions[2] : "hesitate";
-    for (let index = 0; index < 1000; index += 1) {
-      const value = index / 1000;
-      const roll = Math.floor(value * 100);
-      expect(pickWeighted(ENEMY_DEFINITIONS.zombie.actions, value).action).toBe(legacy(roll, ["zombie_attack", "lament", "tear"]));
-      expect(pickWeighted(ENEMY_DEFINITIONS.guard.actions, value).action).toBe(legacy(roll, ["slash", "smash", "bribe"]));
-    }
+  it("la elección ponderada reparte según los pesos", () => {
+    const entries = [{ id: "a", weight: 1 }, { id: "b", weight: 0 }, { id: "c", weight: 3 }];
+    expect([0, 0.249, 0.25, 0.999].map((roll) => pickWeighted(entries, roll).id)).toEqual(["a", "a", "c", "c"]);
   });
 
   it("cada evento de combate saca su enemigo y el jefe usa su propia ficha", () => {

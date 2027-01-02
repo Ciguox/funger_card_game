@@ -1,3 +1,4 @@
+import { getMemberCards } from "../engine/accessories";
 import { getCardDefinition } from "./cards";
 import { EQUIPMENT_COPY_LIMITS } from "./items";
 import type { Difficulty, RunState, ScoreTermId } from "../model/types";
@@ -31,7 +32,7 @@ function countKeptCards(run: RunState): number {
   const isEquipment = (definitionId: string) => definitionId in EQUIPMENT_COPY_LIMITS;
   const consumables = [...run.inventory, ...run.party.flatMap((member) => member.deck)]
     .filter((card) => !isEquipment(card.definitionId) && getCardDefinition(card.definitionId).consumable).length;
-  const equippedPieces = run.party.reduce((sum, member) => sum + new Set(member.deck.map((card) => card.definitionId).filter(isEquipment)).size, 0);
+  const equippedPieces = run.party.reduce((sum, member) => sum + new Set(getMemberCards(member).map((card) => card.definitionId).filter(isEquipment)).size, 0);
   // En el inventario puede haber varios juegos de la misma pieza; uno incompleto también cuenta.
   const storedPieces = Object.entries(EQUIPMENT_COPY_LIMITS)
     .reduce((sum, [id, copies]) => sum + Math.ceil(run.inventory.filter((card) => card.definitionId === id).length / copies), 0);

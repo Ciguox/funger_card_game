@@ -196,7 +196,7 @@ describe("botín de equipo", () => {
       if (sword) {
         fireEvent.click(sword);
         fireEvent.click(screen.getByRole("button", { name: /Torso/ }));
-        if (screen.queryByRole("dialog", { name: /Escudo ×4/ })) return onLootToInventory;
+        if (screen.queryByRole("dialog", { name: /Escudo de madera ×4/ })) return onLootToInventory;
       }
       view.unmount();
     }
@@ -211,10 +211,16 @@ describe("botín de equipo", () => {
     expect(screen.getByRole("dialog", { name: "Victoria" })).toBeTruthy();
   });
 
-  it("las copias que no caben se vuelven a ofrecer, y el inventario las recibe de una vez", () => {
-    const store = dropEquipment([...Array(3).fill("short_sword"), ...Array(10).fill("potato")]);
+  it("con el mazo casi lleno se recibe el equipo entero", () => {
+    dropEquipment([...Array(3).fill("short_sword"), ...Array(10).fill("potato")]);
     fireEvent.click(screen.getByRole("button", { name: /^Explorador/ }));
-    expect(screen.getByRole("dialog", { name: /Escudo ×2/ })).toBeTruthy();
+    expect(dialog()).toBeNull();
+  });
+
+  it("las copias que superan el límite se vuelven a ofrecer, y el inventario las recibe de una vez", () => {
+    const store = dropEquipment([...Array(3).fill("short_sword"), "shield", "shield"]);
+    fireEvent.click(screen.getByRole("button", { name: /^Explorador/ }));
+    expect(screen.getByRole("dialog", { name: /Escudo de madera ×2/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Inventario/ }));
     expect(store).toHaveBeenCalledTimes(2);
     expect(dialog()).toBeNull();

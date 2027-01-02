@@ -53,6 +53,8 @@ export function playCombat(party: readonly CharacterState[], enemies: CombatSetu
     companion: member.companion,
     deathCause: member.deathCause,
     deck: [...member.deck],
+    inactive: member.inactive,
+    accessories: member.accessories,
   })), enemies, seed, isBossFight, enemyHealthMultiplier);
 
   while (state.phase === "player" && state.roundsCompleted < MAX_COMBAT_ROUNDS) {

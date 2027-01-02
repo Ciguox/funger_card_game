@@ -34,6 +34,8 @@ En la interfaz, cada efecto activo aparece junto al nombre del afectado con un i
 | Postura defensiva | Personaje | No acumulable: indica que sus defensas ya se han duplicado esta ronda ([habilidades.md](habilidades.md)). | — | Caduca al final de la fase enemiga |
 | Contraataque | Personaje | No acumulable: devuelve cada golpe de un enemigo a su torso, con el daño anterior a las defensas ([habilidades.md](habilidades.md)). | — | Caduca al final de la fase enemiga |
 | Esquiva | Personaje | Acumulable: cada acumulación evita un golpe entero, antes que las demás defensas ([habilidades.md](habilidades.md)). | — | Caduca al final de la fase enemiga |
+| Armadura mental | Personaje | Acumulable: cada carta suma puntos. Absorbe la cordura que quitan los enemigos y pierde tantos puntos como absorbe ([cartas-y-equipo.md](cartas-y-equipo.md#bloqueo)). | — | Caduca al final de la fase enemiga |
+| Casco firme | Personaje | No acumulable: no puede quedar Confuso, por el Casco de acero. | — | Caduca al final de la fase enemiga |
 | Soborno | Personaje | Reduce en 1 la siguiente mano. | Se gasta al robar | Combate |
 | Ira | Enemigo con acción de Ira | Su siguiente acción es la de Ira (Cólera en el guardia). | Se gasta al actuar | Combate |
 | Oculto | Enemigo | No acumulable: cada ataque contra él tiene un 50% de probabilidad de fallar, con su moneda. El Acechante en las sombras empieza el combate oculto y vuelve a ocultarse con una acción. | Se pierde al atacar | Combate |
