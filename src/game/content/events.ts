@@ -1,4 +1,4 @@
-import { CHEST_WEAPONS, PANTRY_CHOICES, PANTRY_DRINK_CHOICES, PANTRY_EXTRA_ITEMS, PANTRY_REMEDY_CHOICES, STASH_CHOICES } from "./items";
+import { CHEST_WEAPONS, PANTRY_CHOICES, PANTRY_DRINK_CHOICES, PANTRY_EXTRA_ITEMS, PANTRY_REMEDY_CHOICES, DEEP_RITUAL_SPELLS, RITUAL_SPELLS, STASH_CHOICES, TOME_SKILLS } from "./items";
 import type { EventDefinition, EventId } from "../model/types";
 
 const PANTRY_POOL = [...PANTRY_CHOICES, ...PANTRY_DRINK_CHOICES, ...PANTRY_REMEDY_CHOICES];
@@ -15,28 +15,33 @@ const CORE_GUARDIANS = [
 ];
 
 /**
- * Catálogo de eventos. Cada uno usa una clase reutilizable (combate, comida, objetos, reclutamiento, susurros o nada)
+ * Catálogo de eventos. Cada uno usa una clase reutilizable (combate, comida, objetos, reclutamiento, altar, círculo ritual, tomo, susurros o nada)
  * con sus propios parámetros; sus textos están en `events` de i18n/es.ts. Las secciones los reparten en content/rooms.ts.
  */
 export const EVENT_DEFINITIONS: Record<EventId, EventDefinition> = {
   // Comunes a varias regiones.
   nothing: { id: "nothing", icon: "🚪", effect: { kind: "nothing" } },
   whispers: { id: "whispers", icon: "👂", effect: { kind: "whispers" } },
-  stash: { id: "stash", icon: "🎒", effect: { kind: "item", pool: [...STASH_CHOICES], offered: 2 } },
+  stash: { id: "stash", icon: "🎒", effect: { kind: "item", pool: [...STASH_CHOICES] } },
   descent: { id: "descent", icon: "🪜", effect: { kind: "nothing" } },
   // Retrasa al jefe a cambio de cartas (docs/diseno/jefe.md). Sus valores están en content/tuning.ts.
   altar: { id: "altar", icon: "🕯️", effect: { kind: "altar" } },
-  chest: { id: "chest", icon: "🧰", effect: { kind: "item", pool: [...CHEST_WEAPONS], offered: 2 } },
+  chest: { id: "chest", icon: "🧰", effect: { kind: "item", pool: [...CHEST_WEAPONS] } },
+  // Hechizos a cambio de cordura (docs/diseno/mazmorra.md#círculos-rituales).
+  ritual_circle: { id: "ritual_circle", icon: "🔯", effect: { kind: "ritual", pool: [...RITUAL_SPELLS], offered: 2 } },
+  deep_ritual_circle: { id: "deep_ritual_circle", icon: "🔯", effect: { kind: "ritual", pool: [...DEEP_RITUAL_SPELLS], offered: 2 } },
+  // Habilidades a cambio de la cordura de quien las aprende (docs/diseno/mazmorra.md#tomo-olvidado).
+  forgotten_tome: { id: "forgotten_tome", icon: "📖", effect: { kind: "tome", pool: [...TOME_SKILLS] } },
 
   // Prisiones.
   prisons_zombies: { id: "prisons_zombies", icon: "⚔️", effect: { kind: "combat", encounters: PRISON_CORRIDOR } },
   prisons_guards: { id: "prisons_guards", icon: "⛓️", effect: { kind: "combat", encounters: PRISON_GUARDS } },
-  prisons_dagger: { id: "prisons_dagger", icon: "🔪", effect: { kind: "item", pool: ["dagger"], offered: 1 } },
+  prisons_dagger: { id: "prisons_dagger", icon: "🔪", effect: { kind: "item", pool: ["dagger"] } },
   prisons_prisoner: { id: "prisons_prisoner", icon: "🧍", effect: { kind: "recruit", characters: ["ally"] } },
   prisons_pantry: { id: "prisons_pantry", icon: "🥔", effect: { kind: "food", pool: PANTRY_POOL, extra: PANTRY_EXTRA_ITEMS } },
-  armory_equipment: { id: "armory_equipment", icon: "🛡️", effect: { kind: "item", pool: ["long_sword", "shield"], offered: 2 } },
+  armory_equipment: { id: "armory_equipment", icon: "🛡️", effect: { kind: "item", pool: ["long_sword", "shield"] } },
   armory_guards: { id: "armory_guards", icon: "⚔️", effect: { kind: "combat", encounters: PRISON_GUARDS, reward: "armory_reward" } },
-  armory_reward: { id: "armory_reward", icon: "🛡️", effect: { kind: "item", pool: ["long_sword", "shield"], offered: 1 } },
+  armory_reward: { id: "armory_reward", icon: "🛡️", effect: { kind: "item", pool: ["long_sword", "shield"] } },
   armory_hidden: { id: "armory_hidden", icon: "🧍", effect: { kind: "recruit", characters: ["ally"] } },
 
   // Espesura.
@@ -44,7 +49,7 @@ export const EVENT_DEFINITIONS: Record<EventId, EventDefinition> = {
   thicket_bushes: { id: "thicket_bushes", icon: "🫐", effect: { kind: "food", pool: [...PANTRY_CHOICES], extra: 0 } },
   thicket_hunter: { id: "thicket_hunter", icon: "🏹", effect: { kind: "recruit", characters: ["hunter"] } },
   thicket_lake: { id: "thicket_lake", icon: "💧", effect: { kind: "food", pool: ["water", "water", ...PANTRY_CHOICES], extra: 0 } },
-  thicket_green_herb: { id: "thicket_green_herb", icon: "🌿", effect: { kind: "item", pool: ["green_herb"], offered: 1 } },
+  thicket_green_herb: { id: "thicket_green_herb", icon: "🌿", effect: { kind: "item", pool: ["green_herb"] } },
 
   // Cavernas. El personaje de la Cavidad está por definir.
   caverns_creatures: { id: "caverns_creatures", icon: "🦇", effect: { kind: "combat", encounters: CAVERN_CREATURES } },
@@ -56,19 +61,19 @@ export const EVENT_DEFINITIONS: Record<EventId, EventDefinition> = {
   mines_knight: { id: "mines_knight", icon: "🛡️", effect: { kind: "combat", encounters: MINE_MONSTERS, reward: "mines_knight_joins" } },
   mines_knight_joins: { id: "mines_knight_joins", icon: "🛡️", effect: { kind: "recruit", characters: ["knight"] } },
   mines_rations: { id: "mines_rations", icon: "🥫", effect: { kind: "food", pool: [...PANTRY_CHOICES], extra: PANTRY_EXTRA_ITEMS } },
-  mines_blue_sin: { id: "mines_blue_sin", icon: "🔷", effect: { kind: "item", pool: ["blue_sin"], offered: 1 } },
+  mines_blue_sin: { id: "mines_blue_sin", icon: "🔷", effect: { kind: "item", pool: ["blue_sin"] } },
 
   // Laboratorio.
   laboratory_experiments: { id: "laboratory_experiments", icon: "🧪", effect: { kind: "combat", encounters: LAB_EXPERIMENTS } },
   laboratory_doctor: { id: "laboratory_doctor", icon: "🩺", effect: { kind: "recruit", characters: ["doctor"] } },
-  laboratory_supplies: { id: "laboratory_supplies", icon: "💊", effect: { kind: "item", pool: [...PANTRY_REMEDY_CHOICES, "bandage"], offered: 2 } },
-  laboratory_chest: { id: "laboratory_chest", icon: "🧰", effect: { kind: "item", pool: [...CHEST_WEAPONS, "claymore"], offered: 2 } },
+  laboratory_supplies: { id: "laboratory_supplies", icon: "💊", effect: { kind: "item", pool: [...PANTRY_REMEDY_CHOICES, "bandage"] } },
+  laboratory_chest: { id: "laboratory_chest", icon: "🧰", effect: { kind: "item", pool: [...CHEST_WEAPONS, "claymore"] } },
 
   // El núcleo.
   core_guardians: { id: "core_guardians", icon: "🔥", effect: { kind: "combat", encounters: CORE_GUARDIANS } },
   core_hero: { id: "core_hero", icon: "⭐", effect: { kind: "recruit", characters: ["hero"] } },
   core_offerings: { id: "core_offerings", icon: "🕯️", effect: { kind: "food", pool: PANTRY_POOL, extra: 0 } },
-  core_miasma: { id: "core_miasma", icon: "🌫️", effect: { kind: "item", pool: ["miasma"], offered: 1 } },
+  core_miasma: { id: "core_miasma", icon: "🌫️", effect: { kind: "item", pool: ["miasma"] } },
 };
 
 export function getEventEffect(id: EventId) {

@@ -4,14 +4,14 @@ import type { CardDefinition, CharacterState, StatusEffect, StatusEffectId } fro
 import { t } from "../i18n";
 
 export const STATUS_ICONS: Record<StatusEffectId, string> = {
-  bleed: "🩸", despair: "😞", madness: "🌀", panic: "😱", starving: "🍽️", bribe: "🃏", armor: "🛡", charges: "🛡",
-  confused: "💫", broken_bones: "🦴", poisoned: "🤢", gangrene: "🦠", blind: "🕶️", burned: "🔥", paralyzed: "⚡", hidden: "🌑",
+  bleed: "🩸", despair: "😞", madness: "🌀", panic: "😱", starving: "🍽️", bribe: "🃏", armor: "🛡", charges: "🛡", dodge: "👟",
+  confused: "💫", broken_bones: "🦴", poisoned: "🤢", gangrene: "🦠", blind: "🕶️", burned: "🔥", paralyzed: "⚡", hidden: "🌑", lure: "📣", counter: "🤺", stance: "🧱", aim: "🎯",
 };
 
 /** Estados sin acumulaciones: la insignia muestra solo el icono. */
-const ICON_ONLY = new Set<StatusEffectId>(["starving", "confused", "broken_bones", "poisoned", "gangrene", "blind", "burned", "paralyzed", "hidden"]);
+const ICON_ONLY = new Set<StatusEffectId>(["starving", "confused", "broken_bones", "poisoned", "gangrene", "blind", "burned", "paralyzed", "hidden", "lure", "counter", "stance", "aim"]);
 /** Las defensas cambian con cada golpe: se muestran, pero no se resaltan. */
-const QUIET_EFFECTS = new Set<StatusEffectId>(["armor", "charges"]);
+const QUIET_EFFECTS = new Set<StatusEffectId>(["armor", "charges", "dodge"]);
 const SANITY_EFFECTS = new Set<StatusEffectId>(SANITY_STATES);
 /** Duración de las animaciones de cambio y desvanecimiento; coincide con global.css. */
 export const STATUS_ANIMATION_MS = 1200;

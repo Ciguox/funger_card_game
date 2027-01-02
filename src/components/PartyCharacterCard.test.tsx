@@ -16,6 +16,7 @@ const character: CharacterState = {
   defense: { armor: 0, charges: 0, percentage: 0 },
   bleed: 2,
   conditions: [],
+  gangreneLoss: 0,
   nextHandReduction: 0,
   sanityZeroRooms: 0,
   deathCause: null,

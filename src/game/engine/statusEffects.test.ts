@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CharacterState } from "../model/types";
 import { NO_DEFENSE } from "./combat";
-import { applyCondition, cureEffect, getStatusEffects, tickBleedAndPoison } from "./statusEffects";
+import { applyCondition, cureEffect, getStatusEffects, tickStatusEffects } from "./statusEffects";
 
 function makeCharacter(overrides: Partial<CharacterState> = {}): CharacterState {
   return {
@@ -17,6 +17,7 @@ function makeCharacter(overrides: Partial<CharacterState> = {}): CharacterState 
     defense: NO_DEFENSE,
     bleed: 0,
     conditions: [],
+    gangreneLoss: 0,
     nextHandReduction: 0,
     sanityZeroRooms: 0,
     deathCause: null,
@@ -31,17 +32,23 @@ describe("efectos de estado", () => {
     expect(applyCondition(broken, "broken_bones")).toBe(broken);
   });
 
-  it("la gangrena quita 3 de vida máxima y la Hierba verde la devuelve", () => {
+  it("la gangrena quita 1 de vida actual y máxima por ronda de combate y la Hierba verde la devuelve", () => {
     const gangrene = applyCondition(makeCharacter(), "gangrene");
-    expect(gangrene.health).toEqual({ current: 7, max: 7 });
+    expect(gangrene.health).toEqual({ current: 10, max: 10 });
+    expect(tickStatusEffects(gangrene, false).character.health).toEqual({ current: 10, max: 10 });
+    const twice = tickStatusEffects(tickStatusEffects(gangrene, true).character, true).character;
+    expect(twice).toMatchObject({ health: { current: 8, max: 8 }, gangreneLoss: 2 });
+    const hurt = makeCharacter({ health: { current: 2, max: 10 }, conditions: ["gangrene"] });
+    const dying = tickStatusEffects(hurt, true).character;
+    expect(dying).toMatchObject({ alive: true, health: { current: 1, max: 9 } });
+    expect(tickStatusEffects(dying, true).character).toMatchObject({ alive: false, health: { current: 0 } });
 
-    const cured = cureEffect(gangrene, "gangrene");
-    expect(cured.conditions).toEqual([]);
-    expect(cured.health).toEqual({ current: 7, max: 10 });
+    const cured = cureEffect(twice, "gangrene");
+    expect(cured).toMatchObject({ conditions: [], gangreneLoss: 0, health: { current: 8, max: 10 } });
   });
 
   it("el sangrado y el veneno causan su daño y el sangrado pierde una acumulación", () => {
-    const tick = tickBleedAndPoison(makeCharacter({ bleed: 2, conditions: ["poisoned"] }), true);
+    const tick = tickStatusEffects(makeCharacter({ bleed: 2, conditions: ["poisoned"] }), true);
     expect(tick.bleedDamage).toBe(2);
     expect(tick.poisonDamage).toBe(2);
     expect(tick.character.health.current).toBe(6);
@@ -49,17 +56,17 @@ describe("efectos de estado", () => {
   });
 
   it("fuera de combate el veneno no causa daño, pero sigue activo", () => {
-    const tick = tickBleedAndPoison(makeCharacter({ bleed: 1, conditions: ["poisoned"] }), false);
+    const tick = tickStatusEffects(makeCharacter({ bleed: 1, conditions: ["poisoned"] }), false);
     expect(tick.poisonDamage).toBe(0);
     expect(tick.character.health.current).toBe(9);
     expect(tick.character.conditions).toEqual(["poisoned"]);
   });
 
   it("fuera de combate el sangrado no mata: deja al menos 1 de vida", () => {
-    const tick = tickBleedAndPoison(makeCharacter({ bleed: 3, health: { current: 2, max: 10 } }), false);
+    const tick = tickStatusEffects(makeCharacter({ bleed: 3, health: { current: 2, max: 10 } }), false);
     expect(tick.character.health.current).toBe(1);
     expect(tick.character.alive).toBe(true);
-    expect(tickBleedAndPoison(makeCharacter({ bleed: 3, health: { current: 2, max: 10 } }), true).character.alive).toBe(false);
+    expect(tickStatusEffects(makeCharacter({ bleed: 3, health: { current: 2, max: 10 } }), true).character.alive).toBe(false);
   });
 
   it("muestra Hambre con la barra a cero y los estados sin acumulaciones", () => {

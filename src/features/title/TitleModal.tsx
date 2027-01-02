@@ -4,7 +4,7 @@ import { t } from "../../i18n";
 
 interface TitleModalProps {
   title: string;
-  /** Acciones junto al título, como pasar del bestiario al simulador. */
+  /** Acciones junto al título, como pasar de la colección al simulador. */
   actions?: ReactNode;
   wide?: boolean;
   onClose: () => void;

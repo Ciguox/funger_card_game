@@ -3,7 +3,10 @@ import { getRegionBackground, getRegionScene, getRoomArt } from "../../component
 import { motionMs } from "../../components/motion";
 import { applyScenario, markDebugUsed, type DebugScenario } from "../../game/debug/debug";
 import { useSettings } from "../../persistence/settings";
-import { recordDefeats } from "../../persistence/bestiary";
+import { recordDefeats, recordEncounters } from "../../persistence/bestiary";
+import { COMPANIONS } from "../../game/content/companions";
+import { TUNING } from "../../game/content/tuning";
+import { recordCards } from "../../persistence/collection";
 import { BESTIARY_ENEMY_IDS } from "../../game/content/enemies";
 import { recordResult } from "../../persistence/results";
 import { savePlayTime, saveRun } from "../../persistence/savedRun";
@@ -47,6 +50,8 @@ import {
   getBossRoomEncounter,
   dismissRoomInteraction,
   moveCards,
+  getRitualPayers,
+  getTomeReaders,
   resolveRoomInteraction,
   reachBoss,
   resumeRun,
@@ -54,6 +59,16 @@ import {
 } from "../../game/run/run";
 import type { RoomInteractionAction } from "../../game/run/run";
 import { t } from "../../i18n";
+
+function recordDeckCards(party: readonly CharacterState[]) {
+  recordCards(party.flatMap((member) => [...member.deck.map((card) => card.definitionId), ...(member.companion ? [COMPANIONS[member.companion].card] : [])]));
+}
+
+/** Los enemigos se descubren al encontrarlos, también los invocados y el jefe cuando irrumpe. */
+function recordCombatDiscoveries(party: readonly CharacterState[], enemies: readonly EnemyState[]) {
+  recordDeckCards(party);
+  recordEncounters(enemies.map((enemy) => enemy.definitionId).filter((id) => BESTIARY_ENEMY_IDS.includes(id)));
+}
 
 interface ExplorationScreenProps {
   initialDifficulty: Difficulty;
@@ -153,6 +168,12 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
     if (autosave) saveRun(run, getPlayedMs());
   }, [autosave, run]);
 
+  // Toda carta que el grupo lleva encima queda descubierta en la colección.
+  useEffect(() => {
+    recordCards(run.inventory.map((card) => card.definitionId));
+    recordDeckCards(run.party);
+  }, [run.inventory, run.party]);
+
   // Una sola vez por partida: al terminar no queda nada guardado que permita repetir el final.
   useEffect(() => {
     if (!autosave || !finished || recorded.current) return;
@@ -193,7 +214,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
 
   function onCombatFinished(result: "victory" | "defeat", party: CharacterState[], seed: number, roundsCompleted: number, bossDefeated: boolean, enemies: EnemyState[]) {
     setRun((current) => finishRoomCombat(current, result, party, seed, roundsCompleted, bossDefeated, enemies.filter((enemy) => !enemy.defeated).map((enemy) => enemy.definitionId)));
-    // Solo las partidas reales desbloquean y cuentan entradas del bestiario.
+    // Solo las partidas reales descubren y cuentan entradas del bestiario.
     recordDefeats(enemies.filter((enemy) => enemy.defeated && BESTIARY_ENEMY_IDS.includes(enemy.definitionId)).map((enemy) => enemy.definitionId));
     // Si el combate deja otro evento en la sala (equipo, un personaje que se une…), se atiende en su modal.
     if (currentRoom && result === "victory" && !bossDefeated && combatReward(currentRoom.event)) setOpenRoomModalId(currentRoom.id);
@@ -286,6 +307,7 @@ export function ExplorationScreen({ initialDifficulty, initialSeed = null, scena
             ambushed={ambushed}
             inventoryCount={run.inventory.length}
             onLootToInventory={storeCombatLoot}
+            onChange={recordCombatDiscoveries}
             onFinish={onCombatFinished}
             onDebugUsed={() => setRun(markDebugUsed)}
           />
@@ -465,10 +487,33 @@ function RoomInteractionPanel({ run, onAction }: { run: RunState; onAction: (act
   if (interaction.kind === "whispers") {
     return <div className="room-interaction-options"><p>{t.exploration.roomContents.whisperDetails}</p>{run.party.filter((character) => character.alive && character.sanity.current > 0).map((character) => <button key={character.id} onClick={() => onAction({ kind: "whisper", characterId: character.id })}><strong>{character.name}</strong><small>{t.exploration.roomContents.sanity(character.sanity.current)}</small></button>)}<button className="room-option-secondary" onClick={() => onAction({ kind: "ignore" })}>{t.exploration.roomContents.ignoreWhispers}</button></div>;
   }
+  if (interaction.kind === "ritual") return <RitualPanel run={run} choices={interaction.choices} onAction={onAction} />;
+  if (interaction.kind === "tome") {
+    const { itemId } = interaction;
+    const readers = getTomeReaders(run);
+    return <div className="room-interaction-options"><p><strong>{getCardDefinition(itemId).name}{getFoundCopies(itemId) > 1 && ` ×${getFoundCopies(itemId)}`}:</strong> {getCardDefinition(itemId).description}</p><p>{readers.length > 0 ? t.exploration.roomContents.tomeDetails : t.runMessages.tomeNeedsSanity}</p>{readers.map((member) => <button key={member.id} onClick={() => onAction({ kind: "read_tome", characterId: member.id })}><strong>{member.name}</strong><small>{t.exploration.roomContents.sanity(member.sanity.current, TUNING.tome.sanityCost)}</small></button>)}</div>;
+  }
   if (interaction.kind === "item") {
-    return <div className="room-interaction-options">{interaction.choices.map((itemId, index) => <button key={`${itemId}-${index}`} onClick={() => onAction({ kind: "claim", itemId })}><strong>{getCardDefinition(itemId).name}{getFoundCopies(itemId) > 1 && ` ×${getFoundCopies(itemId)}`}</strong><small>{getCardDefinition(itemId).description}</small></button>)}</div>;
+    const { itemId } = interaction;
+    return <div className="room-interaction-options"><button onClick={() => onAction({ kind: "claim", itemId })}><strong>{getCardDefinition(itemId).name}{getFoundCopies(itemId) > 1 && ` ×${getFoundCopies(itemId)}`}</strong><small>{getCardDefinition(itemId).description}</small></button></div>;
   }
   return null;
+}
+
+/** Círculo ritual: se elige quién paga la cordura y después el hechizo. */
+function RitualPanel({ run, choices, onAction }: { run: RunState; choices: string[]; onAction: (action: RoomInteractionAction) => void }) {
+  const payers = getRitualPayers(run);
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const payer = payers.find((member) => member.id === chosenId) ?? payers[0];
+  const cost = TUNING.ritual.sanityCost;
+  return (
+    <div className="room-interaction-options">
+      <p>{payer ? t.exploration.roomContents.ritualDetails(cost) : t.runMessages.ritualNeedsSanity(cost)}</p>
+      {payers.map((member) => <button key={member.id} className="ritual-payer" aria-pressed={member.id === payer.id} onClick={() => setChosenId(member.id)}><strong>{member.name}</strong><small>{t.exploration.roomContents.sanity(member.sanity.current, cost)}</small></button>)}
+      {payer && <p>{t.exploration.roomContents.ritualChoose}</p>}
+      {choices.map((itemId) => <button key={itemId} disabled={!payer} onClick={() => onAction({ kind: "ritual", itemId, characterId: payer.id })}><strong>{getCardDefinition(itemId).name}{getFoundCopies(itemId) > 1 && ` ×${getFoundCopies(itemId)}`}</strong><small>{getCardDefinition(itemId).description}</small></button>)}
+    </div>
+  );
 }
 
 /** Ilustración de la sección o, mientras no la tenga, el emoji indicado. */

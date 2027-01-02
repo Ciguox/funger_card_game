@@ -4,6 +4,7 @@ import { getEnemyDefinition } from "../content/enemies";
 import { MAX_INVENTORY_SIZE } from "../content/items";
 import { getRegionRooms } from "../content/rooms";
 import type { CombatState, ConditionId, EventId, ResourceKind, RoomDefinition, RoomNode, RoomType, RunState } from "../model/types";
+import { cureEffect, hasCondition } from "../engine/statusEffects";
 import { getAvailableRoomIds, getRoom, openRoom } from "../run/run";
 
 export const DEBUG_SCENARIOS = ["boss", "floor-2", "floor-3", "floor-4", "floor-5"] as const;
@@ -27,13 +28,15 @@ export function setResource(run: RunState, characterId: string, resource: Resour
   };
 }
 
-/** Pone o quita un estado. Solo marca el estado: no aplica su efecto al recibirlo (p. ej., la vida de Huesos rotos). */
+/** Pone o quita un estado. Solo lo marca: no aplica su efecto al recibirlo (p. ej., la vida de Huesos rotos). Quitar la gangrena la cura. */
 export function toggleCondition(run: RunState, characterId: string, condition: ConditionId): RunState {
   return {
     ...run,
-    party: run.party.map((member) => member.id !== characterId ? member : {
-      ...member,
-      conditions: member.conditions.includes(condition) ? member.conditions.filter((id) => id !== condition) : [...member.conditions, condition],
+    party: run.party.map((member) => {
+      if (member.id !== characterId) return member;
+      if (!hasCondition(member, condition)) return { ...member, conditions: [...member.conditions, condition] };
+      if (condition === "gangrene") return cureEffect(member, condition);
+      return { ...member, conditions: member.conditions.filter((id) => id !== condition) };
     }),
   };
 }

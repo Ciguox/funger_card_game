@@ -49,6 +49,8 @@ export function playCombat(party: readonly CharacterState[], enemies: CombatSetu
     sanityZeroRooms: member.sanityZeroRooms,
     bleed: member.bleed,
     conditions: member.conditions,
+    gangreneLoss: member.gangreneLoss,
+    companion: member.companion,
     deathCause: member.deathCause,
     deck: [...member.deck],
   })), enemies, seed, isBossFight, enemyHealthMultiplier);
@@ -124,6 +126,8 @@ function tryCard(state: CombatState, cardId: string, targetId: string, part?: Bo
 
 function useRestore(state: CombatState): CombatState | null {
   for (const { card, definition } of getPlayableCards(state, "restore")) {
+    // El bot no usa hechizos.
+    if (!definition.consumable) continue;
     const level = (member: CharacterState) => definition.resource ? member[definition.resource].current : 0;
     const target = state.party.filter((member) => isRestoreWorthIt(member, definition)).sort((a, b) => level(a) - level(b))[0];
     if (target) return tryCard(state, card.instanceId, target.id);

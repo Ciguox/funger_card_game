@@ -1,4 +1,5 @@
 import { CARD_DEFINITIONS } from "../game/content/cards";
+import { COMPANIONS } from "../game/content/companions";
 import { CHARACTER_DEFINITIONS } from "../game/content/characters";
 import { EVENT_DEFINITIONS } from "../game/content/events";
 import { ROOM_DEFINITIONS } from "../game/content/rooms";
@@ -7,7 +8,7 @@ import { t } from "../i18n";
 import { createStore } from "./store";
 
 /** Se sube cuando cambia la forma de `RunState`: las partidas de otra versión se descartan. */
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
 
 /** Partida en curso, null si no hay, o "unreadable" si la guardada no sirve para esta versión del juego. */
 export type SavedRun = { version: number; run: RunState; playedMs: number } | "unreadable" | null;
@@ -72,7 +73,8 @@ function isPlayable(run: RunState): boolean {
     && typeof run.characterEncounters === "object"
     && hasCards(run.inventory)
     && run.party.length > 0
-    && run.party.every((member) => hasBars(member) && hasCards(member.deck) && member.conditions.every((id) => id in t.statusEffects))
+    && run.party.every((member) => hasBars(member) && hasCards(member.deck) && (member.companion === undefined || member.companion in COMPANIONS) && member.conditions.every((id) => id in t.statusEffects))
     && (pending?.kind !== "recruitment" || pending.characterId in CHARACTER_DEFINITIONS)
-    && (pending?.kind !== "item" && pending?.kind !== "food" || pending.choices.every((id) => id in CARD_DEFINITIONS));
+    && (pending?.kind !== "item" && pending?.kind !== "tome" || pending.itemId in CARD_DEFINITIONS)
+    && (pending?.kind !== "food" && pending?.kind !== "ritual" || pending.choices.every((id) => id in CARD_DEFINITIONS));
 }

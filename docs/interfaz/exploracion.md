@@ -62,6 +62,14 @@ Al entrar en una sala sin combate, se abre un modal con la información de la sa
 - **Traicionar** se distingue en rojo de las demás opciones y va al final. Tras elegirla, el personaje queda a oscuras.
 - Si ya no queda nadie a quien reclutar en la sala, se dice en lugar de su descripción.
 
+### Círculo ritual
+
+- Primero se elige quién paga, con su cordura antes y después, y luego el hechizo. Solo aparecen los integrantes que pueden pagar; si no hay ninguno, los hechizos se ven, pero no se pueden elegir.
+
+### Tomo olvidado
+
+- Se lee la habilidad y se elige quién la aprende, con su cordura antes y después. Si a nadie le queda cordura, solo se puede salir.
+
 ### Altar
 
 - El altar tiene su propia ventana: la piedra a la izquierda y, a la derecha, las cartas del inventario y de los mazos de los integrantes vivos, con las mismas pilas que el [inventario](inventario.md). En móvil, la piedra queda arriba. Las cartas se desplazan en vertical; el altar y la salida quedan siempre a la vista.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getCardDefinition } from "../content/cards";
 import { ENEMY_DEFINITIONS } from "../content/enemies";
 import { getBossEncounter, getBossRoomEncounter } from "../run/run";
 import { applyEnemyDamage, discardDeadHands, discardUnassignedLoot, endPlayerPhase, getCardLockMessage, getIllusionLayout, getLootRecipientError, isLimbBehind, NO_DEFENSE, playCard, resolveEnemyPhase, startCombat } from "./combat";
@@ -37,22 +38,22 @@ function createBlockCombat() {
 
 describe("bloqueo", () => {
   it("suma armadura y cargas sin acumular el porcentaje", () => {
-    expect(createBlockCombat().party[0].defense).toEqual({ armor: 4, charges: 2, percentage: 0.5 });
+    expect(createBlockCombat().party[0].defense).toEqual({ armor: 4, charges: 2, percentage: 0.25 });
   });
 
   it("aplica en cada golpe una carga y después la armadura hasta agotarlas", () => {
     let state: CombatState = { ...createBlockCombat(), phase: "enemy" };
 
     state = applyEnemyDamage(state, "hero", 7).state;
-    expect(state.party[0].health.current).toBe(20);
-    expect(state.party[0].defense).toEqual({ armor: 1, charges: 1, percentage: 0.5 });
+    expect(state.party[0].health.current).toBe(19);
+    expect(state.party[0].defense).toEqual({ armor: 0, charges: 1, percentage: 0.25 });
 
     state = applyEnemyDamage(state, "hero", 7).state;
-    expect(state.party[0].health.current).toBe(18);
+    expect(state.party[0].health.current).toBe(14);
     expect(state.party[0].defense).toEqual(NO_DEFENSE);
 
     state = applyEnemyDamage(state, "hero", 7).state;
-    expect(state.party[0].health.current).toBe(11);
+    expect(state.party[0].health.current).toBe(7);
   });
 
   it("caduca al final de la fase enemiga", () => {
@@ -492,8 +493,8 @@ describe("el Coloso", () => {
   it("un integrante confuso no puede usar cartas y se explica por qué", () => {
     const { card, state } = createBossRoom({});
     const confused: CombatState = { ...state, party: state.party.map((member) => ({ ...member, conditions: ["confused"] })) };
-    expect(getCardLockMessage(state.party[0])).toBeNull();
-    expect(getCardLockMessage(confused.party[0])).toBe("Explorador no puede usar sus cartas: Confuso.");
+    expect(getCardLockMessage(state.party[0], getCardDefinition("short_sword"))).toBeNull();
+    expect(getCardLockMessage(confused.party[0], getCardDefinition("short_sword"))).toBe("Explorador no puede usar sus cartas: Confuso.");
     const result = playCard(confused, card.instanceId, "pursuer-boss", "torso");
     expect(result).toEqual({ state: confused, succeeded: false, message: "Explorador no puede usar sus cartas: Confuso." });
   });

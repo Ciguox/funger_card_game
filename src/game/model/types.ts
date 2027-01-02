@@ -30,7 +30,7 @@ export type RoomType =
   | "stairs";
 /** Eventos: lo que ocurre dentro de una sección (content/events.ts). */
 export type EventId =
-  | "nothing" | "whispers" | "stash" | "descent" | "altar" | "chest"
+  | "nothing" | "whispers" | "stash" | "descent" | "altar" | "chest" | "ritual_circle" | "deep_ritual_circle" | "forgotten_tome"
   | "prisons_zombies" | "prisons_guards" | "prisons_dagger" | "prisons_prisoner" | "prisons_pantry"
   | "armory_equipment" | "armory_guards" | "armory_reward" | "armory_hidden"
   | "thicket_beasts" | "thicket_bushes" | "thicket_hunter" | "thicket_lake" | "thicket_green_herb"
@@ -48,6 +48,10 @@ export interface CardInstance {
   instanceId: string;
   definitionId: string;
   ownerId: string;
+  /** Se consume al usarla aunque su ficha no sea de un consumible: las cartas que da un compañero. */
+  singleUse?: true;
+  /** No cuesta hambre: la da un compañero que no tiene esa barra. */
+  free?: true;
 }
 
 /** Lo que aporta una carta de bloqueo: armadura (reducción directa) o cargas de reducción porcentual. */
@@ -58,13 +62,24 @@ export interface DefenseEffect {
 }
 
 /** Estados sin acumulaciones: están activos o no. */
-export type ConditionId = "confused" | "broken_bones" | "poisoned" | "gangrene" | "blind" | "burned" | "paralyzed" | "hidden";
-export type StatusEffectId = "bleed" | "despair" | "madness" | "panic" | "starving" | "bribe" | "armor" | "charges" | ConditionId;
+export type ConditionId = "confused" | "broken_bones" | "poisoned" | "gangrene" | "blind" | "burned" | "paralyzed" | "hidden" | "lure" | "counter" | "stance" | "aim";
+export type StatusEffectId = "bleed" | "despair" | "madness" | "panic" | "starving" | "bribe" | "armor" | "charges" | "dodge" | ConditionId;
 /** Efectos que una carta puede curar directamente. */
 export type CurableEffectId = "bleed" | "poisoned" | "gangrene" | "burned";
 
-/** Estados que un ataque del grupo puede causar a un enemigo, además del sangrado. */
-export type EnemyAfflictionId = "confused" | "poisoned" | "gangrene";
+/** Estados que actúan sobre la parte golpeada de un enemigo, además del sangrado. */
+export type PartAfflictionId = "poisoned" | "gangrene" | "burned";
+/** Estados que afectan al enemigo entero, porque actúan sobre sus acciones. */
+export type WholeEnemyAfflictionId = "confused" | "blind";
+/** Estados que un ataque del grupo puede causar a un enemigo. */
+export type EnemyAfflictionId = WholeEnemyAfflictionId | PartAfflictionId;
+/** Familias de armas, con un rasgo común (docs/diseno/cartas-y-equipo.md#familias). */
+export type WeaponFamily = "sword" | "mace" | "precision";
+/** Lo que se lee en el pie de un ataque: la familia de su arma, un hechizo o un golpe sin arma. */
+export type AttackFamily = WeaponFamily | "spell" | "skill" | "unarmed";
+
+/** Compañeros que se unen por un hechizo (content/companions.ts). */
+export type CompanionId = "blood_golem" | "zombie";
 
 /** Efecto de estado activo: su valor son acumulaciones, puntos o salas restantes según el efecto. */
 export interface StatusEffect {
@@ -77,6 +92,8 @@ export interface ActiveDefense {
   armor: number;
   charges: number;
   percentage: number;
+  /** Golpes que esquivará. */
+  dodges?: number;
 }
 
 export interface CharacterState {
@@ -92,8 +109,12 @@ export interface CharacterState {
   defense: ActiveDefense;
   bleed: number;
   conditions: ConditionId[];
+  /** Vida máxima que ha quitado la gangrena; vuelve al curarla. */
+  gangreneLoss: number;
   nextHandReduction: number;
   sanityZeroRooms: number;
+  /** Solo en un compañero invocado. No lleva mazo, y el grupo está perdido si solo quedan compañeros. Una barra con máximo 0 es una que no tiene. */
+  companion?: CompanionId;
   deathCause: "combat" | "starvation" | null;
 }
 
@@ -102,18 +123,30 @@ export interface BodyPartState {
   max: number;
 }
 
+/** Efectos de estado de una parte del cuerpo de un enemigo. */
+export interface PartAfflictions {
+  /** Acumulaciones de sangrado. */
+  bleed: number;
+  conditions: PartAfflictionId[];
+  /** Vida máxima que ha quitado la gangrena a la parte. */
+  gangreneLoss: number;
+}
+
 export interface EnemyState {
   id: string;
   definitionId: string;
   name: string;
   parts: Record<BodyPartName, BodyPartState>;
   defeated: boolean;
+  /** Ya le han robado el botín: no lo suelta al caer. */
+  robbed?: boolean;
   intent: EnemyIntent | null;
   rage: boolean;
   stealCount: number;
   stolenCards: CardInstance[];
-  /** Acumulaciones de sangrado: dañan el torso al empezar la fase enemiga. */
-  bleed: number;
+  /** Efectos de cada parte: actúan sobre ella al empezar la fase enemiga. Los de una parte destruida no cuentan. */
+  afflictions: Record<BodyPartName, PartAfflictions>;
+  /** Estados del enemigo entero, como Confuso u Oculto. */
   conditions: ConditionId[];
   /** Solo en una extremidad: el enemigo al que pertenece. */
   hostId?: string;
@@ -216,10 +249,14 @@ export type EventEffect =
   | { kind: "combat"; encounters: WeightedEncounter[]; reward?: EventId }
   /** Comida: (1–2) × piso objetos al azar de la lista, más `extra`. */
   | { kind: "food"; pool: ConsumableId[]; extra: number }
-  /** Objetos: se ofrecen `offered` distintos de la lista para elegir uno. */
-  | { kind: "item"; pool: string[]; offered: number }
+  /** Un objeto al azar de la lista. Solo los círculos rituales dan a elegir. */
+  | { kind: "item"; pool: string[] }
   /** Sacrificar cartas para retrasar al jefe: sus valores están en content/tuning.ts. */
   | { kind: "altar" }
+  /** Círculo ritual: un integrante paga cordura por uno de los `offered` hechizos distintos de la lista. Su coste está en content/tuning.ts. */
+  | { kind: "ritual"; pool: string[]; offered: number }
+  /** Tomo olvidado: una habilidad al azar de la lista, para el integrante que pierda cordura por ella. */
+  | { kind: "tome"; pool: string[] }
   /** Un personaje reclutable, elegido entre los de la lista. */
   | { kind: "recruit"; characters: string[] }
   | { kind: "whispers" }
@@ -248,11 +285,13 @@ export interface DungeonMap {
 export type PendingRoomInteraction =
   | { roomId: string; kind: "food"; event: EventId; choices: ConsumableId[] }
   | { roomId: string; kind: "empty" | "stairs" }
-  /** Objetos para elegir uno: equipo, una Daga, un alijo o la recompensa tras el combate de la sala. */
-  | { roomId: string; kind: "item"; event: EventId; choices: string[] }
+  /** Un objeto: equipo, una Daga, un alijo o la recompensa tras el combate de la sala. */
+  | { roomId: string; kind: "item"; event: EventId; itemId: string }
   /** `nodeId` es el punto actual del diálogo; null cuando la conversación ya terminó. */
   | { roomId: string; kind: "recruitment"; characterId: string; nodeId: string | null }
   | { roomId: string; kind: "whispers"; revealedRoomIds: string[] }
+  | { roomId: string; kind: "ritual"; event: EventId; choices: string[] }
+  | { roomId: string; kind: "tome"; event: EventId; itemId: string }
   | { roomId: string; kind: "altar"; sacrificed: number };
 
 export interface RunState {
@@ -376,6 +415,8 @@ export interface CombatSetupCharacter {
   sanityZeroRooms?: number;
   bleed?: number;
   conditions?: ConditionId[];
+  gangreneLoss?: number;
+  companion?: CompanionId;
   deathCause?: "combat" | "starvation" | null;
   deck: CardInstance[];
 }
@@ -463,15 +504,32 @@ export interface WeightedEncounter {
   weight: number;
 }
 
+export type SkillEffect =
+  /** Duplica la armadura y el porcentaje de las cargas de un integrante, una vez por ronda. */
+  | { kind: "doubleDefense" }
+  /** Su dueño roba cartas. */
+  | { kind: "draw"; cards: number }
+  /** Descarta las demás cartas de la mano, de todos los integrantes, y cada uno roba tantas como haya descartado. */
+  | { kind: "redraw" }
+  /** Su dueño esquiva un golpe más esta ronda. */
+  | { kind: "dodge" }
+  /** Con `selfOnly`, solo sobre su dueño. */
+  | { kind: "condition"; condition: "counter" | "aim"; selfOnly?: boolean };
+
 export type CardDefinition =
   | {
       id: string;
       name: string;
       kind: "attack";
+      family: AttackFamily;
       damage: number;
-      /** Con él, el daño es un entero al azar entre `damage` y este valor. */
+      /** Con él, una moneda decide el daño: este valor con cara o `damage` con cruz. */
       maxDamage?: number;
       hungerCost: number;
+      /** Solo en los hechizos. */
+      sanityCost?: number;
+      /** Ni Oculto ni la Ceguera lo hacen fallar. */
+      unerring?: boolean;
       headBonus: number;
       /** Probabilidad de fallar el ataque entero. */
       missChance?: number;
@@ -481,12 +539,73 @@ export type CardDefinition =
       condition?: { id: EnemyAfflictionId; chance?: number };
       /** Partes al azar, de cualquier enemigo, que golpea además de la elegida. */
       extraTargets?: number;
+      /** Golpea también el torso de los demás enemigos, sin contar las estructuras. */
+      allEnemies?: boolean;
+      /** Solo apunta a esa parte y, si acierta, la destruye; no usa `damage`. */
+      destroys?: BodyPartName;
       /** Cartas que roba su dueño al jugarla, acierte o no. */
       drawCards?: number;
       /** Vida que recupera su dueño al acertar. */
       heal?: number;
+      /** Hambre que recupera su dueño al acertar. */
+      feeds?: number;
       /** No admite otras armas en el mismo mazo; los ataques consumibles no cuentan. */
       exclusive?: boolean;
+      consumable: boolean;
+      description: string;
+    }
+  /** Invoca un compañero con la vida máxima de quien lo llama, a cambio de su vida actual. */
+  | {
+      id: string;
+      name: string;
+      kind: "summon";
+      companion: CompanionId;
+      healthCost: number;
+      consumable: boolean;
+      description: string;
+    }
+  /** Convierte en compañero a un enemigo de esa categoría. */
+  | {
+      id: string;
+      name: string;
+      kind: "raise";
+      companion: CompanionId;
+      category: EnemyCategory;
+      chance: number;
+      sanityCost: number;
+      consumable: boolean;
+      description: string;
+    }
+  /** Quita a un enemigo su botín y se lo da a su dueño. */
+  | {
+      id: string;
+      name: string;
+      kind: "steal";
+      consumable: boolean;
+      description: string;
+    }
+  /** Dirige hacia un integrante las acciones enemigas de esta ronda. */
+  | {
+      id: string;
+      name: string;
+      kind: "lure";
+      family: "spell" | "skill";
+      sanityCost?: number;
+      /** Solo sobre su dueño. */
+      selfOnly?: boolean;
+      consumable: boolean;
+      description: string;
+    }
+  /** Habilidad sin objetivo enemigo. Sus efectos duran como mucho hasta el final de la fase enemiga. */
+  | {
+      id: string;
+      name: string;
+      kind: "skill";
+      effect: SkillEffect;
+      /** Está siempre en la primera mano de su dueño. */
+      innate?: boolean;
+      /** Se aparta al usarla y vuelve al mazo al acabar el combate. */
+      oncePerCombat?: boolean;
       consumable: boolean;
       description: string;
     }
@@ -506,6 +625,10 @@ export type CardDefinition =
       amount?: number;
       /** Efecto que cura; sin stacks, elimina todas las acumulaciones. */
       cures?: { effect: CurableEffectId; stacks?: number };
+      /** Solo en los hechizos. */
+      sanityCost?: number;
+      /** Actúa sobre todos los integrantes vivos, se use sobre quien se use. */
+      wholeParty?: boolean;
       consumable: boolean;
       description: string;
     };

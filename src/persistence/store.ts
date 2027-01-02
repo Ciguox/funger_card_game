@@ -14,7 +14,7 @@ export type StoreKind = "progress" | "preferences";
 
 const progressResets: (() => void)[] = [];
 
-/** Borra todos los almacenes de progreso (bestiario, partida en curso…). */
+/** Borra todos los almacenes de progreso (colección, partida en curso…). */
 export function resetProgress(): void {
   progressResets.forEach((reset) => reset());
 }

@@ -8,7 +8,8 @@ import { TUNING } from "../content/tuning";
 import { getWeaponConflict } from "../engine/deck";
 import { nextRandom, pickWeighted, shuffleWithSeed } from "../engine/random";
 import { applyRestoreCard, canRestoreCharacter, getUselessRestoreMessage, NO_DEFENSE } from "../engine/combat";
-import { tickBleedAndPoison } from "../engine/statusEffects";
+import { COMPANIONS, hasLivingMember } from "../content/companions";
+import { isOutOfSanity, tickStatusEffects } from "../engine/statusEffects";
 import { generateDungeon, getRoomTypeName } from "../generation/map";
 import { t } from "../../i18n";
 import type { CardInstance, CharacterDefinition, CharacterState, CombatSetupEnemy, ConsumableId, DialogueEffect, Difficulty, EventId, PendingRoomInteraction, RecruitRequirement, ResourceKind, RoomNode, RoomType, RunState } from "../model/types";
@@ -62,6 +63,7 @@ export function createCharacterState(id: string, name: string, definitionIds: re
     defense: NO_DEFENSE,
     bleed: 0,
     conditions: [],
+    gangreneLoss: 0,
     nextHandReduction: 0,
     sanityZeroRooms: 0,
     deathCause: null,
@@ -96,7 +98,7 @@ export function enterRoom(run: RunState, roomId: string): RunState {
   let deathCount = run.deathCount;
   const party = run.party.flatMap((member) => {
     // El sangrado actúa al entrar en cada sala, igual que al comenzar una fase del jugador; el veneno no.
-    const character = member.alive ? tickBleedAndPoison(member, false).character : member;
+    const character = member.alive ? tickStatusEffects(member, false).character : member;
     // Un muerto sale del grupo con sus cartas.
     if (!character.alive) {
       deathCount += 1;
@@ -104,8 +106,8 @@ export function enterRoom(run: RunState, roomId: string): RunState {
     }
     const hunger = Math.max(0, character.hunger.current - hungerLoss);
     const sanity = Math.max(0, character.sanity.current - sanityLoss);
-    const sanityZeroRooms = sanity > 0 ? 0 : character.sanity.current > 0 ? 0 : character.sanityZeroRooms + 1;
-    if (sanity === 0 && sanityZeroRooms >= 3) {
+    const sanityZeroRooms = sanity > 0 || character.sanity.max === 0 ? 0 : character.sanity.current > 0 ? 0 : character.sanityZeroRooms + 1;
+    if (isOutOfSanity(character) && sanityZeroRooms >= 3) {
       fledCount += 1;
       return [];
     }
@@ -122,7 +124,7 @@ export function enterRoom(run: RunState, roomId: string): RunState {
     fledCount,
     deathCount,
     roomsEntered,
-    ...(party.some((character) => character.alive) ? {} : {
+    ...(hasLivingMember(party) ? {} : {
       status: "defeat",
       defeat: { cause: fledCount > run.fledCount ? "fled" : "combat", enemyIds: [] },
     }),
@@ -180,9 +182,13 @@ function getEventInteraction(run: RunState, room: RoomNode, event: EventId): { i
     }
     return { interaction: { roomId, kind: "food", event, choices }, seed };
   }
-  if (effect.kind === "item") {
+  if (effect.kind === "item" || effect.kind === "tome") {
+    const roll = nextRandom(run.seed);
+    return { interaction: { roomId, kind: effect.kind, event, itemId: effect.pool[Math.floor(roll.value * effect.pool.length)] }, seed: roll.seed };
+  }
+  if (effect.kind === "ritual") {
     const shuffled = shuffleWithSeed(effect.pool, run.seed);
-    return { interaction: { roomId, kind: "item", event, choices: shuffled.items.slice(0, effect.offered) }, seed: shuffled.seed };
+    return { interaction: { roomId, kind: "ritual", event, choices: shuffled.items.slice(0, effect.offered) }, seed: shuffled.seed };
   }
   if (effect.kind === "recruit") {
     const picked = pickRecruitableCharacter(run, run.seed, effect.characters);
@@ -206,6 +212,10 @@ export type RoomInteractionAction =
   /** `paymentCardIds`: una carta por cada requisito de entrega, en el orden de la ficha. */
   | { kind: "dialogue"; optionIndex: number; paymentCardIds?: string[] }
   | { kind: "whisper"; characterId: string }
+  /** `characterId` es quien paga la cordura. */
+  | { kind: "ritual"; itemId: string; characterId: string }
+  /** `characterId` aprende la habilidad y pierde la cordura. */
+  | { kind: "read_tome"; characterId: string }
   | { kind: "sacrifice"; cardId: string }
   | { kind: "betray" }
   | { kind: "ignore" }
@@ -407,8 +417,7 @@ function applyRoomInteraction(run: RunState, action: RoomInteractionAction): Roo
   }
 
   if (action.kind === "claim") {
-    const allowedItems: readonly string[] = pending.kind === "item" ? pending.choices : [];
-    if (!allowedItems.includes(action.itemId)) return { run, message: t.runMessages.itemUnavailable, succeeded: false };
+    if (pending.kind !== "item" || pending.itemId !== action.itemId) return { run, message: t.runMessages.itemUnavailable, succeeded: false };
     const cards = makeFoundCards(pending.roomId, action.itemId);
     if (run.inventory.length + cards.length > MAX_INVENTORY_SIZE) return { run, message: t.runMessages.insufficientInventorySpace, succeeded: false };
     return {
@@ -429,6 +438,40 @@ function applyRoomInteraction(run: RunState, action: RoomInteractionAction): Roo
   if (action.kind === "sacrifice") return sacrificeCard(run, action.cardId);
   if (action.kind === "betray") return betrayCharacter(run);
 
+  if (action.kind === "ritual") {
+    if (pending.kind !== "ritual" || !pending.choices.includes(action.itemId)) return { run, message: t.runMessages.itemUnavailable, succeeded: false };
+    const payer = getRitualPayers(run).find((member) => member.id === action.characterId);
+    if (!payer) return { run, message: t.runMessages.ritualNeedsSanity(TUNING.ritual.sanityCost), succeeded: false };
+    const cards = makeFoundCards(pending.roomId, action.itemId);
+    if (run.inventory.length + cards.length > MAX_INVENTORY_SIZE) return { run, message: t.runMessages.insufficientInventorySpace, succeeded: false };
+    const party = run.party.map((member) => member.id === payer.id
+      ? { ...member, sanity: { ...member.sanity, current: member.sanity.current - TUNING.ritual.sanityCost } }
+      : member);
+    return {
+      run: { ...run, party, inventory: [...run.inventory, ...cards], pendingRoomInteraction: null },
+      message: t.runMessages.storedItem(getCardDefinition(action.itemId).name, cards.length),
+      succeeded: true,
+    };
+  }
+
+  if (action.kind === "read_tome") {
+    if (pending.kind !== "tome") return { run, message: t.runMessages.itemUnavailable, succeeded: false };
+    const reader = getTomeReaders(run).find((member) => member.id === action.characterId);
+    if (!reader) return { run, message: t.runMessages.tomeNeedsSanity, succeeded: false };
+    const cards = makeFoundCards(pending.roomId, pending.itemId);
+    if (run.inventory.length + cards.length > MAX_INVENTORY_SIZE) return { run, message: t.runMessages.insufficientInventorySpace, succeeded: false };
+    const party = run.party.map((member) => member.id === reader.id
+      ? { ...member, sanity: { ...member.sanity, current: Math.max(0, member.sanity.current - TUNING.tome.sanityCost) } }
+      : member);
+    const learned: RunState = { ...run, party, inventory: [...run.inventory, ...cards], pendingRoomInteraction: null };
+    return {
+      // Van a su mazo; las que no quepan se quedan en el inventario.
+      run: cards.reduce((current, card) => equipInventoryCard(current, card.instanceId, reader.id), learned),
+      message: t.runMessages.skillLearned(reader.name, getCardDefinition(pending.itemId).name),
+      succeeded: true,
+    };
+  }
+
   if (action.kind === "whisper") {
     if (pending.kind !== "whispers") return { run, message: t.runMessages.noWhispers, succeeded: false };
     const character = run.party.find((member) => member.id === action.characterId && member.alive && member.sanity.current > 0);
@@ -444,6 +487,16 @@ function applyRoomInteraction(run: RunState, action: RoomInteractionAction): Roo
   }
 
   return { run, message: t.runMessages.interactionFailed, succeeded: false };
+}
+
+/** Integrantes con cordura suficiente para pagar un círculo ritual. */
+export function getRitualPayers(run: RunState): CharacterState[] {
+  return run.party.filter((member) => member.alive && member.sanity.current >= TUNING.ritual.sanityCost);
+}
+
+/** Integrantes con cordura que perder leyendo un Tomo olvidado. */
+export function getTomeReaders(run: RunState): CharacterState[] {
+  return run.party.filter((member) => member.alive && member.sanity.current > 0);
 }
 
 /** Cartas que se pueden sacrificar en un altar: las del inventario y las de los mazos de los integrantes vivos. */
@@ -567,6 +620,7 @@ export function getInventoryEquipError(run: RunState, inventoryCardId: string, c
   const character = run.party.find((member) => member.id === characterId && member.alive);
   const card = run.inventory.find((item) => item.instanceId === inventoryCardId);
   if (!character || !card) return t.runMessages.cardOrCharacterUnavailable;
+  if (character.companion) return t.runMessages.companionNoDeck(character.name);
   if (character.deck.length >= MAX_DECK_SIZE) return t.runMessages.deckFull;
   const copyLimit = EQUIPMENT_COPY_LIMITS[card.definitionId];
   if (copyLimit !== undefined && character.deck.filter((item) => item.definitionId === card.definitionId).length >= copyLimit) {
@@ -609,6 +663,7 @@ export function getCardMoveError(run: RunState, cardInstanceIds: string[], desti
   }
   const destination = run.party.find((member) => member.id === destinationId && member.alive);
   if (!destination) return t.runMessages.destinationUnavailable;
+  if (destination.companion) return t.runMessages.companionNoDeck(destination.name);
   const incomingCards = movingCards.filter((card) => card.ownerId !== destinationId);
   if (destination.deck.length + incomingCards.length > MAX_DECK_SIZE) return t.runMessages.deckLimit;
   for (const [definitionId, copyLimit] of Object.entries(EQUIPMENT_COPY_LIMITS)) {
@@ -699,12 +754,15 @@ export function finishRoomCombat(
   const reward = room && effect?.kind === "combat" && effect.reward && result === "victory" && !bossDefeated
     ? getEventInteraction({ ...run, seed }, room, effect.reward)
     : null;
+  // Los compañeros temporales se van con el combate y no cuentan como bajas.
+  const lasting = party.filter((member) => !member.companion || !COMPANIONS[member.companion].temporary);
+  const members = party.filter((member) => !member.companion);
   return confrontBoss({
     ...run,
     seed: reward?.seed ?? seed,
     // Los muertos en combate salen del grupo con sus cartas.
-    party: party.filter((member) => member.alive),
-    deathCount: run.deathCount + party.filter((member) => !member.alive).length,
+    party: lasting.filter((member) => member.alive),
+    deathCount: run.deathCount + lasting.filter((member) => !member.alive).length,
     pendingRoomInteraction: reward?.interaction ?? run.pendingRoomInteraction,
     characterEncounters: countEncounter(run, reward?.interaction ?? null),
     bossPursuitRounds: run.bossPursuitRounds + roundsCompleted,
@@ -712,7 +770,7 @@ export function finishRoomCombat(
     status: result === "defeat" ? "defeat" : bossDefeated ? "victory" : "exploring",
     ...(result === "defeat" ? {
       defeat: {
-        cause: party.length > 0 && party.every((member) => member.deathCause === "starvation") ? "starvation" : "combat",
+        cause: members.length > 0 && members.every((member) => member.deathCause === "starvation") ? "starvation" : "combat",
         // Una extremidad no se nombra aparte: va con su dueño.
         enemyIds: [...new Set(remainingEnemyIds)].filter((id) => !getEnemyDefinition(id).limb),
       },

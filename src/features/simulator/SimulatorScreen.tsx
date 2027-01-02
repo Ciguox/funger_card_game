@@ -15,6 +15,7 @@ import {
 } from "../../game/simulator/simulator";
 import { t } from "../../i18n";
 import { useBestiary } from "../../persistence/bestiary";
+import { useCollectedCards } from "../../persistence/collection";
 import { useSettings } from "../../persistence/settings";
 import { CombatScreen } from "../combat/CombatScreen";
 import { TitleModal } from "../title/TitleModal";
@@ -25,11 +26,11 @@ const CHARACTER_IDS = Object.keys(SIMULATOR_CHARACTERS);
 
 interface SimulatorScreenProps {
   onClose: () => void;
-  /** Vuelve al bestiario, desde el que se abre. */
+  /** Vuelve a la colección, desde la que se abre. */
   onBack: () => void;
 }
 
-/** Combate de práctica con el grupo y los enemigos que elija el jugador; no cuenta para el bestiario. */
+/** Combate de práctica con el grupo y los enemigos que elija el jugador; no cuenta para la colección. */
 export function SimulatorScreen({ onClose, onBack }: SimulatorScreenProps) {
   const defeats = useBestiary();
   const { devMode } = useSettings();
@@ -146,7 +147,11 @@ interface MemberEditorProps {
 }
 
 function MemberEditor({ member, canRemove, onChange, onRemove }: MemberEditorProps) {
-  const [cardId, setCardId] = useState(CARD_IDS[0]);
+  const collected = useCollectedCards();
+  const { devMode } = useSettings();
+  const cardOptions = devMode ? CARD_IDS : CARD_IDS.filter((id) => collected.includes(id));
+  const [cardId, setCardId] = useState("");
+  const selectedCardId = cardOptions.includes(cardId) ? cardId : cardOptions[0];
   return (
     <article className="simulator-member" aria-label={member.name}>
       <div className="simulator-row">
@@ -174,12 +179,12 @@ function MemberEditor({ member, canRemove, onChange, onRemove }: MemberEditorPro
           return <button key={`${id}-${index}`} aria-label={t.simulator.removeCard(name)} onClick={() => onChange({ ...member, deck: member.deck.filter((_, position) => position !== index) })}>{name} ×</button>;
         })}
       </div>
-      {member.deck.length < MAX_DECK_SIZE && (
+      {member.deck.length < MAX_DECK_SIZE && cardOptions.length > 0 && (
         <div className="simulator-row">
-          <select aria-label={t.simulator.addCard} value={cardId} onChange={(event) => setCardId(event.target.value)}>
-            {CARD_IDS.map((id) => <option key={id} value={id}>{CARD_DEFINITIONS[id].name}</option>)}
+          <select aria-label={t.simulator.addCard} value={selectedCardId} onChange={(event) => setCardId(event.target.value)}>
+            {cardOptions.map((id) => <option key={id} value={id}>{CARD_DEFINITIONS[id].name}</option>)}
           </select>
-          <button className="map-open-button" onClick={() => onChange(addSimulatorCard(member, cardId))}>{t.simulator.addCard}</button>
+          <button className="map-open-button" onClick={() => onChange(addSimulatorCard(member, selectedCardId))}>{t.simulator.addCard}</button>
         </div>
       )}
     </article>

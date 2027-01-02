@@ -11,6 +11,8 @@ Documentación de diseño y técnica de un roguelite deckbuilder para navegador.
 | Aliados y reclutamiento | [diseno/personajes.md](diseno/personajes.md), [diseno/mazmorra.md](diseno/mazmorra.md) |
 | Reglas de combate y enemigos | [diseno/combate.md](diseno/combate.md), [diseno/enemigos.md](diseno/enemigos.md), [diseno/efectos-de-estado.md](diseno/efectos-de-estado.md) |
 | Cartas, mazos, equipo, consumibles e inventario | [diseno/cartas-y-equipo.md](diseno/cartas-y-equipo.md) |
+| Hechizos y compañeros invocados | [diseno/hechizos.md](diseno/hechizos.md) |
+| Habilidades | [diseno/habilidades.md](diseno/habilidades.md) |
 | Mapa, salas, eventos y botín | [diseno/mazmorra.md](diseno/mazmorra.md) |
 | Jefe perseguidor | [diseno/jefe.md](diseno/jefe.md) |
 | Puntuación | [diseno/puntuacion.md](diseno/puntuacion.md) |
@@ -36,6 +38,7 @@ Documentación de diseño y técnica de un roguelite deckbuilder para navegador.
 | --- | --- |
 | Party | Grupo de hasta cuatro personajes que controla el jugador. |
 | Integrante | Cada personaje de la party. |
+| Compañero | Integrante creado por un hechizo: el Gólem de sangre o el Zombi. |
 | Piso | Cada uno de los tres niveles de la mazmorra. |
 | Capa | Fila de una a cuatro salas dentro de un piso; se avanza de capa en capa. |
 | Sala | Nodo del mapa: combate, evento, despensa, celda, armería o Escaleras. |

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { abandonRun, createInitialRun } from "../game/run/run";
 import { summarizeRun } from "../game/run/summary";
+import { getCollectedCards, recordCards, reloadCollection } from "./collection";
 import { getBestiary, recordDefeats, reloadBestiary } from "./bestiary";
 import { getResults, recordResult, reloadResults } from "./results";
 import { getSavedRun, reloadSavedRun, saveRun } from "./savedRun";
@@ -40,20 +41,23 @@ describe("historial guardado", () => {
 });
 
 describe("reinicio del progreso", () => {
-  it("borra el bestiario, el historial y la partida en curso, y conserva los ajustes", () => {
+  it("borra la colección, el historial y la partida en curso, y conserva los ajustes", () => {
     recordDefeats(["zombie"]);
+    recordCards(["axe"]);
     recordResult(summary(1), 0);
     saveRun(createInitialRun(3), 0);
     updateSettings({ difficulty: "hard" });
     resetProgress();
     const check = () => {
       expect(getBestiary()).toEqual({});
+      expect(getCollectedCards()).toEqual([]);
       expect(getResults()).toEqual([]);
       expect(getSavedRun()).toBeNull();
       expect(getSettings().difficulty).toBe("hard");
     };
     check();
     reloadBestiary();
+    reloadCollection();
     reloadResults();
     reloadSavedRun();
     reloadSettings();

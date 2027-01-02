@@ -79,7 +79,7 @@ Los nombres de archivo deben derivarse de identificadores estables del catálogo
 - **Generación:** recibe una semilla y produce un mapa y encuentros reproducibles. Guarda la semilla y el recorrido para mostrar la ruta final.
 - **Estado de interfaz:** conserva el estado de la partida y el estado temporal de pantalla (modal abierto, carta seleccionada, animación). La selección visual no debe modificar reglas hasta que el jugador confirme una acción válida.
 - **Presentación:** representa el estado y envía comandos al motor. No calcula daño, robo, azar, costes ni efectos de hambre o cordura por su cuenta.
-- **Persistencia:** `persistence/store.ts` guarda un valor en `localStorage` bajo una clave versionada y lo valida al leerlo; lo usan los ajustes (`settings.ts`) y el bestiario (`bestiary.ts`) y la partida en curso (`savedRun.ts`). Serializa una versión explícita del estado de partida y de los resultados. Al cargar, valida y migra datos de versiones anteriores; las definiciones del catálogo se referencian por ID, no copiando componentes visuales al guardado.
+- **Persistencia:** `persistence/store.ts` guarda un valor en `localStorage` bajo una clave versionada y lo valida al leerlo; lo usan los ajustes (`settings.ts`), el bestiario (`bestiary.ts`), las cartas descubiertas (`collection.ts`) y la partida en curso (`savedRun.ts`). Serializa una versión explícita del estado de partida y de los resultados. Al cargar, valida y migra datos de versiones anteriores; las definiciones del catálogo se referencian por ID, no copiando componentes visuales al guardado.
 
 ## Cómo añadir un enemigo
 
@@ -97,12 +97,16 @@ El jefe perseguidor es una ficha más (`PURSUER_BOSS_ID`); `run/run.ts` lo prepa
 
 ## Cómo añadir una carta
 
-1. **Ficha** (`content/cards.ts`): una entrada en `CARD_DEFINITIONS`, con su nombre y su descripción en `cards` (`i18n/es.ts`). Es un ataque, un bloqueo o una recuperación. Un ataque admite, además del daño, el coste y el bonus a la cabeza: `maxDamage` (daño al azar), `missChance`, `bleed`, `condition` (un estado, con su probabilidad), `extraTargets` (partes al azar), `drawCards`, `heal` y `exclusive` (no admite otras armas en el mazo; lo comprueba `engine/deck.ts`).
+1. **Ficha** (`content/cards.ts`): una entrada en `CARD_DEFINITIONS`, con su nombre y su descripción en `cards` (`i18n/es.ts`). Es un ataque, un bloqueo, una recuperación, una invocación (`summon`), una conversión de enemigos (`raise`) un señuelo (`lure`), un robo de botín (`steal`) o una habilidad (`skill`, con su `effect` y, opcionales, `innate` y `oncePerCombat`). Una recuperación con `sanityCost` es un hechizo, y con `wholeParty` actúa sobre todo el grupo. Un ataque admite, además de la familia (`family`), el daño, el coste y el bonus a la cabeza: `maxDamage` (una moneda decide entre los dos daños), `missChance`, `bleed`, `condition` (un estado, con su probabilidad), `extraTargets` (partes al azar), `allEnemies` (también el torso de los demás), `destroys` (solo apunta a una parte y la destruye), `drawCards`, `heal`, `feeds`, `sanityCost` y `unerring` (hechizos) y `exclusive` (no admite otras armas en el mazo; lo comprueba `engine/deck.ts`).
 2. **Equipo** (`content/items.ts`): su límite en `EQUIPMENT_COPY_LIMITS`, que es lo que la convierte en equipo y también las copias que se reciben al encontrarla (`getFoundCopies`).
 3. **Consumible**: su id en `ConsumableId` (`model/types.ts`) y en las listas de `content/items.ts` donde deba salir.
 4. **Dónde se consigue**: `CHEST_WEAPONS` para los cofres, la `pool` de un evento, el `lootPool` de un enemigo o el `betrayalReward` de un personaje. Cambiar una lista altera lo que sale con cada semilla.
 5. **Icono**: su emoji en `components/GameCardFace.tsx`.
 6. Sube `CONTENT_VERSION` (`content/version.ts`).
+
+Los compañeros que invocan los hechizos están en `content/companions.ts`. Su estado es un `CharacterState` con `companion`; una barra con máximo 0 es una que no tiene. Sus cartas llevan `singleUse` en cada copia, no en la ficha.
+
+La colección incluye cualquier carta del catálogo, sin más pasos.
 
 ## Cómo añadir una ilustración
 
@@ -135,7 +139,7 @@ Basta con guardar la imagen, en WebP (recomendado) o PNG, en su carpeta con el n
 
 Una sala es una **sección** (`RoomType`, el lugar) con un **evento** (`EventId`, lo que ocurre). Ambos se sortean al generar el mapa y quedan en `RoomNode.event`.
 
-1. **Evento** (`content/events.ts`): añade su id a `EventId` (`model/types.ts`) y una entrada a `EVENT_DEFINITIONS` con su icono y su efecto: `combat` (`encounters` con sus pesos y, opcional, `reward`: el evento que queda en la sala al vencer), `food` (`pool` de consumibles y `extra` sobre la cantidad de la despensa), `item` (`pool` y cuántos se ofrecen, `offered`), `recruit` (`characters` que pueden salir), `whispers` o `nothing`. Sus textos van en `events` (`i18n/es.ts`).
+1. **Evento** (`content/events.ts`): añade su id a `EventId` (`model/types.ts`) y una entrada a `EVENT_DEFINITIONS` con su icono y su efecto: `combat` (`encounters` con sus pesos y, opcional, `reward`: el evento que queda en la sala al vencer), `food` (`pool` de consumibles y `extra` sobre la cantidad de la despensa), `item` (`pool`, de la que sale uno al azar), `recruit` (`characters` que pueden salir), `ritual` (`pool` de hechizos y `offered`), `tome` (`pool` de habilidades), `altar`, `whispers` o `nothing`. Sus textos van en `events` (`i18n/es.ts`).
 2. **Sección** (`content/rooms.ts`): añade su id a `RoomType` y una entrada a `ROOM_DEFINITIONS` con su peso de generación (0 si no se sortea), su icono, las regiones donde aparece y sus `events` ponderados. Su nombre va en `rooms` (`i18n/es.ts`). **Añádela al final:** el orden del catálogo es el del sorteo, y cambiarlo altera los mapas de cada semilla.
 3. Los mapas de textos exigen todas las secciones y eventos, así que `tsc` avisa si falta alguno; `rooms.test.ts` comprueba que los eventos, personajes y recompensas referenciados existen.
 4. **Efecto nuevo**, solo si ninguno sirve: un `kind` en `EventEffect`, su caso en `getEventInteraction` y `resolveRoomInteraction` (`run/run.ts`) y su panel en `RoomInteractionPanel` (`features/exploration/ExplorationScreen.tsx`).

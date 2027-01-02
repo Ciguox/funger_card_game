@@ -29,6 +29,18 @@ describe("partida guardada", () => {
     expect(savedGame()).toMatchObject({ run, playedMs: 1200 });
   });
 
+  it.each(["ritual_circle", "forgotten_tome"] as const)("conserva la oferta de %s y rechaza una carta que ya no existe", (event) => {
+    const run = enterDebugRoom(createInitialRun(7), "prisons_corridor", event);
+    saveRun(run, 0);
+    reloadSavedRun();
+    expect(savedGame().run.pendingRoomInteraction).toEqual(run.pendingRoomInteraction);
+    reloadWith((stored) => {
+      const pending = run.pendingRoomInteraction;
+      stored.run = { ...run, pendingRoomInteraction: pending?.kind === "ritual" ? { ...pending, choices: ["carta_borrada"] } : pending?.kind === "tome" ? { ...pending, itemId: "carta_borrada" } : pending };
+    });
+    expect(getSavedRun()).toBe("unreadable");
+  });
+
   it("un combate se guarda solo al empezar: lo que pasa dentro no cambia la partida guardada, salvo el tiempo", () => {
     const run = enterDebugRoom(createInitialRun(7), "prisons_corridor", "prisons_zombies");
     saveRun(run, 1000);

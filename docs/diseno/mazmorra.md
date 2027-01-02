@@ -11,7 +11,7 @@ La presentación de la exploración está en [../interfaz/exploracion.md](../int
 - Los eventos se reutilizan entre secciones y regiones. Cada uno aplica uno de estos efectos:
   - **Combate:** enemigos del evento; al vencer, puede dejar otro evento en la sala para atenderlo, como una pieza de equipo garantizada o un personaje que se une.
   - **Comida:** provisiones aleatorias de una lista, con la cantidad de las [Despensas](#despensas) más un extra opcional.
-  - **Objeto:** se ofrecen uno o varios objetos de una lista y el jugador se lleva uno.
+  - **Objeto:** un objeto al azar de una lista, que se puede coger o dejar. Solo los [círculos rituales](#círculos-rituales) dan a elegir.
   - **Reclutamiento:** uno de los personajes del evento ([personajes.md](personajes.md)).
   - **Susurros:** gastar 1 punto de cordura de un personaje para revelar la capa siguiente, o ignorarlos.
   - **Altar:** sacrificar cartas para retrasar al jefe ([jefe.md](jefe.md)).
@@ -44,34 +44,34 @@ Los enemigos de cada región y los de cada combate están en [enemigos.md](enemi
 
 ## Secciones y eventos por región
 
-Los pesos son provisionales: el de la sección decide cuánto sale en el piso, y los de sus eventos, qué hay dentro. Los pesos de Prisiones reproducen el reparto de salas anterior, más el Altar y el Cofre.
+Los pesos son provisionales: el de la sección decide cuánto sale en el piso, y los de sus eventos, qué hay dentro. Los pesos de Prisiones reproducen el reparto de salas anterior, más el Altar, el Cofre, el Círculo ritual y el Tomo olvidado.
 
 ### Prisiones (activa)
 
 | Sección | Peso | Eventos |
 | --- | ---: | --- |
-| Pasillo | 35 | Zombis (combate) 50 · Nada 10 · Susurros 5 · Alijo abandonado 5 · Altar 5 · Cofre 15 |
+| Pasillo | 35 | Zombis (combate) 50 · Nada 10 · Susurros 5 · Alijo abandonado 5 · Altar 5 · Cofre 15 · Círculo ritual 10 · Tomo olvidado 10 |
 | Celda | 40 | Guardias (combate) 20 · Daga 10 · Prisionero (reclutamiento) 10 |
 | Despensa | 15 | Provisiones |
 | Armería | 10 | Equipo 50 · Guardias 30 · Alguien escondido (reclutamiento) 20 |
 
-- **Alijo abandonado:** elegir uno de dos consumibles aleatorios (comida, bebida, Vendas, Daga, Antídoto o Hierba verde), respetando el límite de 99 cartas del inventario.
-- **Armería:** el Equipo ofrece dos piezas distintas (ahora, Espada larga y Escudo) y el jugador elige una. Al vencer a los Guardias de la Armería, además del botín normal, queda en la sala una pieza garantizada (Espada larga o Escudo, al azar). Cada pieza llega con todas sus copias ([cartas-y-equipo.md](cartas-y-equipo.md#equipamiento)).
+- **Alijo abandonado:** un consumible aleatorio (comida, bebida, Vendas, Daga, Antídoto o Hierba verde), respetando el límite de 99 cartas del inventario.
+- **Armería:** el Equipo es una pieza al azar (ahora, Espada larga o Escudo). Al vencer a los Guardias de la Armería, además del botín normal, queda en la sala una pieza garantizada (Espada larga o Escudo, al azar). Cada pieza llega con todas sus copias ([cartas-y-equipo.md](cartas-y-equipo.md#equipamiento)).
 
 ### Resto de regiones
 
 | Región | Sección | Peso | Eventos |
 | --- | --- | ---: | --- |
 | Espesura | Claro | 60 | Arbustos comestibles (comida) 30 · Lago natural (agua y comida) 30 · Cazador atrapado (reclutamiento) 15 · Bestias (combate) 10 |
-| Espesura | Sendero | 40 | Nada 45 · Bestias 45 · Hierba verde 10 · Altar 5 · Cofre 15 |
-| Cavernas | Gruta | 35 | Urnas sospechosas (comida, como las despensas) 40 · Susurros 30 · Alijo 30 · Altar 10 · Cofre 15 |
+| Espesura | Sendero | 40 | Nada 45 · Bestias 45 · Hierba verde 10 · Altar 5 · Cofre 15 · Círculo ritual 10 · Tomo olvidado 10 |
+| Cavernas | Gruta | 35 | Urnas sospechosas (comida, como las despensas) 40 · Susurros 30 · Alijo 30 · Altar 10 · Cofre 15 · Círculo ritual 10 · Tomo olvidado 10 |
 | Cavernas | Pasillo | 45 | Criaturas (combate) 80 · Nada 20 |
 | Cavernas | Cavidad | 20 | Habitante (reclutamiento) 70 · Criaturas 30 |
-| Minas | Galería | 60 | Monstruos (combate) 60 · Susurros 20 · Alijo 20 · Altar 10 · Cofre 15 · Pecado Azul 10 |
+| Minas | Galería | 60 | Monstruos (combate) 60 · Susurros 20 · Alijo 20 · Altar 10 · Cofre 15 · Pecado Azul 10 · Gran círculo ritual 10 · Tomo olvidado 10 |
 | Minas | Cuartos | 40 | Raciones (comida) 50 · Caballero acorralado 25 · Monstruos 25 |
-| Laboratorio | Salas | 55 | Suministros (remedios) 35 · Alijo 25 · Experimentos (combate) 25 · Doctor (reclutamiento) 15 · Altar 10 · Cofre 15 |
+| Laboratorio | Salas | 55 | Suministros (remedios) 35 · Alijo 25 · Experimentos (combate) 25 · Doctor (reclutamiento) 15 · Altar 10 · Cofre 15 · Gran círculo ritual 10 · Tomo olvidado 10 |
 | Laboratorio | Pasillos | 45 | Experimentos 75 · Susurros 25 |
-| El núcleo | Cámara | 45 | Ofrendas (comida) 35 · Susurros 20 · Héroe (reclutamiento) 15 · Alijo 15 · Guardianes (combate) 15 · Altar 10 · Cofre 15 · Miasma 10 |
+| El núcleo | Cámara | 45 | Ofrendas (comida) 35 · Susurros 20 · Héroe (reclutamiento) 15 · Alijo 15 · Guardianes (combate) 15 · Altar 10 · Cofre 15 · Miasma 10 · Gran círculo ritual 10 · Tomo olvidado 10 |
 | El núcleo | Descenso | 55 | Guardianes 70 · Susurros 15 · Alijo 15 |
 
 - **Pecado Azul** y **Miasma:** el arma de ese nombre, sin coste (Provisional).
@@ -82,7 +82,20 @@ Los pesos son provisionales: el de la sección decide cuánto sale en el piso, y
 
 ### Cofres
 
-El **Cofre** aparece en todas las regiones. Ofrece dos [armas](cartas-y-equipo.md#armas) distintas al azar y el grupo elige una, que llega con todas sus copias. El del Laboratorio puede ofrecer además el Espadón (Claymore). Pesos provisionales.
+El **Cofre** aparece en todas las regiones. Contiene un [arma](cartas-y-equipo.md#armas) al azar, que llega con todas sus copias. El del Laboratorio puede contener además el Espadón (Claymore). Pesos provisionales.
+
+### Tomo olvidado
+
+Quien lo lee recuerda memorias que no son suyas. Enseña una [habilidad](habilidades.md) al azar, que se ve antes de leerlo. Se elige quién la aprende: **pierde 1 de cordura** y recibe todas sus copias en su mazo; las que no quepan van al inventario. Hace falta tener cordura. También se puede salir sin leerlo. Aparece en todas las regiones, con el mismo peso que los círculos rituales. Coste y pesos provisionales.
+
+### Círculos rituales
+
+Ofrecen dos [hechizos](hechizos.md) distintos al azar. Un integrante que tenga al menos **3 de cordura** los paga y el grupo se lleva uno, con todas sus copias. También se puede salir sin elegir. Coste y pesos provisionales.
+
+| Evento | Regiones | Hechizos |
+| --- | --- | --- |
+| Círculo ritual | Prisiones, Cavernas y Espesura | Saeta de Fuego, Orbe oscuro, Nigromancia, Feromonas, Susurros amorosos y Llamar al enjambre |
+| Gran círculo ritual | Minas, Laboratorio y El núcleo | Los anteriores, Infligir heridas, Invocar elemental, Susurros curativos, Llamar a los cuervos y Llamar a la plaga |
 
 ### Garantías
 

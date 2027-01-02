@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { generateDungeon } from "../generation/map";
 import type { CardInstance, RunState } from "../model/types";
 import {
+  createCharacterState,
   createInitialRun,
   dismissRoomInteraction,
   enterRoom,
@@ -23,7 +24,7 @@ import {
 } from "./run";
 import { nextRandom } from "../engine/random";
 import { CHARACTER_DEFINITIONS } from "../content/characters";
-import { EQUIPMENT_COPY_LIMITS } from "../content/items";
+import { DEEP_RITUAL_SPELLS, EQUIPMENT_COPY_LIMITS, RITUAL_SPELLS, TOME_SKILLS } from "../content/items";
 import { isCombatEvent } from "../content/rooms";
 import { enterDebugRoom } from "../debug/debug";
 
@@ -214,13 +215,13 @@ describe("armería", () => {
     }
   }
 
-  it("el evento de equipo ofrece las dos piezas y guarda la elegida en el inventario", () => {
+  it("el evento de equipo da una pieza al azar y la guarda en el inventario", () => {
     const run = enterArmory("armory_equipment");
-    const choices = run.pendingRoomInteraction?.kind === "item" ? run.pendingRoomInteraction.choices : [];
-    expect([...choices].sort()).toEqual(["long_sword", "shield"]);
-    const result = resolveRoomInteraction(run, { kind: "claim", itemId: "shield" });
+    const itemId = run.pendingRoomInteraction?.kind === "item" ? run.pendingRoomInteraction.itemId : "";
+    expect(["long_sword", "shield"]).toContain(itemId);
+    const result = resolveRoomInteraction(run, { kind: "claim", itemId });
     expect(result.succeeded).toBe(true);
-    expect(result.run.inventory.map((card) => card.definitionId)).toEqual(["shield", "shield", "shield", "shield"]);
+    expect(result.run.inventory.map((card) => card.definitionId)).toEqual(Array(4).fill(itemId));
     expect(resolveRoomInteraction(run, { kind: "claim", itemId: "dagger" }).succeeded).toBe(false);
   });
 
@@ -234,9 +235,7 @@ describe("armería", () => {
     const won = finishRoomCombat(run, "victory", run.party, run.seed);
     expect(won.completedRoomIds).toContain(run.currentRoomId);
     expect(won.pendingRoomInteraction).toMatchObject({ roomId: run.currentRoomId, kind: "item", event: "armory_reward" });
-    const choices = won.pendingRoomInteraction?.kind === "item" ? won.pendingRoomInteraction.choices : [];
-    expect(choices).toHaveLength(1);
-    expect(["long_sword", "shield"]).toContain(choices[0]);
+    expect(["long_sword", "shield"]).toContain(won.pendingRoomInteraction?.kind === "item" ? won.pendingRoomInteraction.itemId : "");
     expect(finishRoomCombat(run, "defeat", run.party, run.seed).pendingRoomInteraction).toBeNull();
     // Los tentáculos no se nombran aparte en la causa de la derrota.
     const defeat = finishRoomCombat(run, "defeat", run.party, run.seed, 0, false, ["containment_pillar", "pursuer_boss", "shock_tentacle", "crushing_tentacle"]).defeat;
@@ -316,23 +315,23 @@ describe("el jefe alcanza al grupo", () => {
 });
 
 describe("cofres y armas", () => {
-  it("el cofre ofrece dos armas distintas y da todas las copias de la elegida", () => {
+  it("el cofre da todas las copias de un arma al azar", () => {
     const run = enterDebugRoom(createInitialRun(7), "prisons_corridor", "chest");
-    const choices = run.pendingRoomInteraction?.kind === "item" ? run.pendingRoomInteraction.choices : [];
-    expect(new Set(choices).size).toBe(2);
-    const { run: after, succeeded } = resolveRoomInteraction(run, { kind: "claim", itemId: choices[0] });
+    const itemId = run.pendingRoomInteraction?.kind === "item" ? run.pendingRoomInteraction.itemId : "";
+    const { run: after, succeeded } = resolveRoomInteraction(run, { kind: "claim", itemId });
     expect(succeeded).toBe(true);
-    expect(after.inventory.map((card) => card.definitionId)).toEqual(Array(EQUIPMENT_COPY_LIMITS[choices[0]]).fill(choices[0]));
+    expect(after.inventory.map((card) => card.definitionId)).toEqual(Array(EQUIPMENT_COPY_LIMITS[itemId]).fill(itemId));
     expect(new Set(after.inventory.map((card) => card.instanceId)).size).toBe(after.inventory.length);
   });
 
   it("si no caben todas las copias no se recoge nada", () => {
     const run = enterDebugRoom(createInitialRun(7), "prisons_armory", "armory_equipment");
+    const itemId = run.pendingRoomInteraction?.kind === "item" ? run.pendingRoomInteraction.itemId : "";
     const full = { ...run, inventory: Array.from({ length: 96 }, (_, index) => inventoryCard("potato", `potato-${index}`)) };
-    const result = resolveRoomInteraction(full, { kind: "claim", itemId: "shield" });
+    const result = resolveRoomInteraction(full, { kind: "claim", itemId });
     expect(result.succeeded).toBe(false);
     expect(result.run).toBe(full);
-    expect(resolveRoomInteraction({ ...full, inventory: full.inventory.slice(1) }, { kind: "claim", itemId: "shield" }).run.inventory).toHaveLength(99);
+    expect(resolveRoomInteraction({ ...full, inventory: full.inventory.slice(1) }, { kind: "claim", itemId }).run.inventory).toHaveLength(99);
   });
 
   it("para equipar una lanza hay que retirar antes las demás armas", () => {
@@ -499,5 +498,87 @@ describe("consumibles y límites de inventario", () => {
     expect(getInventoryEquipError(fullDeckRun, "potato-inventory", fullDeckRun.party[0].id)).toContain("15 cartas");
     expect(getInventoryEquipError(equipmentRun, "sword-inventory", equipmentRun.party[0].id)).toContain("3 copias");
     expect(getInventoryEquipError(equipmentRun, "missing-card", equipmentRun.party[0].id)).not.toBeNull();
+  });
+});
+
+describe("círculos rituales", () => {
+  const SEEDS = Array.from({ length: 40 }, (_, index) => index + 1);
+  const openCircle = (seed = 7) => enterDebugRoom(createInitialRun(seed), "prisons_corridor", "ritual_circle");
+  const getChoices = (run: RunState) => run.pendingRoomInteraction?.kind === "ritual" ? run.pendingRoomInteraction.choices : [];
+
+  it("ofrece dos hechizos distintos de su lista, los mismos con la misma semilla", () => {
+    for (const seed of SEEDS) {
+      const choices = getChoices(openCircle(seed));
+      expect(new Set(choices).size).toBe(2);
+      for (const id of choices) expect(RITUAL_SPELLS).toContain(id);
+    }
+    expect(getChoices(openCircle())).toEqual(getChoices(openCircle()));
+    expect(new Set(DEEP_RITUAL_SPELLS).size).toBe(DEEP_RITUAL_SPELLS.length);
+  });
+
+  it("uno paga 3 de cordura y el grupo recibe todas las copias", () => {
+    const run = openCircle();
+    const [itemId] = getChoices(run);
+    const payer = run.party[0];
+    const { run: after, succeeded } = resolveRoomInteraction(run, { kind: "ritual", itemId, characterId: payer.id });
+    expect(succeeded).toBe(true);
+    expect(after.party[0].sanity.current).toBe(payer.sanity.current - 3);
+    expect(after.inventory.map((card) => card.definitionId)).toEqual(Array(EQUIPMENT_COPY_LIMITS[itemId]).fill(itemId));
+    expect(after.pendingRoomInteraction).toBeNull();
+  });
+
+  it("rechaza un hechizo que no ofrece y a quien no puede pagar", () => {
+    const run = openCircle();
+    const characterId = run.party[0].id;
+    expect(resolveRoomInteraction(run, { kind: "ritual", itemId: "inflict_wounds", characterId })).toMatchObject({ succeeded: false, run });
+    const poor = { ...run, party: run.party.map((member) => ({ ...member, sanity: { ...member.sanity, current: 2 } })) };
+    expect(resolveRoomInteraction(poor, { kind: "ritual", itemId: getChoices(run)[0], characterId })).toMatchObject({ succeeded: false, run: poor });
+  });
+});
+
+describe("Tomo olvidado", () => {
+  const openTome = (seed = 7) => enterDebugRoom(createInitialRun(seed), "prisons_corridor", "forgotten_tome");
+  const getSkill = (run: RunState) => run.pendingRoomInteraction?.kind === "tome" ? run.pendingRoomInteraction.itemId : "";
+
+  it("enseña una habilidad al azar de la lista", () => {
+    const skills = new Set(Array.from({ length: 200 }, (_, index) => getSkill(openTome(index + 1))));
+    expect([...skills].sort()).toEqual([...TOME_SKILLS].sort());
+  });
+
+  it("solo pierde cordura quien la aprende, y las copias van a su mazo", () => {
+    const opened = openTome();
+    const run = { ...opened, party: [...opened.party, createCharacterState("ally", "Luis", [])] };
+    const skill = getSkill(run);
+    const { run: after, succeeded } = resolveRoomInteraction(run, { kind: "read_tome", characterId: "ally" });
+    expect(succeeded).toBe(true);
+    expect(after.party.map((member, index) => run.party[index].sanity.current - member.sanity.current)).toEqual([0, 1]);
+    expect(after.party[1].deck.map((card) => card.definitionId)).toEqual(Array(EQUIPMENT_COPY_LIMITS[skill]).fill(skill));
+    expect(after.inventory).toEqual(run.inventory);
+  });
+
+  it("lo que no cabe en el mazo va al inventario", () => {
+    const opened = openTome();
+    const run = { ...opened, party: [createCharacterState("hero", "Ana", Array(15).fill("potato"))] };
+    const { run: after } = resolveRoomInteraction(run, { kind: "read_tome", characterId: "hero" });
+    expect(after.party[0].deck).toHaveLength(15);
+    expect(after.inventory.filter((card) => card.definitionId === getSkill(run))).toHaveLength(EQUIPMENT_COPY_LIMITS[getSkill(run)]);
+  });
+
+  it("sin cordura no se puede leer", () => {
+    const opened = openTome();
+    const run = { ...opened, party: opened.party.map((member) => ({ ...member, sanity: { ...member.sanity, current: 0 } })) };
+    expect(resolveRoomInteraction(run, { kind: "read_tome", characterId: run.party[0].id })).toMatchObject({ succeeded: false, run });
+  });
+});
+
+describe("compañeros tras el combate", () => {
+  it("el Gólem se va sin contar como baja y el Zombi se queda, sin poder llevar cartas", () => {
+    const run = createInitialRun(7);
+    const golem = { ...createCharacterState("golem", "Gólem", []), companion: "blood_golem" as const, alive: false };
+    const zombie = { ...createCharacterState("zombie", "Zombi", []), companion: "zombie" as const };
+    const after = finishRoomCombat({ ...run, inventory: [inventoryCard("shield")] }, "victory", [...run.party, golem, zombie], run.seed);
+    expect(after.party.map((member) => member.id)).toEqual([run.party[0].id, "zombie"]);
+    expect(after.deathCount).toBe(0);
+    expect(getInventoryEquipError(after, "inventory-shield", "zombie")).not.toBeNull();
   });
 });

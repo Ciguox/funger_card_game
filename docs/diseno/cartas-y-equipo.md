@@ -5,7 +5,8 @@ La presentación de la mano está en [../interfaz/combate.md](../interfaz/combat
 ## Tipos de carta
 
 - **Ataque:** las cartas de ataque no consumibles cuestan hambre, **de 1 a 3** según el arma. Si a quien ataca le queda algo de hambre, pero menos que el coste, paga la que tenga; las penalizaciones solo se aplican si ya estaba a cero ([supervivencia.md](supervivencia.md#barras)).
-- **Hechizo:** sería un ataque que consume cordura, pero se deja fuera del MVP.
+- **Hechizo:** consume cordura o vida. Ver [hechizos.md](hechizos.md).
+- **Habilidad:** maniobras de combate, casi todas sin coste. Ver [habilidades.md](habilidades.md).
 - **Bloqueo:** no consume recursos. Ver [Bloqueo](#bloqueo).
 - **Consumible:** produce efectos variados, como recuperar cordura, hambre o vida, o realizar ataques adicionales.
 
@@ -38,9 +39,9 @@ El bloqueo protege durante varios golpes y se va desgastando según su tipo:
 
 | Equipamiento | Efecto | Copias máximas por mazo |
 | --- | --- | ---: |
-| Espada corta | Ataque de 4 de daño | 3 |
-| Bloqueo inicial | 2 cargas: reduce a la mitad el daño de los dos próximos golpes (provisional) | 3 |
-| Espada larga | Ataque de 6 de daño | 4 |
+| Espada corta | Espada. Ataque de 4 de daño | 3 |
+| Bloqueo inicial | 2 cargas: reduce un 25% el daño de los dos próximos golpes (provisional) | 3 |
+| Espada larga | Espada. Ataque de 6 de daño y 1 de sangrado | 4 |
 | Escudo | 4 puntos de armadura (provisional) | 4 |
 
 La Espada larga y el Escudo se consiguen en la Armería y en el botín de varios enemigos ([mazmorra.md](mazmorra.md)).
@@ -51,30 +52,44 @@ La Espada larga y el Escudo se consiguen en la Armería y en el botín de varios
 
 Salvo que se indique otra cosa, salen en cualquier [Cofre](mazmorra.md#cofres). Todos los valores son provisionales: se ajustarán cuando esté el resto de objetos. Los estados se describen en [efectos-de-estado.md](efectos-de-estado.md#en-los-enemigos).
 
-| Arma | Daño | Hambre | Copias | Efecto |
-| --- | ---: | ---: | ---: | --- |
-| Lanza | 8 | 2 | 4 | Exclusiva |
-| Maza de hierro | 5 | 1 | 4 | 25% de dejar Confuso |
-| Arco corto | 2 | 1 | 3 | +5 a la tirada al apuntar a la cabeza |
-| Cimitarra | 6 | 1 | 2 | 2 de sangrado |
-| Cuchillo de carnicero | 4 | 1 | 3 | 50% de causar Gangrena |
-| Lucero del Alba | 6 | 1 | 2 | 3 de sangrado |
-| Tijeras de hueso | 12 | 2 | 2 | 50% de fallar |
-| Hacha | 5 | 1 | 2 | — |
-| Dientes de tiburón | 8 | 2 | 1 | 3 de sangrado |
-| Lanza ritual | 8 | 2 | 4 | Exclusiva. Causa Envenenado |
-| Hoz de guerra | 3 | 1 | 3 | Golpea también otras dos partes al azar |
-| Espada del Este | 6–12 | 2 | 2 | Daño al azar, todos los valores con la misma probabilidad |
-| Brazo esquelético | 2 | 1 | 2 | Su dueño roba una carta de su mazo, acierte o no |
-| Espada cruda | 5 | 2 | 3 | 2 de sangrado |
-| Espadón (Claymore) | 10 | 2 | 2 | Solo en los cofres del Laboratorio |
-| Pecado Azul | 12 | 3 | 1 | Solo en su evento de las Minas |
-| Lanza Sergal | 8 | 2 | 4 | Exclusiva. Causa Gangrena. Solo al traicionar al Héroe en El núcleo |
-| Miasma | 10 | 3 | 1 | Al acertar, quien la usa recupera 2 de vida. Solo en su evento de El núcleo |
+| Arma | Familia | Daño | Hambre | Copias | Efecto |
+| --- | --- | ---: | ---: | ---: | --- |
+| Cimitarra | Espada | 6 | 1 | 2 | 2 de sangrado |
+| Espada cruda | Espada | 5 | 1 | 3 | 2 de sangrado |
+| Cuchillo de carnicero | Espada | 4 | 1 | 3 | 1 de sangrado y 50% de causar Gangrena |
+| Hoz de guerra | Espada | 3 | 1 | 3 | 1 de sangrado. Golpea también otras dos partes al azar |
+| Dientes de tiburón | Espada | 8 | 2 | 1 | 3 de sangrado |
+| Tijeras de hueso | Espada | 16 | 2 | 2 | 2 de sangrado. 50% de fallar |
+| Espada del Este | Espada | 6 o 12 | 2 | 2 | 2 de sangrado. Una moneda decide el daño: 12 con cara y 6 con cruz |
+| Espadón (Claymore) | Espada | 10 | 2 | 2 | 2 de sangrado. Solo en los cofres del Laboratorio |
+| Pecado Azul | Espada | 12 | 3 | 1 | 3 de sangrado. Solo en su evento de las Minas |
+| Miasma | Espada | 10 | 3 | 1 | 2 de sangrado. Al acertar, quien la usa recupera 2 de vida. Solo en su evento de El núcleo |
+| Maza de hierro | Maza | 5 | 1 | 4 | 25% de dejar Confuso |
+| Lucero del Alba | Maza | 6 | 1 | 2 | 25% de dejar Confuso |
+| Hacha | Maza | 5 | 1 | 2 | 35% de dejar Confuso |
+| Brazo esquelético | Maza | 2 | 1 | 2 | 10% de dejar Confuso. Su dueño roba una carta de su mazo, acierte o no |
+| Arco corto | Precisión | 2 | 1 | 3 | — |
+| Lanza | Precisión | 8 | 2 | 4 | Exclusiva |
+| Lanza ritual | Precisión | 8 | 2 | 4 | Exclusiva. Causa Envenenado |
+| Lanza Sergal | Precisión | 12 | 2 | 4 | Exclusiva. Causa Gangrena. Solo al traicionar al Héroe en El núcleo |
 
-- **Exclusiva:** el mazo no puede llevar ningún otro ataque de equipo, ni otra lanza distinta. Los ataques consumibles, como la Daga, sí caben. Para equiparla hay que retirar antes las demás armas.
+- **Exclusiva:** el mazo no puede llevar ningún otro ataque de equipo, ni otra lanza distinta. Los ataques consumibles, como la Daga, los hechizos y las habilidades sí caben. Para equiparla hay que retirar antes las demás armas.
 - Los efectos solo se aplican si el ataque acierta, salvo el robo del Brazo esquelético.
 - **Hoz de guerra:** las otras dos partes pueden ser de cualquier enemigo en pie. No elige una cabeza mientras ese enemigo conserve las piernas. Si el golpe elegido falla por la tirada de la cabeza, los otros dos se resuelven igualmente.
+
+#### Familias
+
+Cada arma pertenece a una familia, que se lee en el pie de la carta. El reparto de armas y los valores son provisionales.
+
+| Familia | Rasgo |
+| --- | --- |
+| Espada | Causa sangrado. La Espada corta es la excepción: no tiene efecto. |
+| Maza | Puede dejar Confuso. |
+| Precisión | +5 a la tirada al apuntar a la cabeza. Incluye arcos, lanzas y dagas. |
+
+**Ataque sin arma:** 3 de daño y 1 de hambre, sin familia. Cada copia puede ser consumible o no. Hoy solo la dan los [compañeros](hechizos.md#compañeros), consumible.
+
+**Por definir:** qué significa que un arma sea de una o de dos manos. Hoy no cambia nada: solo las lanzas tienen una restricción, la de ser exclusivas.
 
 El primer personaje empieza con **3 cartas de espada corta**, **3 cartas de bloqueo inicial**, **2 cervezas** y **2 patatas** equipadas para el combate: **10 cartas** en total.
 
@@ -90,8 +105,8 @@ El primer personaje empieza con **3 cartas de espada corta**, **3 cartas de bloq
 | Guiso | Recupera 6 de hambre |
 | Vendas | Recupera 2 de vida actual y elimina el sangrado |
 | Antídoto | Cura Envenenado |
-| Hierba verde | Cura Gangrena y devuelve los 3 puntos de vida máxima que quitó |
+| Hierba verde | Cura Gangrena y devuelve la vida máxima que quitó |
 | Agua | Cura Quemadura |
-| Daga | Ataque consumible de 5 de daño; +10 a la tirada al apuntar a la cabeza |
+| Daga | Precisión. Ataque consumible de 5 de daño |
 
 Los consumibles son objetos de un solo uso; la vida máxima no se puede recuperar, salvo la que quita la Gangrena. Los efectos de estado que cura cada consumible están en [efectos-de-estado.md](efectos-de-estado.md). El **Agua** solo se encuentra en la Espesura, en el Lago natural ([mazmorra.md](mazmorra.md#resto-de-regiones)): ni los alijos, ni las despensas, ni los enemigos la dan. El mapa de prueba incluye **tres cartas de cada tipo de consumible**; en las partidas normales no hay límite por tipo.

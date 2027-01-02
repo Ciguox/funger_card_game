@@ -1,18 +1,30 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { getBestiary, recordDefeats } from "../../persistence/bestiary";
+import { CARD_DEFINITIONS } from "../../game/content/cards";
+import { getBestiary, recordDefeats, recordEncounters } from "../../persistence/bestiary";
+import { recordCards } from "../../persistence/collection";
 import { updateSettings } from "../../persistence/settings";
 import { SimulatorScreen } from "./SimulatorScreen";
 
 describe("SimulatorScreen", () => {
-  it("sin enemigos descubiertos no se puede simular", () => {
+  it("sin enemigos derrotados no se puede simular", () => {
     render(<SimulatorScreen onClose={() => {}} onBack={() => {}} />);
-    expect(screen.getByText(/Aún no has descubierto ningún enemigo/)).toBeTruthy();
+    expect(screen.getByText(/Aún no has derrotado a ningún enemigo/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "Empezar combate" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("solo ofrece los enemigos descubiertos", () => {
+  it("solo ofrece las cartas descubiertas; en modo desarrollador, todas", () => {
+    recordCards(["short_sword", "axe"]);
+    render(<SimulatorScreen onClose={() => {}} onBack={() => {}} />);
+    const getOptions = () => Array.from(screen.getByRole("combobox", { name: "Añadir carta" }).querySelectorAll("option")).map((option) => option.textContent);
+    expect(getOptions()).toEqual(["Espada corta", "Hacha"]);
+    act(() => updateSettings({ devMode: true }));
+    expect(getOptions()).toHaveLength(Object.keys(CARD_DEFINITIONS).length);
+  });
+
+  it("solo ofrece los enemigos derrotados, no los que solo se han encontrado", () => {
     recordDefeats(["zombie"]);
+    recordEncounters(["guard"]);
     render(<SimulatorScreen onClose={() => {}} onBack={() => {}} />);
     const options = Array.from(screen.getByRole("combobox", { name: "Añadir enemigo" }).querySelectorAll("option")).map((option) => option.textContent);
     expect(options).toEqual(["Zombi"]);

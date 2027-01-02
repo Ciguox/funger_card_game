@@ -73,7 +73,7 @@ function getEventValue(run: RunState, event: EventId, floor: number): number {
   switch (effect.kind) {
     case "combat": return 1 - getCombatCost(run, event, floor) + (effect.reward ? 0.5 * getEventValue(run, effect.reward, floor) : 0);
     case "food": return average(effect.pool.map((id) => getCardValue(run, id))) * (1.5 * Math.min(TUNING.dungeon.maxFoodFloorMultiplier, floor + 1) + effect.extra);
-    case "item": return effect.offered > 1 ? Math.max(...effect.pool.map((id) => getCardValue(run, id))) * 0.8 : average(effect.pool.map((id) => getCardValue(run, id)));
+    case "item": return average(effect.pool.map((id) => getCardValue(run, id)));
     case "recruit": return run.party.length < MAX_PARTY_SIZE ? 12 : isBossClosingIn(run) ? 4 : 0;
     case "altar": return isBossClosingIn(run) ? 4 : 0;
     default: return 0;
@@ -117,7 +117,7 @@ function useProvision(run: RunState): RunState | null {
   const decks = run.party.flatMap((member) => member.deck);
   for (const card of [...run.inventory, ...decks]) {
     const definition = getCardDefinition(card.definitionId);
-    if (definition.kind !== "restore") continue;
+    if (definition.kind !== "restore" || !definition.consumable) continue;
     const { resource } = definition;
     const level = (id: string) => resource ? run.party.find((member) => member.id === id)![resource].current : 0;
     const target = run.party.filter((member) => isRestoreWorthIt(member, definition)).sort((a, b) => level(a.id) - level(b.id))[0];
@@ -147,10 +147,7 @@ function chooseInteraction(run: RunState): RoomInteractionAction {
   const pending = run.pendingRoomInteraction;
   switch (pending?.kind) {
     case "food": return { kind: "claim_food" };
-    case "item": {
-      const itemId = [...pending.choices].sort((a, b) => getCardValue(run, b) - getCardValue(run, a))[0];
-      return { kind: "claim", itemId };
-    }
+    case "item": return { kind: "claim", itemId: pending.itemId };
     case "recruitment": return pending.nodeId ? chooseDialogue(run, pending.characterId, pending.nodeId) : { kind: "dismiss" };
     case "whispers": {
       const sanest = [...run.party].sort((a, b) => b.sanity.current - a.sanity.current)[0];

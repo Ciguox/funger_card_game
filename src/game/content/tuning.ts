@@ -21,6 +21,10 @@ export const TUNING = {
   altar: { maxOfferings: 3, cardDelay: 3, equipmentDelay: 6 },
   /** Traicionar a un personaje reclutable: pasos que se retrasa el jefe y cordura que pierde cada integrante. Provisional. */
   betrayal: { delay: 10, sanityCost: 1 },
+  /** Cordura que paga un integrante en un círculo ritual. Provisional. */
+  ritual: { sanityCost: 3 },
+  /** Cordura que pierde quien aprende la habilidad de un Tomo olvidado. Provisional. */
+  tome: { sanityCost: 1 },
   recruitment: {
     /** Aumento de peso por cada encuentro anterior sin reclutarlo. Provisional. */
     encounterWeightBonus: 1,
@@ -34,11 +38,13 @@ export const TUNING = {
   combat: {
     /** Cartas que roba cada personaje al empezar la fase del jugador. */
     handSize: 3,
+    /** Lo que suma Puntería a la tirada de la cabeza con cualquier arma. Provisional. */
+    aimBonus: 7,
     /** Una invocación solo añade enemigos mientras haya menos de estos en pie. */
     maxStandingEnemies: 3,
   },
-  /** Efectos de estado (docs/diseno/efectos-de-estado.md). */
-  status: { poisonDamage: 2, gangreneMaxHealthLoss: 3, burnMinDamage: 1, burnMaxDamage: 3 },
+  /** Efectos de estado (docs/diseno/efectos-de-estado.md). El veneno y la gangrena, por ronda. */
+  status: { poisonDamage: 2, gangreneDamage: 1, burnMinDamage: 1, burnMaxDamage: 3 },
   dungeon: {
     minLayers: 4,
     maxLayers: 6,

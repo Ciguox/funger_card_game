@@ -24,7 +24,7 @@ Los enemigos de cada región, incluidos los que se suman a estos en Prisiones, e
 ## Precisión y partes del cuerpo
 
 - Atacar directamente a la cabeza normalmente requiere obtener **20** en una tirada de dado de 20 caras, una probabilidad de **1 entre 20**.
-- La Daga da **+10 a la tirada** al apuntar a la cabeza: con el modificador, un resultado de 10 o más acierta (11 de 20 resultados posibles).
+- Las armas de [precisión](cartas-y-equipo.md#familias) suman **+5 a la tirada** al apuntar a la cabeza: aciertan con un resultado de 15 o más (6 de 20 resultados posibles).
 - Destruir las piernas elimina esta probabilidad y garantiza los ataques a la cabeza.
 - Un ataque fallido a la cabeza no causa daño, pero la carta se gasta y su coste de hambre se paga igualmente. Los ataques al torso y a las piernas aciertan siempre.
 
@@ -34,7 +34,7 @@ Los enemigos de cada región, incluidos los que se suman a estos en Prisiones, e
 - Al inicio de cada fase del jugador, se roban las cartas de los personajes ([cartas-y-equipo.md](cartas-y-equipo.md#robo-de-cartas)).
 - Al jugar una carta, el jugador indica quién la utiliza y su objetivo. Esto permite, por ejemplo, que un personaje use comida sobre otro.
 - No hay límite de cartas jugadas por fase: se pueden jugar todas las cartas de la mano. El jugador puede terminar su fase cuando quiera; las cartas no jugadas permanecen en la mano y, si se agotan, debe pasar a la fase enemiga.
-- Al inicio de cada fase del jugador, cada enemigo elige al azar a su objetivo entre los personajes vivos y prepara su acción. El jugador ve la acción, pero no el objetivo. En la fase enemiga, los enemigos actúan de izquierda a derecha.
+- Al inicio de cada fase del jugador, cada enemigo elige al azar a su objetivo entre los personajes vivos y prepara su acción. El jugador ve la acción, pero no el objetivo, salvo que lo fije con [Feromonas](hechizos.md) o [Grito de guerra](habilidades.md). En la fase enemiga, los enemigos actúan de izquierda a derecha.
 - En el MVP, cada enemigo elige una acción por fase enemiga: cada una de sus tres acciones tiene un **33%** de probabilidad y **Vacilación** tiene un **1%** (no hace nada).
 - **Ira:** si un guardia no puede robar una carta, en su siguiente fase enemiga siempre usa **Cólera**, que inflige el doble de daño. Cólera tiene un **50%** de probabilidad de fallar. Para el MVP, su daño base es igual al de Tajo (4), por lo que causa 8 de daño si acierta (provisional).
 

@@ -220,3 +220,47 @@ describe("botín de equipo", () => {
     expect(dialog()).toBeNull();
   });
 });
+
+describe("habilidades", () => {
+  function renderSkill(cards: string[], definitionId = "guard") {
+    return render(
+      <CombatScreen
+        roomTitle="Sala"
+        party={[createCharacterState("hero", "Explorador", cards)]}
+        enemies={[{ id: "enemy", definitionId, name: "Guardia", parts: { head: 5, torso: 40, legs: 10 } }]}
+        seed={1729}
+        inventoryCount={0}
+        onLootToInventory={() => false}
+        onFinish={() => {}}
+      />,
+    );
+  }
+  const discarded = () => screen.getByText("Descarte").nextElementSibling?.textContent;
+
+  it("Robar lleva el botín a la mano sin abrir su ventana", () => {
+    const { container } = renderSkill(["steal"]);
+    fireEvent.click(screen.getByRole("button", { name: /Robar/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Torso/ }));
+    expect(screen.getByText(/^Explorador roba .+ a Guardia\.$/)).toBeTruthy();
+    expect(container.querySelectorAll(".playable-cards button.playable-card")).toHaveLength(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("Patada baja solo deja apuntar a las piernas", () => {
+    renderSkill(["low_kick"]);
+    fireEvent.click(screen.getByRole("button", { name: /Patada baja/ }));
+    expect(screen.queryByRole("button", { name: /Torso/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Piernas/ }));
+    expect(screen.getByText("Explorador usa Patada baja: 10 de daño a Guardia (Piernas).")).toBeTruthy();
+  });
+
+  it("En guardia envía la mano al descarte y se aparta en Consumidas", () => {
+    const { container } = renderSkill(["on_guard", "potato", "potato", "potato", "potato"]);
+    fireEvent.click(screen.getByRole("button", { name: /En guardia/ }));
+    fireEvent.click(container.querySelector(".party-card.aim-target")!);
+    expect(container.querySelectorAll(".departing-card-discard")).toHaveLength(2);
+    expect(container.querySelectorAll(".departing-card-consumed")).toHaveLength(1);
+    expect(discarded()).toBe("2");
+    expect(screen.getByText("Consumidas").nextElementSibling?.textContent).toBe("1");
+  });
+});

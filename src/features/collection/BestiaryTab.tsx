@@ -7,57 +7,51 @@ import type { BodyPartName, EnemyDefinition } from "../../game/model/types";
 import { t } from "../../i18n";
 import { useBestiary } from "../../persistence/bestiary";
 import { useSettings } from "../../persistence/settings";
-import { TitleModal } from "../title/TitleModal";
 
 const PARTS: BodyPartName[] = ["head", "torso", "legs"];
 
-interface BestiaryScreenProps {
-  onClose: () => void;
-  onOpenSimulator: () => void;
-}
-
 /**
  * Lista de enemigos a la izquierda y, a la derecha, la carta del elegido: por delante su ilustración con las partes
- * del cuerpo y por detrás su ficha; al pulsarla gira. Solo se ven los derrotados en partidas reales (en modo
- * desarrollador, todos); los demás aparecen como «???».
+ * del cuerpo y por detrás su ficha; al pulsarla gira. De los encontrados en partidas
+ * reales solo se ven el nombre y la ilustración hasta derrotarlos, y los demás aparecen como «???» (en modo
+ * desarrollador se ve todo).
  */
-export function BestiaryScreen({ onClose, onOpenSimulator }: BestiaryScreenProps) {
+export function BestiaryTab() {
   const defeats = useBestiary();
   const { devMode } = useSettings();
-  const found = BESTIARY_ENEMY_IDS.filter((id) => defeats[id]).length;
   const [selectedId, setSelectedId] = useState(BESTIARY_ENEMY_IDS[0]);
   // Medias vueltas acumuladas: la carta gira siempre en el mismo sentido (horario visto desde arriba).
   const [turns, setTurns] = useState(0);
-  const isUnlocked = (id: string) => devMode || Boolean(defeats[id]);
+  const isFound = (id: string) => devMode || id in defeats;
   const selected = getEnemyDefinition(selectedId);
 
   return (
-    <TitleModal
-      wide
-      title={t.bestiary.title}
-      onClose={onClose}
-      actions={<button className="map-open-button" onClick={onOpenSimulator}>{t.simulator.open}</button>}
-    >
-      <p className="title-modal-note">{t.bestiary.discovered(found, BESTIARY_ENEMY_IDS.length)}</p>
-      <div className="bestiary-layout">
-        <nav className="bestiary-list" aria-label={t.bestiary.title}>
-          {BESTIARY_ENEMY_IDS.map((id) => (
-            <button key={id} aria-pressed={id === selectedId} onClick={() => setSelectedId(id)}>
-              <span>{isUnlocked(id) ? getEnemyDefinition(id).name : t.bestiary.locked}</span>
-            </button>
-          ))}
-        </nav>
-        {isUnlocked(selectedId)
-          ? <BestiaryCard key={selectedId} enemy={selected} defeats={defeats[selectedId] ?? 0} turns={turns} onFlip={() => setTurns((current) => current + 1)} />
-          : (
-            <article className="bestiary-entry locked" aria-label={t.bestiary.locked}>
-              <div className="bestiary-silhouette" aria-hidden="true">?</div>
-              <h2>{t.bestiary.locked}</h2>
-              <p>{t.bestiary.lockedHint}</p>
-            </article>
-          )}
-      </div>
-    </TitleModal>
+    <div className="bestiary-layout">
+      <nav className="bestiary-list" aria-label={t.collection.tabs.bestiary}>
+        {BESTIARY_ENEMY_IDS.map((id) => (
+          <button key={id} aria-pressed={id === selectedId} onClick={() => setSelectedId(id)}>
+            <span>{isFound(id) ? getEnemyDefinition(id).name : t.bestiary.locked}</span>
+          </button>
+        ))}
+      </nav>
+      {devMode || defeats[selectedId]
+        ? <BestiaryCard key={selectedId} enemy={selected} defeats={defeats[selectedId] ?? 0} turns={turns} onFlip={() => setTurns((current) => current + 1)} />
+        : isFound(selectedId) ? (
+          <article className="bestiary-entry bestiary-seen" aria-label={selected.name}>
+            <h2>{selected.name}</h2>
+            <div className="bestiary-figure">
+              <EnemyFigure whole enemyId={selected.id} icon={selected.icon} label={t.common.illustration(selected.name)} />
+            </div>
+            <p>{t.bestiary.seenHint}</p>
+          </article>
+        ) : (
+          <article className="bestiary-entry locked" aria-label={t.bestiary.locked}>
+            <div className="bestiary-silhouette" aria-hidden="true">?</div>
+            <h2>{t.bestiary.locked}</h2>
+            <p>{t.bestiary.lockedHint}</p>
+          </article>
+        )}
+    </div>
   );
 }
 

@@ -1,6 +1,6 @@
 # Historial
 
-El botón **Historial** del título abre un modal con las partidas terminadas, de la más reciente a la más antigua. Se comporta como el bestiario: se cierra con la X, con Esc o al pulsar fuera.
+El botón **Historial** del título abre un modal con las partidas terminadas, de la más reciente a la más antigua. Se comporta como la colección: se cierra con la X, con Esc o al pulsar fuera.
 
 - La cabecera resume las expediciones, las victorias y la mejor puntuación.
 - La lista muestra la puntuación y la fecha de cada partida, con un icono según terminara en victoria, derrota o abandono.

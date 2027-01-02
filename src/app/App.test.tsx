@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { BESTIARY_ENEMY_IDS } from "../game/content/enemies";
 import { describe, expect, it } from "vitest";
+import { getBestiary } from "../persistence/bestiary";
+import { getCollectedCards } from "../persistence/collection";
 import { updateSettings } from "../persistence/settings";
 import { App } from "./App";
 
@@ -31,6 +33,9 @@ describe("App", () => {
     updateSettings({ devMode: true, animationSpeed: "off" });
     window.history.replaceState(null, "", "/?scenario=boss&seed=1729");
     render(<App />);
+    // Al empezar el combate, el jefe queda encontrado (sin derrotar) y las cartas del grupo, descubiertas.
+    expect(getBestiary()).toEqual({ pursuer_boss: 0 });
+    expect(getCollectedCards()).toContain("short_sword");
     fireEvent.click(screen.getByRole("button", { name: /Ganar combate/ }));
     const result = screen.getByRole("dialog");
     expect(within(result).getByRole("heading", { name: "Victoria" })).toBeTruthy();
@@ -41,7 +46,8 @@ describe("App", () => {
     expect(await screen.findByRole("button", { name: "Comenzar expedición" })).toBeTruthy();
 
     // El jefe derrotado queda desbloqueado en el bestiario, con su contador.
-    fireEvent.click(screen.getByRole("button", { name: "Bestiario" }));
+    fireEvent.click(screen.getByRole("button", { name: "Colección" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Bestiario" }));
     expect(screen.getByText(`Descubiertos: 1/${BESTIARY_ENEMY_IDS.length}`)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /El Coloso/ }));
     expect(within(screen.getByRole("article", { name: "El Coloso" })).getByText("Derrotado 1 vez")).toBeTruthy();

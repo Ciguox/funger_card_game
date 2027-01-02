@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getEnemyDefinition } from "../content/enemies";
 import { CHEST_WEAPONS, EQUIPMENT_COPY_LIMITS } from "../content/items";
-import type { CardInstance, CombatSetupCharacter, CombatState, EnemyState } from "../model/types";
+import type { BodyPartName, CardInstance, CombatSetupCharacter, CombatState, EnemyState, PartAfflictions } from "../model/types";
 import { getBossRoomEncounter } from "../run/run";
 import { assignLootCard, endPlayerPhase, getLootRecipientError, playCard, resolveEnemyPhase, startCombat, storeUnassignedLoot } from "./combat";
 import { getWeaponConflict } from "./deck";
@@ -26,6 +26,7 @@ function fight(weapon: string, { seed = 1729, parts = PARTS, hero = {}, enemies 
 const strike = (state: CombatState, weapon: string, part: "head" | "torso" | "legs" = "torso", enemyId = "enemy-0") => playCard(state, `card-${weapon}`, enemyId, part).state;
 const passRound = (state: CombatState) => resolveEnemyPhase(endPlayerPhase(state).state).state;
 const withEnemy = (state: CombatState, change: Partial<EnemyState>): CombatState => ({ ...state, enemies: state.enemies.map((enemy, index) => index === 0 ? { ...enemy, ...change } : enemy) });
+const withAffliction = (enemy: EnemyState, part: BodyPartName, change: Partial<PartAfflictions>) => ({ ...enemy.afflictions, [part]: { ...enemy.afflictions[part], ...change } });
 const lostHealth = (state: CombatState, before: CombatState) => state.enemies.flatMap((enemy, index) => (["head", "torso", "legs"] as const)
   .map((part) => before.enemies[index].parts[part].current - enemy.parts[part].current)).filter((lost) => lost > 0);
 
@@ -38,9 +39,10 @@ describe("daño y coste de las armas", () => {
     expect(short.party[0].health.max).toBe(30);
   });
 
-  it("la Espada del Este hace de 6 a 12 y la semilla decide cuánto", () => {
-    const damages = SEEDS.map((seed) => 40 - strike(fight("eastern_sword", { seed }), "eastern_sword").enemies[0].parts.torso.current);
-    expect([...new Set(damages)].sort((a, b) => a - b)).toEqual([6, 7, 8, 9, 10, 11, 12]);
+  it("la Espada del Este hace 6 o 12 según su moneda", () => {
+    const results = SEEDS.map((seed) => strike(fight("eastern_sword", { seed }), "eastern_sword"));
+    for (const state of results) expect(state.rolls).toMatchObject([{ kind: "coin", meaning: "chance", heads: state.enemies[0].parts.torso.current === 28 }]);
+    expect(new Set(results.map((state) => 40 - state.enemies[0].parts.torso.current))).toEqual(new Set([6, 12]));
     expect(strike(fight("eastern_sword"), "eastern_sword")).toEqual(strike(fight("eastern_sword"), "eastern_sword"));
   });
 
@@ -48,9 +50,9 @@ describe("daño y coste de las armas", () => {
     const results = SEEDS.map((seed) => strike(fight("bone_shears", { seed }), "bone_shears"));
     for (const state of results) {
       expect(state.rolls).toHaveLength(1);
-      expect(state.rolls[0]).toMatchObject({ kind: "coin", meaning: "hit", heads: state.enemies[0].parts.torso.current === 28 });
+      expect(state.rolls[0]).toMatchObject({ kind: "coin", meaning: "hit", heads: state.enemies[0].parts.torso.current === 24 });
     }
-    const hits = results.filter((state) => state.enemies[0].parts.torso.current === 28).length;
+    const hits = results.filter((state) => state.enemies[0].parts.torso.current === 24).length;
     expect(hits / SEEDS.length).toBeGreaterThan(0.4);
     expect(hits / SEEDS.length).toBeLessThan(0.6);
   });
@@ -102,33 +104,42 @@ describe("Hoz de guerra", () => {
 });
 
 describe("estados en los enemigos", () => {
-  it("el sangrado se acumula, daña el torso al empezar la fase enemiga y pierde una acumulación", () => {
-    const hit = strike(fight("morning_star", { hero: { deck: [makeCard("morning_star"), makeCard("scimitar")] } }), "morning_star");
-    const twice = strike(hit, "scimitar");
-    expect(twice.enemies[0].bleed).toBe(5);
-    const next = passRound(twice);
-    expect(next.enemies[0].parts.torso.current).toBe(40 - 12 - 5);
-    expect(next.enemies[0].bleed).toBe(4);
+  it("el sangrado se acumula en la parte golpeada, la daña al empezar la fase enemiga y pierde una acumulación", () => {
+    const hit = strike(fight("blue_sin", { hero: { deck: [makeCard("blue_sin"), makeCard("scimitar"), makeCard("crude_sword")] } }), "blue_sin");
+    const thrice = strike(strike(hit, "scimitar"), "crude_sword", "legs");
+    expect(thrice.enemies[0].afflictions).toMatchObject({ head: { bleed: 0 }, torso: { bleed: 5 }, legs: { bleed: 2 } });
+    const next = passRound(thrice);
+    expect(next.enemies[0].parts).toMatchObject({ head: { current: 5 }, torso: { current: 40 - 18 - 5 }, legs: { current: 10 - 5 - 2 } });
+    expect(next.enemies[0].afflictions).toMatchObject({ torso: { bleed: 4 }, legs: { bleed: 1 } });
   });
 
   it("el veneno de la Lanza ritual hace 2 de daño cada ronda y no se acumula", () => {
     const hit = strike(fight("ritual_spear", { hero: { deck: [makeCard("ritual_spear"), makeCard("ritual_spear", "other")] } }), "ritual_spear");
     const twice = playCard(hit, "other", "enemy-0", "torso").state;
-    expect(twice.enemies[0].conditions).toEqual(["poisoned"]);
+    expect(twice.enemies[0].afflictions.torso.conditions).toEqual(["poisoned"]);
     expect(passRound(passRound(twice)).enemies[0].parts.torso.current).toBe(40 - 16 - 4);
   });
 
-  it("la gangrena quita 3 de vida máxima al torso una sola vez, sin bajar de 1", () => {
-    const hit = strike(fight("sergal_spear", { hero: { deck: [makeCard("sergal_spear"), makeCard("sergal_spear", "other")] } }), "sergal_spear", "legs");
-    expect(hit.enemies[0].parts.torso).toEqual({ current: 37, max: 37 });
-    expect(playCard(hit, "other", "enemy-0", "torso").state.enemies[0].parts.torso).toEqual({ current: 29, max: 37 });
-    const weak = strike(fight("sergal_spear", { parts: { head: 5, torso: 2, legs: 10 } }), "sergal_spear", "legs");
-    expect(weak.enemies[0].parts.torso).toEqual({ current: 1, max: 1 });
-    expect(weak.enemies[0].defeated).toBe(false);
+  it("la gangrena quita 1 de vida actual y máxima por ronda a la parte golpeada y puede destruirla", () => {
+    const state = strike(fight("sergal_spear", { parts: { ...PARTS, legs: 14 } }), "sergal_spear", "legs");
+    expect(state.enemies[0].parts.legs).toEqual({ current: 2, max: 14 });
+    const rot = (legs: EnemyState["parts"]["legs"]) => passRound(withEnemy(state, { intent: null, parts: { ...state.enemies[0].parts, legs } })).enemies[0];
+    expect(rot({ current: 10, max: 10 })).toMatchObject({ parts: { torso: { current: 40, max: 40 }, legs: { current: 9, max: 9 } }, afflictions: { legs: { gangreneLoss: 1 } } });
+    expect(rot({ current: 2, max: 10 }).parts.legs).toEqual({ current: 1, max: 9 });
+    expect(rot({ current: 1, max: 1 }).parts.legs).toEqual({ current: 0, max: 1 });
+  });
+
+  it("una parte destruida por el golpe no sufre estados", () => {
+    const state = strike(fight("blue_sin"), "blue_sin", "legs");
+    expect(state.enemies[0].parts.legs.current).toBe(0);
+    expect(state.enemies[0].afflictions.legs.bleed).toBe(0);
   });
 
   it("la Maza confunde cerca del 25% de las veces y el Cuchillo gangrena cerca del 50%, con moneda", () => {
-    const rate = (weapon: string, id: "confused" | "gangrene") => SEEDS.filter((seed) => strike(fight(weapon, { seed }), weapon).enemies[0].conditions.includes(id)).length / SEEDS.length;
+    const rate = (weapon: string, id: "confused" | "gangrene") => SEEDS.filter((seed) => {
+      const [enemy] = strike(fight(weapon, { seed }), weapon).enemies;
+      return id === "confused" ? enemy.conditions.includes(id) : enemy.afflictions.torso.conditions.includes(id);
+    }).length / SEEDS.length;
     expect(rate("iron_mace", "confused")).toBeGreaterThan(0.17);
     expect(rate("iron_mace", "confused")).toBeLessThan(0.33);
     expect(rate("butcher_knife", "gangrene")).toBeGreaterThan(0.4);
@@ -148,7 +159,7 @@ describe("estados en los enemigos", () => {
   it("un ataque fallido no causa estados", () => {
     const seed = SEEDS.find((candidate) => strike(fight("scimitar", { seed: candidate, hero: { conditions: ["blind"] } }), "scimitar").enemies[0].parts.torso.current === 40)!;
     const missed = strike(fight("scimitar", { seed, hero: { conditions: ["blind"] } }), "scimitar");
-    expect(missed.enemies[0].bleed).toBe(0);
+    expect(missed.enemies[0].afflictions.torso.bleed).toBe(0);
     expect(missed.party[0].hunger.current).toBe(9);
   });
 
@@ -156,7 +167,7 @@ describe("estados en los enemigos", () => {
     const hero: CombatSetupCharacter = { id: "hero", name: "Explorador", health: 30, deck: [makeCard("ritual_spear")] };
     const boss = startCombat([hero], getBossRoomEncounter(), 7, true);
     const pillar = boss.enemies.find((enemy) => getEnemyDefinition(enemy.definitionId).structure)!;
-    expect(strike(boss, "ritual_spear", "torso", pillar.id).enemies.find((enemy) => enemy.id === pillar.id)?.conditions).toEqual([]);
+    expect(strike(boss, "ritual_spear", "torso", pillar.id).enemies.find((enemy) => enemy.id === pillar.id)?.afflictions.torso.conditions).toEqual([]);
 
     const body = boss.enemies.find((enemy) => getEnemyDefinition(enemy.definitionId).limbs)!;
     for (const seed of SEEDS.slice(0, 40)) {
@@ -165,9 +176,9 @@ describe("estados en los enemigos", () => {
     }
 
     const limb = boss.enemies.find((enemy) => enemy.hostId)!;
-    const sick = { ...boss, enemies: boss.enemies.map((enemy) => enemy.id === limb.id ? { ...enemy, bleed: 2, conditions: ["gangrene" as const], parts: { ...enemy.parts, torso: { current: 2, max: 9 } } } : enemy) };
+    const sick = { ...boss, enemies: boss.enemies.map((enemy) => enemy.id === limb.id ? { ...enemy, afflictions: withAffliction(enemy, "torso", { bleed: 2, conditions: ["gangrene"], gangreneLoss: 3 }), parts: { ...enemy.parts, torso: { current: 2, max: 9 } } } : enemy) };
     const cut = passRound(sick).enemies.find((enemy) => enemy.id === limb.id)!;
-    expect(cut).toMatchObject({ defeated: true, bleed: 0, conditions: [], parts: { torso: { current: 0, max: 12 } } });
+    expect(cut).toMatchObject({ defeated: true, afflictions: { torso: { bleed: 0, conditions: [], gangreneLoss: 0 } }, parts: { torso: { current: 0, max: 12 } } });
   });
 });
 
@@ -176,7 +187,7 @@ describe("botín", () => {
   function bleedOut(enemies = 1): CombatState {
     for (const seed of SEEDS) {
       const state = fight("axe", { seed, enemies });
-      const after = passRound(withEnemy(state, { bleed: 3, parts: { ...state.enemies[0].parts, torso: { current: 3, max: 40 } } }));
+      const after = passRound(withEnemy(state, { afflictions: withAffliction(state.enemies[0], "torso", { bleed: 3 }), parts: { ...state.enemies[0].parts, torso: { current: 3, max: 40 } } }));
       const loot = after.hand.find((card) => card.instanceId === after.pendingLoot[0]?.cardInstanceId);
       if (loot && ["long_sword", "shield"].includes(loot.definitionId)) return after;
     }
@@ -206,7 +217,7 @@ describe("botín", () => {
 
   it("sin botín que repartir, morir por sangrado gana el combate", () => {
     const boss = startCombat([{ id: "hero", name: "Explorador", deck: [makeCard("axe")] }], getBossRoomEncounter(), 7, true);
-    const dying = { ...boss, enemies: boss.enemies.map((enemy) => getEnemyDefinition(enemy.definitionId).limbs ? { ...enemy, bleed: 5, parts: { ...enemy.parts, torso: { current: 5, max: 150 } } } : enemy) };
+    const dying = { ...boss, enemies: boss.enemies.map((enemy) => getEnemyDefinition(enemy.definitionId).limbs ? { ...enemy, afflictions: withAffliction(enemy, "torso", { bleed: 5 }), parts: { ...enemy.parts, torso: { current: 5, max: 150 } } } : enemy) };
     expect(passRound(dying).phase).toBe("victory");
   });
 });

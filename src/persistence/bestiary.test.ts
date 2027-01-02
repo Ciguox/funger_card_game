@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getBestiary, recordDefeats, reloadBestiary } from "./bestiary";
+import { getBestiary, recordDefeats, recordEncounters, reloadBestiary } from "./bestiary";
 
 describe("bestiario guardado", () => {
   it("cuenta cada derrota por ficha y lo conserva entre sesiones", () => {
@@ -7,6 +7,15 @@ describe("bestiario guardado", () => {
     recordDefeats(["zombie"]);
     reloadBestiary();
     expect(getBestiary()).toEqual({ zombie: 3, guard: 1 });
+  });
+
+  it("un enemigo encontrado queda con 0 derrotas, sin tocar el contador de los ya derrotados", () => {
+    recordDefeats(["zombie"]);
+    recordEncounters(["zombie", "guard", "guard"]);
+    reloadBestiary();
+    expect(getBestiary()).toEqual({ zombie: 1, guard: 0 });
+    recordDefeats(["guard"]);
+    expect(getBestiary()).toEqual({ zombie: 1, guard: 1 });
   });
 
   it("descarta lo guardado que no es un contador válido", () => {

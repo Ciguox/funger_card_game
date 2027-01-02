@@ -37,7 +37,7 @@ Para probar un flujo, conviene activar el modo desarrollador y saltar al punto q
 
 ## Versión publicada
 
-Cada push a `main` o `development` ejecuta los tests, compila y publica el juego en GitHub Pages (`.github/workflows/pages.yml`), en `https://ciguox.github.io/funger_card_game/`, para probarlo desde el móvil. El build usa rutas relativas (`base: "./"` en `vite.config.ts`). Los ajustes, el bestiario y el modo desarrollador se guardan en el navegador de cada dispositivo.
+Cada push a `main` o `development` ejecuta los tests, compila y publica el juego en GitHub Pages (`.github/workflows/pages.yml`), en `https://ciguox.github.io/funger_card_game/`, para probarlo desde el móvil. El build usa rutas relativas (`base: "./"` en `vite.config.ts`). Los ajustes, la colección y el modo desarrollador se guardan en el navegador de cada dispositivo.
 
 ## Registro de partidas
 

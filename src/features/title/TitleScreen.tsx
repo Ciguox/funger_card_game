@@ -5,7 +5,7 @@ import { getBossRoundLimit, getEnemyHealthMultiplier, getRoom, toMeters } from "
 import { t } from "../../i18n";
 import { useSavedRun } from "../../persistence/savedRun";
 import { updateSettings, useSettings } from "../../persistence/settings";
-import { BestiaryScreen } from "../bestiary/BestiaryScreen";
+import { CollectionScreen, type CollectionTab } from "../collection/CollectionScreen";
 import { HistoryScreen } from "../history/HistoryScreen";
 import { ResetProgress } from "../settings/ResetProgress";
 import { SettingsModal } from "../settings/SettingsModal";
@@ -25,7 +25,9 @@ export function TitleScreen({ onStart, onContinue }: TitleScreenProps) {
   const difficulty = settings.difficulty;
   const setDifficulty = (option: Difficulty) => updateSettings({ difficulty: option });
   // Los paneles se abren como modales para no desmontar el título ni repetir su animación de entrada.
-  const [panel, setPanel] = useState<"settings" | "bestiary" | "simulator" | "history" | "confirm" | null>(null);
+  const [panel, setPanel] = useState<"settings" | "collection" | "simulator" | "history" | "confirm" | null>(null);
+  // Al volver del simulador, la colección sigue en la misma pestaña.
+  const [collectionTab, setCollectionTab] = useState<CollectionTab>("cards");
   const [seed, setSeed] = useState("");
   const closePanel = () => setPanel(null);
   const saved = useSavedRun();
@@ -77,16 +79,16 @@ export function TitleScreen({ onStart, onContinue }: TitleScreenProps) {
           <span aria-hidden="true">↓</span>
         </button>
         <nav className="title-menu">
-          <button className="title-settings-button" aria-haspopup="dialog" onClick={() => setPanel("bestiary")}>{t.bestiary.open}</button>
+          <button className="title-settings-button" aria-haspopup="dialog" onClick={() => setPanel("collection")}>{t.collection.title}</button>
           <button className="title-settings-button" aria-haspopup="dialog" onClick={() => setPanel("history")}>{t.history.open}</button>
           <button className="title-settings-button" aria-haspopup="dialog" onClick={() => setPanel("settings")}>{t.settings.open}</button>
         </nav>
       </section>
       {/* Un solo fondo para todos los modales: al cambiar de uno a otro sigue montado y no vuelve a aparecer. */}
       {panel && <div className="room-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closePanel(); }}>
-        {panel === "bestiary" && <BestiaryScreen onClose={closePanel} onOpenSimulator={() => setPanel("simulator")} />}
+        {panel === "collection" && <CollectionScreen tab={collectionTab} onTabChange={setCollectionTab} onClose={closePanel} onOpenSimulator={() => setPanel("simulator")} />}
         {panel === "history" && <HistoryScreen onClose={closePanel} />}
-        {panel === "simulator" && <SimulatorScreen onClose={closePanel} onBack={() => setPanel("bestiary")} />}
+        {panel === "simulator" && <SimulatorScreen onClose={closePanel} onBack={() => setPanel("collection")} />}
         {panel === "settings" && (
           <SettingsModal onClose={closePanel} footer={<ResetProgress />}>
             <label className="title-settings-field">
